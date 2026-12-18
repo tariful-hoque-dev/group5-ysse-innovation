@@ -13,15 +13,18 @@ YSSE INNOVATION 1.0 (Inter-Wing Hackathon Competition 2026) এর জন্য 
 
 ## দল
 
-| উইং | এই প্রকল্পে প্রধান দায়িত্ব | লেন লিড |
-|---|---|---|
-| Tech Research & Innovation | সমস্যা বিশ্লেষণ, উৎস, স্লাইডের খসড়া, রিপোর্ট রিভিউ | _নাম লিখুন_ |
-| Software & App Engineering | ব্যাকএন্ড, ডাটাবেস, লগইন, বাগ ঠিক করা | _নাম লিখুন_ |
-| Web Development & CMS | ফ্রন্টএন্ড স্ক্রিন, নকশা, বাগ ঠিক করা | _নাম লিখুন_ |
-| AI Automation & DevOps | রিপো, লাইভ লিংক, স্বয়ংক্রিয় ডিপ্লয় | _নাম লিখুন_ |
-| AI Integration & Cyber Security | AI ফিচার, টেস্টিং, নিরাপত্তা, সমন্বয় | Tariful Hoque |
+| উইং | সদস্য | GitHub | এই প্রকল্পে প্রধান দায়িত্ব |
+|---|---|---|---|
+| Wing 1: Web Development & CMS | Choity Dhar | [@choitydhar143](https://github.com/choitydhar143) | ফ্রন্টএন্ড স্ক্রিন, নকশা, বাগ ঠিক করা |
+| Wing 2: Software & App Engineering | Tasfia Islam Raisha | [@tash-9](https://github.com/tash-9) | ব্যাকএন্ড, ডাটাবেস, লগইন, বাগ ঠিক করা |
+| Wing 2: Software & App Engineering | Md. Wahid Tawsif Talha | _শীঘ্রই যোগ হবে_ | ব্যাকএন্ড, ডাটাবেস, লগইন, বাগ ঠিক করা |
+| Wing 3: Systems Automation & DataOps | Sagor Das | [@DasSagor](https://github.com/DasSagor) | রিপো, লাইভ লিংক, স্বয়ংক্রিয় ডিপ্লয়, অটোমেশন |
+| Wing 4: AI Integration & Cybersecurity | **Tariful Hoque** (টিম লিড) | [@tariful-hoque-dev](https://github.com/tariful-hoque-dev) | AI ফিচার, টেস্টিং, নিরাপত্তা, সমন্বয় |
+| Wing 5: Tech Research & Innovation | Zakia Sultana Fabiha | _শীঘ্রই যোগ হবে_ | সমস্যা বিশ্লেষণ, উৎস, স্লাইডের খসড়া, রিপোর্ট রিভিউ |
 
-দলের সমন্বয়ক: **Chowdhury Jameul Azim**
+- **ইন্সট্রাক্টর:** Chowdhury Jameul Azim
+- **টিম লিড:** Tariful Hoque (১৮ ডিসেম্বর ২০২৬ থেকে)
+- **দৈনিক মিটিং:** প্রতিদিন, পরিকল্পনা ও অগ্রগতি নিয়ে আলোচনা
 
 ## সময়সূচি
 
