@@ -1,24 +1,24 @@
-# কাজের নিয়ম (Contributing)
+# Contributing Guide
 
-এই রিপোতে পাঁচ উইং-এর সবাই একসাথে কাজ করবেন। নিচের নিয়মগুলো মানলে কারও কাজ কারও সাথে ধাক্কা খাবে না।
+Members of all five wings work in this repository together. Following these rules keeps everyone's work from colliding.
 
-## ১. প্রতিটি কাজ শুরুর আগে
+## 1. Before starting any task
 
 ```bash
 git checkout main
 git pull origin main
-git checkout -b feature/ছোট-নাম
+git checkout -b feature/short-name
 ```
 
-ব্রাঞ্চের নাম ইংরেজিতে, ছোট হাতের অক্ষরে:
+Branch names are in English and lowercase:
 
-| ধরন | উদাহরণ |
+| Type | Example |
 |---|---|
-| নতুন ফিচার | `feature/map-screen`, `feature/ai-brief` |
-| বাগ ঠিক | `fix/login-error` |
-| লেখা, স্লাইড, রিপোর্ট | `docs/research-sources` |
+| New feature | `feature/map-screen`, `feature/ai-brief` |
+| Bug fix | `fix/login-error` |
+| Writing, slides, report | `docs/research-sources` |
 
-## ২. কাজ সেভ করে পাঠানো
+## 2. Saving and sending your work
 
 ```bash
 git add .
@@ -26,47 +26,47 @@ git commit -m "feat: add map screen"
 git push -u origin feature/map-screen
 ```
 
-Commit বার্তার শুরু:
+Start every commit message with a type:
 
-- `feat:` নতুন কিছু যোগ
-- `fix:` বাগ ঠিক
-- `docs:` লেখা বা ডকুমেন্টেশন
-- `test:` টেস্ট
-- `chore:` সেটআপ, কনফিগ
+- `feat:` something new
+- `fix:` a bug fix
+- `docs:` writing or documentation
+- `test:` tests
+- `chore:` setup or configuration
 
-## ৩. Pull Request (PR)
+## 3. Pull Requests (PR)
 
-১. push করার পর GitHub-এ **Compare & pull request** চাপুন।
-২. টেমপ্লেটের চেকলিস্ট পূরণ করুন।
-৩. নিজের লেন লিড বা Tarif-কে **Reviewer** হিসেবে দিন।
-৪. রিভিউ ঠিক থাকলে **Squash and merge**।
-৫. merge হলে ব্রাঞ্চ মুছে দিন, তারপর নতুন কাজের জন্য আবার ধাপ ১।
+1. After pushing, click **Compare & pull request** on GitHub.
+2. Fill in the checklist in the template.
+3. Add your wing lead or the Team Lead as **Reviewer**.
+4. Once the review is approved, use **Squash and merge**.
+5. After the merge, delete the branch and start again from step 1 for the next task.
 
-ছোট ছোট PR দিন। ৩০০ লাইনের একটি PR রিভিউ করা সহজ, ৩০০০ লাইনের নয়।
+Keep PRs small. A 300-line PR is easy to review; a 3,000-line PR is not. Aim to merge at least once every 2–3 hours.
 
-## ৪. Merge conflict হলে
+## 4. If you hit a merge conflict
 
 ```bash
-git checkout feature/আপনার-ব্রাঞ্চ
+git checkout feature/your-branch
 git pull origin main
-# VS Code-এ conflict দেখানো ফাইল খুলুন, কোন অংশ থাকবে বেছে নিন, সেভ করুন
+# Open the conflicted files in VS Code, choose which part to keep, then save
 git add .
 git commit -m "fix: resolve merge conflict"
 git push
 ```
 
-৩০ মিনিটের বেশি আটকে থাকলে স্ক্রিনশটসহ গ্রুপে জানান।
+If you are stuck for more than 30 minutes, post a screenshot in the team group.
 
-## ৫. যা কখনো commit করবেন না
+## 5. Never commit
 
-- `.env` বা যেকোনো API key, পাসওয়ার্ড, Supabase service_role key
+- `.env` files or any API key, password or Supabase secret / service_role key
 - `node_modules/`, `dist/`
-- ব্যক্তিগত তথ্য (ফোন নম্বর, ঠিকানা)
+- Personal information (phone numbers, addresses)
 
-ভুল করে key push হয়ে গেলে: **সাথে সাথে Tarif-কে জানান**। key-টি বাতিল করে নতুন key বানাতে হবে; শুধু ফাইল মুছলে key ইতিহাসে থেকে যায়।
+If a key is pushed by mistake: **tell the Team Lead immediately.** The key must be revoked and replaced with a new one. Deleting the file is not enough, because the key stays in the Git history.
 
-## ৬. Issue (কাজের কার্ড ও বাগ)
+## 6. Issues (tasks and bugs)
 
-- প্রতিটি কাজ একটি Issue: কী করতে হবে, কে করবেন, কখনের মধ্যে।
-- বাগ লিখুন এভাবে: কী করলে হয়, কী হওয়ার কথা, কী হলো, স্ক্রিনশট, গুরুত্ব (বড়/ছোট)।
-- PR-এর বর্ণনায় `Closes #১২` লিখলে merge হলে Issue নিজে বন্ধ হবে (সংখ্যা ইংরেজিতে: `Closes #12`)।
+- Every task is an Issue: what needs to be done, who does it, and by when.
+- Report bugs like this: steps to reproduce, expected result, actual result, screenshot, severity (major / minor).
+- Writing `Closes #12` in the PR description closes the Issue automatically when the PR is merged.

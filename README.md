@@ -1,64 +1,64 @@
 # Group 5 · YSSE INNOVATION 1.0
 
-YSSE INNOVATION 1.0 (Inter-Wing Hackathon Competition 2026) এর জন্য **Group 5**-এর দলীয় রিপো।
+Team repository of **Group 5** for **YSSE INNOVATION 1.0 (Inter-Wing Hackathon Competition 2026)**.
 
-> **অবস্থা:** অফিসিয়াল সমস্যার অপেক্ষায়। সমস্যা প্রকাশ: **২৩ ডিসেম্বর ২০২৬, রাত ১১টা**।
-> হ্যান্ডবুকের নিয়ম অনুযায়ী তার আগে এখানে কোনো প্রকল্পের কোড যোগ হবে না। এখন শুধু দলের কাজের নিয়ম ও প্রস্তুতি।
+> **Status:** Waiting for the official problem statement, to be released on **23 December 2026 at 11:00 PM**.
+> As per the competition handbook, no project code will be added before then. This repository currently holds only the team's working rules and preparation.
 
 | | |
 |---|---|
-| 🔗 **লাইভ লিংক** | প্রশ্ন প্রকাশের পর যোগ হবে |
-| 📊 **প্রেজেন্টেশন** | প্রশ্ন প্রকাশের পর যোগ হবে |
-| 🧪 **অনুশীলন রিপো** | `g5-practice` (Git ও Vercel অনুশীলনের জন্য) |
+| 🔗 **Live link** | To be added after the problem is released |
+| 📊 **Presentation** | To be added after the problem is released |
+| 🧪 **Practice repository** | [`g5-practice`](https://github.com/tariful-hoque-dev/g5-practice) (Git and Vercel practice) |
 
-## দল
+## Team
 
-| উইং | সদস্য | GitHub | এই প্রকল্পে প্রধান দায়িত্ব |
+| Wing | Member | GitHub | Main responsibility in this project |
 |---|---|---|---|
-| Wing 1: Web Development & CMS | Choity Dhar | [@choitydhar143](https://github.com/choitydhar143) | ফ্রন্টএন্ড স্ক্রিন, নকশা, বাগ ঠিক করা |
-| Wing 2: Software & App Engineering | Tasfia Islam Raisha | [@tash-9](https://github.com/tash-9) | ব্যাকএন্ড, ডাটাবেস, লগইন, বাগ ঠিক করা |
-| Wing 2: Software & App Engineering | Md. Wahid Tawsif Talha | _শীঘ্রই যোগ হবে_ | ব্যাকএন্ড, ডাটাবেস, লগইন, বাগ ঠিক করা |
-| Wing 3: Systems Automation & DataOps | Sagor Das | [@DasSagor](https://github.com/DasSagor) | রিপো, লাইভ লিংক, স্বয়ংক্রিয় ডিপ্লয়, অটোমেশন |
-| Wing 4: AI Integration & Cybersecurity | **Tariful Hoque** (টিম লিড) | [@tariful-hoque-dev](https://github.com/tariful-hoque-dev) | AI ফিচার, টেস্টিং, নিরাপত্তা, সমন্বয় |
-| Wing 5: Tech Research & Innovation | Zakia Sultana Fabiha | _শীঘ্রই যোগ হবে_ | সমস্যা বিশ্লেষণ, উৎস, স্লাইডের খসড়া, রিপোর্ট রিভিউ |
+| Wing 1: Web Development & CMS | Choity Dhar | [@choitydhar143](https://github.com/choitydhar143) | Frontend screens, UI design, bug fixing |
+| Wing 2: Software & App Engineering | Tasfia Islam Raisha | [@tash-9](https://github.com/tash-9) | Backend, database, authentication, bug fixing |
+| Wing 2: Software & App Engineering | Md. Wahid Tawsif Talha | _To be added_ | Backend, database, authentication, bug fixing |
+| Wing 3: Systems Automation & DataOps | Sagor Das | [@DasSagor](https://github.com/DasSagor) | Repository, live link, automated deployment, automation |
+| Wing 4: AI Integration & Cybersecurity | **Tariful Hoque** (Team Lead) | [@tariful-hoque-dev](https://github.com/tariful-hoque-dev) | AI features, testing, security, coordination |
+| Wing 5: Tech Research & Innovation | Zakia Sultana Fabiha | _To be added_ | Problem analysis, sources, slide drafts, report review |
 
-- **ইন্সট্রাক্টর:** Chowdhury Jameul Azim
-- **টিম লিড:** Tariful Hoque (১৮ ডিসেম্বর ২০২৬ থেকে)
-- **দৈনিক মিটিং:** প্রতিদিন, পরিকল্পনা ও অগ্রগতি নিয়ে আলোচনা
+- **Instructor:** Chowdhury Jameul Azim, Junior Associate
+- **Team Lead:** Tariful Hoque (appointed on 18 December 2026)
+- **Daily meeting:** Every day, to discuss the plan and progress
 
-## সময়সূচি
+## Timeline
 
-| কখন | কী হবে |
+| When | What happens |
 |---|---|
-| ২৩ ডিসে. রাত ১১টা | সমস্যা প্রকাশ, ৩৬ ঘণ্টা শুরু |
-| +১.৫ ঘণ্টা | পরিকল্পনা শেষ, ৩টি Must ফিচার ঠিক |
-| +৫ ঘণ্টা | খালি অ্যাপ লাইভ, লিংক সবার কাছে |
-| +২০ ঘণ্টা | তিনটি Must ফিচার লাইভে কাজ করে |
-| +২৮ ঘণ্টা | **ফিচার ফ্রিজ**: এরপর শুধু বাগ ঠিক |
-| ২৫ ডিসে. সকাল ১০টা | Google Form-এ লাইভ লিংক + PowerPoint জমা (শেষ সময় ১১টা) |
-| ২৫ ডিসে. সন্ধ্যা ৭টা | উপস্থাপনা |
+| 23 Dec, 11:00 PM | Problem released, the 36-hour build starts |
+| +1.5 hours | Planning complete, 3 must-have features fixed |
+| +5 hours | Empty app live, link shared with the team |
+| +20 hours | All 3 must-have features work on the live link |
+| +28 hours | **Feature freeze**: bug fixes only after this point |
+| 25 Dec, 10:00 AM | Live link + PowerPoint submitted via Google Form (deadline 11:00 AM) |
+| 25 Dec, 7:00 PM | Final presentation |
 
-## কীভাবে যোগ দেবেন
+## How to join
 
-১. GitHub অ্যাকাউন্টের username Tarif-কে দিন।
-২. ইমেইলে বা github.com/notifications-এ আসা **invitation গ্রহণ** করুন।
-৩. রিপো নিজের কম্পিউটারে নামান:
+1. Send your GitHub username to the Team Lead.
+2. Accept the invitation from your email or from [github.com/notifications](https://github.com/notifications).
+3. Clone the repository:
 
 ```bash
 git clone https://github.com/tariful-hoque-dev/group5-ysse-innovation.git
 cd group5-ysse-innovation
 ```
 
-৪. কাজের নিয়ম পড়ুন: **[CONTRIBUTING.md](CONTRIBUTING.md)**
+4. Read the working rules: **[CONTRIBUTING.md](CONTRIBUTING.md)**
 
-## কাজের ধারা এক নজরে
+## Workflow at a glance
 
 ```text
-নিজের ব্রাঞ্চ  →  commit  →  push  →  Pull Request  →  রিভিউ  →  merge  →  লাইভ লিংকে স্বয়ংক্রিয় আপডেট
+Own branch  →  commit  →  push  →  Pull Request  →  review  →  merge  →  live link updates automatically
 ```
 
-## তিনটি নিয়ম যা কখনো ভাঙা যাবে না
+## Three rules that are never broken
 
-1. **`main`-এ সরাসরি push নয়।** সবসময় ব্রাঞ্চ আর Pull Request।
-2. **কোনো key বা পাসওয়ার্ড রিপোতে নয়।** `.env` ফাইল কখনো commit হবে না। এটি পাবলিক রিপো, যে কেউ দেখতে পারে।
-3. **২৩ ডিসেম্বর রাত ১১টার আগে প্রকল্পের কোড নয়।**
+1. **No direct push to `main`.** Always use a branch and a Pull Request.
+2. **No keys or passwords in the repository.** A `.env` file is never committed. This is a public repository; anyone can read it.
+3. **No project code before 23 December, 11:00 PM.**

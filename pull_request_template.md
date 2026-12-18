@@ -1,14 +1,14 @@
-## কী করা হয়েছে
+## What was done
 
-<!-- এক-দুই লাইনে লিখুন -->
+<!-- Describe the change in one or two lines -->
 
-## কোন Issue
+## Related Issue
 
 Closes #
 
-## চেকলিস্ট
+## Checklist
 
-- [ ] নিজের কম্পিউটারে চালিয়ে দেখেছি
-- [ ] মোবাইল মাপে (৩৬০px) দেখেছি
-- [ ] কোনো key, পাসওয়ার্ড বা `.env` ফাইল যোগ হয়নি
-- [ ] ছবি থাকলে স্ক্রিনশট দিয়েছি
+- [ ] Ran it on my own computer
+- [ ] Checked it at mobile width (360px)
+- [ ] No keys, passwords or `.env` files added
+- [ ] Added screenshots for any visual change
