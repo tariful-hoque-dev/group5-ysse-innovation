@@ -17,7 +17,6 @@ Team repository of **Group 5** for **YSSE INNOVATION 1.0 (Inter-Wing Hackathon C
 |---|---|---|---|
 | Wing 1: Web Development & CMS | Choity Dhar | [@choitydhar143](https://github.com/choitydhar143) | Frontend screens, UI design, bug fixing |
 | Wing 2: Software & App Engineering | Tasfia Islam Raisha | [@tash-9](https://github.com/tash-9) | Backend, database, authentication, bug fixing |
-| Wing 2: Software & App Engineering | Md. Wahid Tawsif Talha | _To be added_ | Backend, database, authentication, bug fixing |
 | Wing 3: Systems Automation & DataOps | Sagor Das | [@DasSagor](https://github.com/DasSagor) | Repository, live link, automated deployment, automation |
 | Wing 4: AI Integration & Cybersecurity | **Tariful Hoque** (Team Lead) | [@tariful-hoque-dev](https://github.com/tariful-hoque-dev) | AI features, testing, security, coordination |
 | Wing 5: Tech Research & Innovation | Zakia Sultana Fabiha | [@ZakiaFabiha-15](https://github.com/ZakiaFabiha-15) | Problem analysis, sources, slide drafts, report review |
