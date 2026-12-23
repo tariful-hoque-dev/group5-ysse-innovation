@@ -1,63 +1,117 @@
-# Group 5 · YSSE INNOVATION 1.0
+<p align="center"><img src="public/logo.webp" alt="ResQNet" height="120"></p>
 
-Team repository of **Group 5** for **YSSE INNOVATION 1.0 (Inter-Wing Hackathon Competition 2026)**.
+<h3 align="center">One network for flood rescue in Bangladesh: every SOS on one map, the most urgent first, even when the internet is gone.</h3>
 
-> **Status:** Waiting for the official problem statement, to be released on **23 December 2026 at 11:00 PM**.
-> As per the competition handbook, no project code will be added before then. This repository currently holds only the team's working rules and preparation.
+<p align="center">
+<a href="https://resqnet-bd.vercel.app">Open ResQNet</a> ·
+<a href="https://resqnet-bd.vercel.app/drill">Run the Drill (no login)</a> ·
+<a href="https://resqnet-bd.vercel.app/results">Test results</a> ·
+<a href="https://resqnet-bd.vercel.app/about">Limits and sources</a>
+</p>
 
-| | |
+Built by Group 5 for YSSE INNOVATION 1.0, Problem 04 (DisasterTech). It covers all 43 unions and 5 municipalities of Feni.
+
+> In danger, call **999**. ResQNet is not connected to any government rescue team yet.
+
+## What it does
+
+| Step | What happens |
 |---|---|
-| 🔗 **Live link** | To be added after the problem is released |
-| 📊 **Presentation** | To be added after the problem is released |
-| 🧪 **Practice repository** | [`g5-practice`](https://github.com/tariful-hoque-dev/g5-practice) (Git and Vercel practice) |
+| **Ask for help** | Tap where the water is on your body, then SOS. No login. Works in Bangla and English. |
+| **No internet** | Send an SMS such as `SOS RQ4821 6P 2C ROOF`. With no signal, a boat's phone scans your QR code and carries the SOS until it finds internet. |
+| **One incident, not five** | Reports of the same event are joined by distance, time, danger, words and number of people. When it is not sure, it asks a person. |
+| **Who first** | Priority = chance that help is needed × people × severity ÷ travel time, more for long waits. Every score shows its reasons. |
+| **Who goes** | A suggestion of team, route and shelter that fits water depth, boat size, first aid and free places. **A person approves every team.** |
+| **On the boat** | One big button at a time. The responder page keeps working with no internet and sends its updates later. |
+| **Blocked way** | One tap, and the plan is made again for everybody it touches. |
+| **Silence** | Asks registered homes "Are you safe?" and shows areas that are unusually quiet. Silence alone never sends a boat. |
+
+## How it works
+
+```mermaid
+flowchart TD
+  A[App] --> I
+  S[SMS phone] --> I
+  Q[QR carried by a boat] --> I
+  O[Operator: calls, social posts] --> I
+  I[Intake: check and save the raw report first] --> K[(Queue in Postgres)]
+  K --> E[Read the text: Gemini, or our own rules]
+  E --> D[Join duplicates]
+  D --> R[Reliability score]
+  R --> P[Priority score]
+  P --> M[Best plan: Hungarian method + road and boat routes]
+  M --> H{A person approves}
+  H --> T[Responder page, works offline]
+  T -->|on the way, arrived, blocked, done| P
+  H --> L[(Log that cannot be changed)]
+```
+
+The engine in [`src/core`](src/core) is plain TypeScript with no server code in it. The same files run on the server, on a boat's phone with no internet, in the Drill, and in the tests.
+
+## Why we built it this way
+
+| We chose | We also considered | Reason |
+|---|---|---|
+| Save the raw report first, read it later | Read it while the sender waits | A slow AI or a crash can never lose an SOS |
+| A queue table in Postgres, woken by `pg_cron` | Kafka, RabbitMQ | One free service instead of two, and reports and queue are saved together |
+| AI only turns text into fields | AI decides priority | A decision about life must be explainable and repeatable |
+| Our own rules when the AI is off | Wait for the AI | The system must work when the AI does not |
+| The Hungarian method for all teams at once | Nearest team to the top case | The nearest team is sometimes the only one that can reach somebody else |
+| A person approves | Fully automatic sending | A wrong boat costs lives, and somebody must be responsible |
+| A web app with a service worker | An Android app | Opens from a link, nothing to install during a flood |
+| QR from phone to phone | Bluetooth mesh, LoRa | Works on phones people already own. LoRa needs new hardware |
+| Our own drawing of Feni inside the app | Only online map tiles | The map must open with no internet |
+
+## Tested, with numbers
+
+20 made-up floods that the rules had never seen, three ways of working, same boats, callers and speeds. Busy night: 90 reports in 3 hours.
+
+| | First come, first served | Same, duplicates joined | ResQNet |
+|---|---|---|---|
+| Average wait in severe cases | 313 min | 254 min | **175 min** |
+| People rescued in the first 3 hours | 68 | 87 | **116** |
+| Wasted trips | 29 | 23 | **20** |
+
+ResQNet was better in 20 of 20 floods. These are computer tests, not results from a real rescue. Boat speeds and call answers are our assumptions. **Where it is weak:** with far too many calls, 90% of severe cases finish at 556 minutes, slightly later than the 545 of the old rule, and about 39% of matching pairs are not joined by themselves.
+
+**On the live server**, 24 December 2026: 1,000 made-up reports sent at once were saved in 2.5 seconds, all were on the map after 11 seconds, and none was lost. One SOS from a phone appeared on the control room screen in 1.3 seconds. In a rush like this our own rules read the text, because the free Gemini is too slow for it.
+
+```bash
+npm install
+npm test                      # 101 tests: engine, SMS reading, database rules
+npm run evaluate -- final     # makes the table above again, about one minute
+npm run livecheck -- https://your-site 1000   # the live server test, Drill data only
+npm run dev                   # http://localhost:3210/drill needs no keys
+```
+
+Full setup with database, SMS phone and e-mail: [SETUP.md](SETUP.md).
+
+## Safety and privacy
+
+- Every table has Row Level Security. The browser can never write to a table; it asks the server.
+- Responders see only the case they were sent to. The public never sees names, phone numbers or places.
+- Names and phone numbers are removed before any text goes to Gemini.
+- The log of decisions has a database lock: rows cannot be edited or deleted, not even by an admin in the app.
+- Drill data and real data can never mix, and phone numbers in the Drill cannot be dialled.
+
+## What it cannot do yet
+
+It has not been tested with a real rescue team, has no agreement with 999, and has not been tested over satellite. River levels are typed in by an operator. In the Drill, calls to 999 and Facebook posts are simulated. The full list is on the [Limits and sources](https://resqnet-bd.vercel.app/about) page.
 
 ## Team
 
-| Wing | Member | GitHub | Main responsibility in this project |
-|---|---|---|---|
-| Wing 1: Web Development & CMS | Choity Dhar | [@choitydhar143](https://github.com/choitydhar143) | Frontend screens, UI design, bug fixing |
-| Wing 2: Software & App Engineering | Tasfia Islam Raisha | [@tash-9](https://github.com/tash-9) | Backend, database, authentication, bug fixing |
-| Wing 3: Systems Automation & DataOps | Sagor Das | [@DasSagor](https://github.com/DasSagor) | Repository, live link, automated deployment, automation |
-| Wing 4: AI Integration & Cybersecurity | **Tariful Hoque** (Team Lead) | [@tariful-hoque-dev](https://github.com/tariful-hoque-dev) | AI features, testing, security, coordination |
-| Wing 5: Tech Research & Innovation | Zakia Sultana Fabiha | [@ZakiaFabiha-15](https://github.com/ZakiaFabiha-15) | Problem analysis, sources, slide drafts, report review |
+| Wing | Member | GitHub |
+|---|---|---|
+| 1. Web Development & CMS | Choity Dhar | [choitydhar143](https://github.com/choitydhar143) |
+| 2. Software & App Engineering | Tasfia Islam Raisha | [tash-9](https://github.com/tash-9) |
+| 3. Systems Automation & DataOps | Sagor Das | [DasSagor](https://github.com/DasSagor) |
+| 4. AI Integration & Cybersecurity | Tariful Hoque (Team Lead) | [tariful-hoque-dev](https://github.com/tariful-hoque-dev) |
+| 5. Tech Research & Innovation | Zakia Sultana Fabiha | [ZakiaFabiha-15](https://github.com/ZakiaFabiha-15) |
 
-- **Instructor:** Chowdhury Jameul Azim, Junior Associate
-- **Team Lead:** Tariful Hoque (appointed on 18 December 2026)
-- **Daily meeting:** Every day, to discuss the plan and progress
+Instructor: Chowdhury Jameul Azim, Junior Associate.
 
-## Timeline
+More: [every point of the question, with proof](ANSWERS.md) · [setup guide](SETUP.md) · [how we work together](CONTRIBUTING.md)
 
-| When | What happens |
-|---|---|
-| 23 Dec, 11:00 PM | Problem released, the 36-hour build starts |
-| +1.5 hours | Planning complete, 3 must-have features fixed |
-| +5 hours | Empty app live, link shared with the team |
-| +20 hours | All 3 must-have features work on the live link |
-| +28 hours | **Feature freeze**: bug fixes only after this point |
-| 25 Dec, 10:00 AM | Live link + PowerPoint submitted via Google Form (deadline 11:00 AM) |
-| 25 Dec, 7:00 PM | Final presentation |
+## Credits
 
-## How to join
-
-1. Send your GitHub username to the Team Lead.
-2. Accept the invitation from your email or from [github.com/notifications](https://github.com/notifications).
-3. Clone the repository:
-
-```bash
-git clone https://github.com/tariful-hoque-dev/group5-ysse-innovation.git
-cd group5-ysse-innovation
-```
-
-4. Read the working rules: **[CONTRIBUTING.md](CONTRIBUTING.md)**
-
-## Workflow at a glance
-
-```text
-Own branch  →  commit  →  push  →  Pull Request  →  review  →  merge  →  live link updates automatically
-```
-
-## Three rules that are never broken
-
-1. **No direct push to `main`.** Always use a branch and a Pull Request.
-2. **No keys or passwords in the repository.** A `.env` file is never committed. This is a public repository; anyone can read it.
-3. **No project code before 23 December, 11:00 PM.**
+Data: OpenStreetMap contributors (ODbL), BBS / OCHA through geoBoundaries (CC BY 3.0 IGO). Built with Next.js, React, Tailwind CSS, Supabase, Leaflet, Gemini API, qrcode, jsQR, web-push and the Anek Bangla font. AI coding tools were used while building.

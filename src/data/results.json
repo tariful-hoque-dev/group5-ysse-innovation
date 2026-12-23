@@ -1,0 +1,135 @@
+{
+ "madeAt": "2026-12-23T21:02:29.850Z",
+ "seeds": 20,
+ "busy": {
+  "setup": {
+   "reports": 90,
+   "reportHours": 3,
+   "watchHours": 10,
+   "boats": 14,
+   "trucks": 4,
+   "ambulances": 3,
+   "callers": 2,
+   "minutesPerCall": 3,
+   "vagueAboveM": 800
+  },
+  "table": {
+   "fcfs_reports": {
+    "meanWaitAll": 299.8,
+    "meanWaitGrave": 313.1,
+    "p90Grave": 506.9,
+    "graveIn60": 7.5,
+    "wasted": 28.9,
+    "trips": 77.8,
+    "never": 6.1,
+    "incidents": 41.8,
+    "people60": 68.4,
+    "people120": 132.3,
+    "people": 270.7
+   },
+   "fcfs_incidents": {
+    "meanWaitAll": 246.8,
+    "meanWaitGrave": 253.7,
+    "p90Grave": 429.1,
+    "graveIn60": 10.4,
+    "wasted": 23.4,
+    "trips": 81.6,
+    "never": 2.9,
+    "incidents": 41.8,
+    "people60": 87,
+    "people120": 162.3,
+    "people": 270.7
+   },
+   "resqnet": {
+    "meanWaitAll": 178.3,
+    "meanWaitGrave": 175.2,
+    "p90Grave": 360.2,
+    "graveIn60": 16.5,
+    "wasted": 20.2,
+    "trips": 70.4,
+    "never": 2.6,
+    "incidents": 41.8,
+    "people60": 116.3,
+    "people120": 230,
+    "people": 270.7
+   }
+  },
+  "better": 20
+ },
+ "overload": {
+  "setup": {
+   "reports": 260,
+   "reportHours": 3,
+   "watchHours": 10,
+   "boats": 9,
+   "trucks": 2,
+   "ambulances": 2,
+   "callers": 2,
+   "minutesPerCall": 3,
+   "vagueAboveM": 800
+  },
+  "table": {
+   "fcfs_reports": {
+    "meanWaitAll": 444.2,
+    "meanWaitGrave": 445.7,
+    "p90Grave": 545.3,
+    "graveIn60": 3,
+    "wasted": 21.5,
+    "trips": 75.8,
+    "never": 82.7,
+    "incidents": 121.8,
+    "people60": 63.9,
+    "people120": 138.9,
+    "people": 785.4
+   },
+   "fcfs_incidents": {
+    "meanWaitAll": 420.1,
+    "meanWaitGrave": 421,
+    "p90Grave": 534.9,
+    "graveIn60": 3.7,
+    "wasted": 22.8,
+    "trips": 96.7,
+    "never": 76,
+    "incidents": 121.8,
+    "people60": 86.7,
+    "people120": 179.4,
+    "people": 785.4
+   },
+   "resqnet": {
+    "meanWaitAll": 344.4,
+    "meanWaitGrave": 336,
+    "p90Grave": 555.6,
+    "graveIn60": 6.2,
+    "wasted": 12.7,
+    "trips": 111.1,
+    "never": 53.8,
+    "incidents": 121.8,
+    "people60": 161,
+    "people120": 366.3,
+    "people": 785.4
+   }
+  },
+  "better": 20
+ },
+ "dup": {
+  "precision": 93.4,
+  "recall": 61.1,
+  "tp": 2493,
+  "fp": 177,
+  "fn": 1587,
+  "asked": 511,
+  "askedRight": 183,
+  "reports": 4000,
+  "truth": 1845,
+  "incidents": 2503
+ },
+ "speed": {
+  "readMs": 1063,
+  "planMs": 84,
+  "incidents": 584
+ },
+ "settings": {
+  "linkAt": 0.67,
+  "reviewAt": 0.6
+ }
+}
