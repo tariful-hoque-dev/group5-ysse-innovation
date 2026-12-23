@@ -88,7 +88,7 @@ function Real({ me }: { me: Me }) {
     <p className="mb-4 flex flex-wrap items-center gap-x-2 text-[16px]"><Icon name={todo.length ? 'clock' : 'check'} size={18} />{todo.length ? <b>{t(`${n(todo.length)}টি আপডেট এই ফোনে জমা, নেটওয়ার্ক পেলে যাবে`, `${todo.length} updates saved on this phone, sent when there is a network`)}</b> : t(`কন্ট্রোল রুমের সাথে মিল আছে, ${at ? ago(at) : ''}`, `In step with the control room, ${at ? ago(at) : ''}`)}</p>
     {msg && <div className="mb-4"><Note tone="bad">{msg}</Note></div>}
     <Field world={world} teamId={me.team_id ?? ''} act={act} />
-    <button className="mt-8 min-h-11 font-semibold text-soft underline" onClick={async () => { if (queue.current.length && !confirm(t('কিছু আপডেট এখনো পাঠানো হয়নি। তবু বের হবেন?', 'Some updates are not sent yet. Sign out anyway?'))) return; await supa()!.auth.signOut(); await kvDel('todo'); location.assign('/login') }}>{t('বের হোন', 'Sign out')}</button>
+    <button className="mt-8 min-h-11 font-semibold text-soft underline" onClick={async () => { if (queue.current.length && !confirm(t('কিছু আপডেট এখনো পাঠানো হয়নি। তবু বের হবেন?', 'Some updates are not sent yet. Sign out anyway?'))) return; await supa()!.auth.signOut({ scope: 'local' }); await kvDel('todo'); location.assign('/login') }}>{t('বের হোন', 'Sign out')}</button>
   </>
 }
 /** The same screen with a made-up task, for training and for judges. */
@@ -101,7 +101,7 @@ function Practice() {
   useEffect(start, [start])
   const team = world?.assignments[0]?.team_id
   return <Shell title={t('উদ্ধারকারী দল', 'Rescue team')} back="/profile">
-    <div className="mb-4 overflow-hidden rounded border border-deep bg-white"><div className="tape" /><p className="flex flex-wrap items-center gap-3 px-3 py-2 text-[15px] font-semibold">{t('মহড়া: সবকিছু বানানো, এই ফোনেই থাকে', 'Drill: everything is made up and stays on this phone')}<button className="btn btn-small !min-h-9" onClick={start}>{t('নতুন করে শুরু', 'Start again')}</button></p></div>
+    <div className="mb-4 overflow-hidden rounded border border-deep bg-white"><div className="tape" /><p className="flex flex-wrap items-center gap-3 px-3 py-2 text-[15px] font-semibold">{t('মহড়া: সবকিছু বানানো, এই ফোনেই থাকে', 'Drill: everything is made up and stays on this phone')}<button className="btn btn-small" onClick={start}>{t('নতুন করে শুরু', 'Start again')}</button></p></div>
     {msg && <div className="mb-3"><Note tone="bad">{msg}</Note></div>}
     {world && team && <Field world={world} teamId={team} act={(a) => { try { setWorld(applyPatch(world, decide(world, a, { name: 'You', role: 'responder', team_id: team }, new Date().toISOString()))); setMsg('') } catch (e) { if (e instanceof Refused) setMsg(t(e.bn, e.en)); else throw e } }} />}
   </Shell>

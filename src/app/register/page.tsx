@@ -27,7 +27,8 @@ export default function Register() {
       const j = await res.json()
       if (!j.ok) { setErr(t(j.error.bn, j.error.en)); return }
       const h: MyHome = { code: j.code, token: j.token, mode, people, name: f.head_name, union_id: j.union_id, lat: spot?.lat ?? null, lng: spot?.lng ?? null, phone: f.phone, address: f.address, children, elderly, sick, contact_name: f.contact_name, contact_phone: f.contact_phone }
-      await kvSet(`home:${mode}`, h); setHome(h); scrollTo({ top: 0 })
+      // The home is registered already: a phone that cannot save must still show its ID.
+      await kvSet(`home:${mode}`, h).catch(() => {}); setHome(h); scrollTo({ top: 0 })
     } catch { setErr(t('ইন্টারনেট পাওয়া যায়নি। নিবন্ধনের জন্য ইন্টারনেট লাগে।', 'No internet. Registration needs a connection.')) } finally { setBusy(false) }
   }
   if (home && !more) return (

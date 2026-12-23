@@ -24,10 +24,10 @@ export default function Profile() {
     void (async () => { if ('Notification' in window && Notification.permission === 'granted' && (await (await navigator.serviceWorker?.getRegistration())?.pushManager?.getSubscription())) setPush('on') })().catch(() => {})
   }, [])
   const u = home && unionById(home.union_id), shown = home?.name || me?.name
-  const signOut = async () => { await supa()!.auth.signOut(); await kvDel('todo'); location.assign('/profile') }
+  const signOut = async () => { await supa()!.auth.signOut({ scope: 'local' }); await kvDel('todo'); location.assign('/profile') }
   return (
     <Shell title={t('প্রোফাইল', 'Profile')} wide>
-      <div className="grid items-start gap-x-6 gap-y-5 lg:grid-cols-2">
+      <div className="grid grid-cols-1 items-start gap-x-6 gap-y-5 lg:grid-cols-2">
         <div className="space-y-5">
           <section className="card">
             <div className="flex items-center gap-4 p-4"><span aria-hidden className="grid size-14 shrink-0 place-items-center rounded-full bg-pale text-deep"><Icon name="user" size={28} /></span><div className="min-w-0 flex-1"><h2 className="truncate text-[19px] font-bold">{shown ?? t('এই ফোন', 'This phone')}</h2><p className="tnum text-[15px] text-soft">{home ? <>{home.code}{u && ` · ${lang === 'bn' ? u.bn : u.en}`}</> : t('পরিবার নিবন্ধন করা হয়নি', 'No family registered')}</p></div>{mode === 'drill' && <Tag tone="solid">{t('মহড়া', 'Drill')}</Tag>}</div>

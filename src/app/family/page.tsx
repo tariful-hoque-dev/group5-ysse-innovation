@@ -16,20 +16,24 @@ const BLANK: Member = { id: '', name: '', relation: '', phone: '' }
 export default function Family() {
   const { t, n, lang } = useLang(), ago = useAgo(), [mode, ready] = useMode(), q = mode === 'drill' ? '?mode=drill' : ''
   const [home, setHome] = useState<MyHome | null | undefined>(), [last, setLast] = useState<LastSay | null>(null), [people, setPeople] = useState<Member[]>([]), [edit, setEdit] = useState<Member | null>(null), [gone, setGone] = useState<Member | null>(null)
-  const [share, setShare] = useState(false), [img, setImg] = useState(''), [join, setJoin] = useState<FamilyKey | null>(null), [bad, setBad] = useState(false)
+  const [share, setShare] = useState(false), [img, setImg] = useState(''), [join, setJoin] = useState<FamilyKey | null>(null), [bad, setBad] = useState(false), [full, setFull] = useState(false)
   useEffect(() => { if (ready) void Promise.all([myHome(mode), kvGet<LastSay>(`last:${mode}`), kvGet<Member[]>('members')]).then(([h, l, m]) => { setHome(h ?? null); setLast(l ?? null); setPeople(m ?? []) }) }, [mode, ready])
   // Another phone of the same family opened our QR. The key sits after #, so it is never sent to a server.
-  useEffect(() => { const k = location.hash.slice(1); if (!k) return; history.replaceState(null, '', location.pathname + location.search); const f = readFamily(k); if (f) setJoin(f); else setBad(true) }, [])
+  useEffect(() => {
+    const read = () => { const k = location.hash.slice(1); if (!k) return; history.replaceState(null, '', location.pathname + location.search); const f = readFamily(k); setBad(!f); if (f) setJoin(f) }
+    read(); addEventListener('hashchange', read); return () => removeEventListener('hashchange', read)
+  }, [])
   useEffect(() => { if (share && home) void QRCode.toDataURL(`${location.origin}/family#${packFamily(home)}`, { errorCorrectionLevel: 'M', margin: 2, width: 560, color: { dark: '#182433', light: '#ffffff' } }).then(setImg) }, [share, home])
-  const keep = async (list: Member[]) => { setPeople(list); await kvSet('members', list) }
+  const keep = async (list: Member[]) => { setPeople(list); await kvSet('members', list).then(() => setFull(false), () => setFull(true)) }
   const u = home && unionById(home.union_id), safe = last?.answer === 'safe'
   return (
     <Shell title={t('পরিবার', 'Family')} wide>
       {mode === 'drill' && <DrillBar text={t('মহড়ার পরিবার', 'Drill family')} />}
       {bad && <div className="mb-4"><Note tone="bad">{t('এই QR কোডটি ঠিক নেই। পরিবারের ফোন থেকে আবার দেখান।', 'This QR code is not correct. Show it again from the family’s phone.')}</Note></div>}
+      {full && <div className="mb-4"><Note tone="bad">{t('ফোনে জায়গা নেই, তাই এই পরিবর্তন রাখা যায়নি। পাতা বন্ধ করলে হারিয়ে যাবে।', 'The phone has no room, so this change is not saved. It is lost when the page closes.')}</Note></div>}
       {home === undefined && <Bones />}
       {home === null && <Empty icon="family" title={t('পরিবার এখনো নিবন্ধন করা হয়নি', 'Your family is not registered yet')} text={t('একবার নিবন্ধন করলে বিপদে শুধু ছোট একটি আইডি পাঠালেই কন্ট্রোল রুম জানবে কে, কতজন, কোথায়।', 'Register once. In danger, one short ID tells the control room who, how many and where.')}><Link className="btn btn-main w-full" href={`/register${q}`}>{t('পরিবার নিবন্ধন করুন', 'Register your family')}</Link></Empty>}
-      <div className={`grid items-start ${home === null ? 'mt-5' : ''} gap-x-6 gap-y-5 lg:grid-cols-2`}>
+      <div className={`grid grid-cols-1 items-start ${home === null ? 'mt-5' : ''} gap-x-6 gap-y-5 lg:grid-cols-2`}>
         {home && <div className="space-y-5">
           <section className="card p-4">
             <div className="flex items-start gap-3"><div className="min-w-0 flex-1"><h2 className="truncate text-[19px] font-bold">{home.name || t('আমার পরিবার', 'My family')}</h2><p className="text-[15px] text-soft">{t(`${n(home.people)} জন`, `${home.people} people`)}{u && ` · ${lang === 'bn' ? u.bn : u.en}`}</p></div>{last && <Tag tone={safe ? 'green' : last.answer === 'help' ? 'red' : 'amber'}>{safe ? t('নিরাপদ', 'Safe') : last.answer === 'help' ? t('সাহায্য চেয়েছেন', 'Asked for help') : t('পানি বাড়ছে', 'Water rising')}</Tag>}</div>

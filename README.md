@@ -128,7 +128,7 @@ It has not been tested with a real rescue team, has no agreement with 999, and h
 
 Instructor: Chowdhury Jameul Azim, Junior Associate.
 
-More: [every point of the question, with proof](ANSWERS.md) · [80-point checklist](CHECKLIST.md) · [setup guide](SETUP.md) · [how we work together](CONTRIBUTING.md)
+More: [every point of the question, with proof](ANSWERS.md) · [80-point checklist](CHECKLIST.md) · [phone test report](TEST_REPORT.md) · [setup guide](SETUP.md) · [how we work together](CONTRIBUTING.md)
 
 ## Credits
 

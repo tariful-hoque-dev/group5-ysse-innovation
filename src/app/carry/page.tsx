@@ -62,11 +62,14 @@ function Scan({ onDone }: { onDone: () => void }) {
     return () => { stop = true; stream?.getTracks().forEach((x) => x.stop()) }
   }, [state, take])
   async function fromPhoto(f: File) {
-    const jsQR = (await import('jsqr')).default, b = await createImageBitmap(f), c = document.createElement('canvas'), k = Math.min(1, 1400 / Math.max(b.width, b.height))
+    const none = () => alert(t('ছবিতে ResQNet কোড পাওয়া যায়নি', 'No ResQNet code was found in the picture'))
+    const jsQR = (await import('jsqr')).default, b = await createImageBitmap(f).catch(() => null), c = document.createElement('canvas')
+    if (!b) return none()
+    const k = Math.min(1, 1400 / Math.max(b.width, b.height))
     c.width = b.width * k; c.height = b.height * k
     const g = c.getContext('2d')!; g.drawImage(b, 0, 0, c.width, c.height)
     const r = jsQR(g.getImageData(0, 0, c.width, c.height).data, c.width, c.height)
-    if (!r || !(await take(r.data))) alert(t('ছবিতে ResQNet কোড পাওয়া যায়নি', 'No ResQNet code was found in the picture'))
+    if (!r || !(await take(r.data))) none()
   }
   return (
     <div>
