@@ -23,11 +23,11 @@ export const Logo = ({ h = 44 }: { h?: number }) => (
   // eslint-disable-next-line @next/next/no-img-element
   <img src="/logo.webp" alt="ResQNet" width={Math.round(h * 1.281)} height={h} style={{ height: h, width: 'auto' }} />
 )
-export function LangSwitch({ short = false }: { short?: boolean }) {
+export function LangSwitch() {
   const { lang, setLang } = useLang()
   return (
     <button className="press flex min-h-11 items-center gap-1.5 rounded-full px-3 text-[15px] font-semibold text-deep" onClick={() => setLang(lang === 'bn' ? 'en' : 'bn')} lang={lang === 'bn' ? 'en' : 'bn'}>
-      <Icon name="globe" size={19} />{short ? <><span className="sm:hidden">{lang === 'bn' ? 'EN' : 'বাং'}</span><span className="max-sm:sr-only">{lang === 'bn' ? 'English' : 'বাংলা'}</span></> : lang === 'bn' ? 'English' : 'বাংলা'}
+      <Icon name="globe" size={19} />{lang === 'bn' ? 'English' : 'বাংলা'}
     </button>
   )
 }
@@ -58,7 +58,7 @@ export function Shell({ children, title, back = '/', wide = false, full = false,
             {!top && <button className="btn-icon press" aria-label={t('পেছনে', 'Back')} onClick={() => { if (history.length > 1 && document.referrer.startsWith(location.origin)) go.back(); else go.push(back) }}><Icon name="back" /></button>}
             <h1 className={`min-w-0 flex-1 truncate text-[19px] font-semibold [text-wrap:nowrap] ${top ? 'pl-2' : ''}`}>{title}</h1>
           </> : <div className="flex-1 pl-2"><Link href="/" aria-label="ResQNet" className="inline-block md:hidden"><Logo h={42} /></Link></div>}
-          {actions}<LangSwitch short={!!title} /><Bell />
+          {actions}{title && <a href="tel:999" aria-label={t('জাতীয় জরুরি সেবা ৯৯৯ এ ফোন করুন', 'Call 999, the national emergency service')} className="press flex min-h-11 shrink-0 items-center gap-1.5 rounded-sm px-2.5 text-[16px] font-bold text-sosdark"><Icon name="phone" size={18} />{t('৯৯৯', '999')}</a>}<span className={title ? 'max-sm:hidden' : ''}><LangSwitch /></span><Bell />
         </div>
         {!on && <p role="status" className="flex items-center justify-center gap-2 bg-ink px-4 py-1.5 text-center text-[14px] font-medium text-white"><Icon name="nowifi" size={17} />{t('ইন্টারনেট নেই। সব কিছু এই ফোনে জমা থাকবে।', 'No internet. Everything stays saved on this phone.')}</p>}
       </header>
