@@ -1,0 +1,10 @@
+Copyright (c) 2026 Group 5, YSSE INNOVATION 1.0. All rights reserved.
+
+This code was written for the YSSE inter-wing hackathon (DisasterTech, Problem 04).
+You may read it and run it to judge or learn from it. Ask the team before any other use.
+
+Data and libraries keep their own licences:
+- Roads, waterways and places: (c) OpenStreetMap contributors, ODbL 1.0
+- Union borders: BBS / OCHA through geoBoundaries, CC BY 3.0 IGO
+- Anek Bangla font: SIL Open Font License 1.1
+- Libraries: see package.json

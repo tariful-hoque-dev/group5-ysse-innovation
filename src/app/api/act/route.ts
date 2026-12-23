@@ -1,0 +1,29 @@
+import { after } from 'next/server'
+import { act, type Action } from '@/core/actions'
+import type { Mode } from '@/core/types'
+import { cleanReport } from '@/lib/clean'
+import { change, whoIs, withinLimit } from '@/lib/server/db'
+import { Bad, body, json, refuse, route } from '@/lib/server/http'
+import { askHomes } from '@/lib/server/notify'
+import { processQueue } from '@/lib/server/worker'
+export const maxDuration = 60
+
+/** Every decision by staff. The rules live in core/actions; this only checks who is asking. */
+export const POST = route(async (req) => {
+  const who = await whoIs(req)
+  if (!who) return refuse(401, 'আবার সাইন ইন করুন', 'Please sign in again')
+  if (!(await withinLimit(`act:${who.user_id}`, 240, 60))) return refuse(429, 'একটু ধীরে', 'Please slow down')
+  const b = await body(req), mode: Mode = b.mode === 'drill' ? 'drill' : 'live', now = new Date().toISOString()
+  let a = b.action as Action
+  if (!a || typeof a !== 'object' || typeof a.type !== 'string') throw new Bad('কাজটি বোঝা যায়নি', 'The action is not clear')
+  if (a.type === 'report') {
+    const ch = who.role === 'volunteer' || who.role === 'responder' ? 'volunteer' : a.report?.channel === 'social' ? 'social' : 'call'
+    const { received_at: _, ...r } = cleanReport((a.report ?? {}) as Record<string, unknown>, mode, ch, now)
+    a = { type: 'report', report: { ...r, device_id: ch === 'social' ? null : `staff:${who.user_id}` } }
+  }
+  const patch = await change(mode, (w) => act(w, a, who, now))
+  if (patch.processing_queue) after(() => processQueue())
+  if (a.type === 'ask_round' && patch.checkins) { const list = patch.checkins; after(() => askHomes(list, new URL(req.url).origin)) }
+  if (a.type === 'step' && a.step === 1 && patch.checkins) { const list = patch.checkins; after(() => askHomes(list, new URL(req.url).origin)) }
+  return json({ ok: true })
+})

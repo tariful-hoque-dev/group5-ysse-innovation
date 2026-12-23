@@ -1,0 +1,173 @@
+import { CONFIG } from './config'
+import { distanceM } from './geo'
+import { phoneKey, textLikeness, banglaDigits } from './text'
+import type { Danger, Household, Incident, LatLng, Reason, Report, Team, Water, WaterLevel } from './types'
+import type { Router } from './roads'
+
+export const DANGER_LABEL: Record<Danger, { bn: string; en: string }> = {
+  drowning: { bn: 'ডুবে যাওয়ার ঝুঁকি', en: 'Risk of drowning' },
+  building: { bn: 'ঘর ভেঙে পড়ছে', en: 'House collapsing' },
+  medical: { bn: 'রোগী বা আহত আছে', en: 'Sick or injured' },
+  trapped: { bn: 'আটকা পড়েছে', en: 'Trapped' },
+  food: { bn: 'খাবার বা পানি নেই', en: 'No food or water' },
+  other: { bn: 'অন্য বিপদ', en: 'Other danger' },
+}
+export const WATER_LABEL = [
+  { bn: 'পানি নেই', en: 'Dry' },
+  { bn: 'গোড়ালি', en: 'Ankle' },
+  { bn: 'হাঁটু', en: 'Knee' },
+  { bn: 'কোমর', en: 'Waist' },
+  { bn: 'বুক', en: 'Chest' },
+  { bn: 'ছাদ', en: 'Roof' },
+]
+const hours = (a: string, b: string) => Math.abs(Date.parse(a) - Date.parse(b)) / 3600e3
+const clamp = (n: number, lo: number, hi: number) => Math.max(lo, Math.min(hi, n))
+
+export type Match = { score: number; reasons: Reason[]; sure: boolean; vague?: boolean }
+
+/** How likely it is that a new report is about an incident we already have. */
+export function matchScore(r: Report, inc: Incident, linked: Report[]): Match {
+  const D = CONFIG.duplicate, W = D.weight
+  const reasons: Reason[] = []
+  const codes = new Set(linked.map((l) => l.household_code).filter(Boolean))
+  if (r.household_code && codes.has(r.household_code))
+    return { score: 1, sure: true, reasons: [{ key: 'same_id', bn: 'একই পরিবারের আইডি', en: 'Same household ID' }] }
+  const phone = phoneKey(r.phone)
+  const when = Math.min(hours(r.created_at, inc.last_report_at), hours(r.created_at, inc.first_report_at))
+  if (r.lat == null || r.lng == null || inc.lat == null || inc.lng == null)
+    return { score: phone && linked.some((l) => phoneKey(l.phone) === phone) ? 0.9 : 0, sure: false, reasons }
+  const d = distanceM(r as LatLng, inc as LatLng)
+  if (phone && linked.some((l) => phoneKey(l.phone) === phone) && d < D.maxDistanceM && r.channel !== 'volunteer' && r.channel !== 'call')
+    return { score: 0.95, sure: true, reasons: [{ key: 'same_phone', bn: 'একই ফোন নম্বর', en: 'Same phone number' }] }
+
+  if (r.text_key && r.channel === 'social' && linked.some((l) => l.channel === 'social' && l.text_key === r.text_key))
+    return { score: 0.9, sure: true, reasons: [{ key: 'same_post', bn: 'হুবহু একই লেখা', en: 'Exactly the same words' }] }
+
+  const rr = r.radius_m ?? 60, ir = inc.radius_m ?? 60
+  const vague = rr > D.vagueRadiusM || ir > D.vagueRadiusM
+  const limit = D.zeroAtM + (vague ? 0 : Math.min(rr, ir))
+  const dist = vague
+    ? d <= rr + ir ? 0.55 : 0
+    : clamp(1 - Math.max(0, d - D.sameSpotM) / (limit - D.sameSpotM), 0, 1)
+  const time = clamp(1 - when / D.maxHours, 0, 1)
+  const danger = !r.danger ? 0.5 : r.danger === inc.danger ? 1 : 0.35
+  const like = Math.max(-1, ...linked.map((l) => textLikeness(r.raw_text, l.raw_text) ?? -1))
+  const text = like < 0 ? 0.5 : clamp(like * 1.8, 0, 1)
+  const both = r.people != null && inc.people_known
+  const people = both ? Math.min(r.people!, inc.people) / Math.max(r.people!, inc.people, 1) : 0.5
+  let score = W.distance * dist + W.time * time + W.danger * danger + W.text * text + W.people * people
+  if (dist === 0) score = 0
+  if (both && people < 0.5) score -= 0.15
+  if (vague) score = Math.min(score, D.linkAt - 0.01)
+  const otherHome = !!r.household_code && codes.size > 0
+  if (otherHome) score = Math.min(score, D.reviewAt - 0.01)
+  reasons.push(
+    { key: 'distance', bn: `দূরত্ব ${banglaDigits(Math.round(d))} মিটার${vague ? ' (জায়গা অস্পষ্ট)' : ''}`, en: `${Math.round(d)} m apart${vague ? ' (vague location)' : ''}` },
+    { key: 'time', bn: `${banglaDigits(Math.round(when * 60))} মিনিটের ব্যবধান`, en: `${Math.round(when * 60)} minutes apart` },
+  )
+  if (danger === 1) reasons.push({ key: 'danger', bn: 'একই ধরনের বিপদ', en: 'Same kind of danger' })
+  if (both) reasons.push({ key: 'people', bn: `মানুষ: ${banglaDigits(r.people!)} ও ${banglaDigits(inc.people)}`, en: `People: ${r.people} and ${inc.people}` })
+  if (like > 0.35) reasons.push({ key: 'text', bn: 'লেখা প্রায় একই', en: 'Very similar words' })
+  return { score: clamp(score, 0, 1), reasons, sure: false, vague }
+}
+
+/** One person sending five messages is one source, not five. */
+export const sourceKey = (r: Report) =>
+  phoneKey(r.phone) ?? r.household_code ?? r.device_id ?? `${r.channel}:${r.id}`
+
+export function reliability(inc: Incident, linked: Report[], homes: Map<string, Household>, levels: WaterLevel[], now: string) {
+  const R = CONFIG.reliability, out: Reason[] = [{ key: 'start', points: R.start, bn: 'শুরুর মান', en: 'Starting value' }]
+  const add = (key: string, points: number, bn: string, en: string) => out.push({ key, points, bn, en })
+  const withCode = linked.filter((r) => r.household_code)
+  if (withCode.length) {
+    const known = withCode.filter((r) => homes.has(r.household_code!))
+    if (!known.length) add('unknown_id', R.unknownId, 'এই আইডি নিবন্ধিত নয়', 'This ID is not registered')
+    else {
+      const wrong = known.every((r) => {
+        const h = homes.get(r.household_code!)!, p = phoneKey(r.phone)
+        return p != null && p !== phoneKey(h.phone) && p !== phoneKey(h.contact_phone)
+      })
+      if (wrong) add('id_phone', R.idPhoneMismatch, 'আইডির ফোন নম্বরের সাথে মেলে না', 'Phone does not match the registered ID')
+      else add('registered', R.registeredId, 'নিবন্ধিত আইডি', 'Registered household ID')
+    }
+  }
+  const sources = new Set(linked.filter((r) => !r.flags.includes('copied')).map(sourceKey)).size
+  if (sources >= 2) add('two', R.secondSource, 'আলাদা আরেকজনও জানিয়েছে', 'A second, separate source agrees')
+  if (sources >= 3) add('three', R.thirdSource, `মোট ${banglaDigits(sources)} জন আলাদা মানুষ জানিয়েছে`, `${sources} separate sources agree`)
+  if (inc.loc_source === 'gps') add('gps', R.gps, 'ফোনের GPS আছে', 'Phone GPS location')
+  if (linked.some((r) => r.channel === 'volunteer' || r.channel === 'call')) add('trusted', R.trustedChannel, 'স্বেচ্ছাসেবক বা অপারেটরের রিপোর্ট', 'From a volunteer or an operator')
+  if (linked.length && linked.every((r) => r.channel === 'social')) add('social', R.socialPost, 'শুধু সোশ্যাল মিডিয়া থেকে পাওয়া', 'Only seen on social media')
+
+  if (inc.lat != null && inc.water_level != null) {
+    const near = levels
+      .filter((l) => hours(l.measured_at, now) <= CONFIG.staleWaterHours)
+      .map((l) => ({ l, d: distanceM(l, inc as LatLng) }))
+      .filter((x) => x.d < 12000)
+      .sort((a, b) => a.d - b.d)[0]
+    if (near) {
+      const over = near.l.level_m - near.l.danger_m
+      if (over >= 0 && inc.water_level >= 2) add('water_fits', R.waterFits, `${near.l.station}-এ নদী বিপদসীমার উপরে`, `River at ${near.l.station} is above danger level`)
+      if (over < -1 && inc.water_level >= 4) add('water_no', R.waterDoesNotFit, `${near.l.station}-এ নদী বিপদসীমার অনেক নিচে`, `River at ${near.l.station} is far below danger level`)
+    }
+  }
+  if (linked.some((r) => r.flags.includes('location_mismatch'))) add('mismatch', R.locationMismatch, 'জায়গার তথ্য মেলে না', 'The location details do not agree')
+  if (linked.some((r) => r.flags.includes('copied'))) add('copied', R.copiedText, 'হুবহু কপি করা লেখা', 'The same text was copied')
+  const ps = linked.map((r) => r.people).filter((n): n is number => n != null && n > 0)
+  const ws = linked.map((r) => r.water_level).filter((n): n is Exclude<Water, null> => n != null)
+  if ((ps.length > 1 && Math.max(...ps) / Math.min(...ps) > 2.5) || (ws.length > 1 && Math.max(...ws) - Math.min(...ws) >= 3))
+    add('conflict', R.contradiction, 'রিপোর্টগুলোর তথ্যে অমিল আছে', 'The reports contradict each other')
+  if (!ps.length && !ws.length) add('empty', R.noDetails, 'বিস্তারিত তথ্য নেই', 'No details given')
+  if (inc.verify === 'confirmed') add('confirmed', R.confirmedByCall, 'কন্ট্রোল রুম নিশ্চিত করেছে', 'Confirmed by the control room')
+  const total = clamp(Math.round(out.reduce((s, r) => s + (r.points ?? 0), 0)), 5, 99)
+  return { value: total, reasons: out, sources }
+}
+
+export const severity = (inc: Pick<Incident, 'danger' | 'water_level'>) =>
+  Math.max(1, CONFIG.priority.severity[inc.danger] + (inc.water_level == null ? 0 : CONFIG.priority.water[inc.water_level]))
+export const weightedPeople = (i: Pick<Incident, 'people' | 'children' | 'elderly' | 'sick'>, people = i.people) => {
+  const P = CONFIG.priority, share = i.people ? people / i.people : 1
+  return people + (i.children * P.child + i.elderly * P.elderly + i.sick * P.sick) * share
+}
+export const waitFactor = (first: string, now: string) =>
+  1 + Math.min(CONFIG.priority.waitCap, hours(first, now) * CONFIG.priority.waitPerHour)
+export const chance = (rel: number) => clamp(rel / 100, 0.15, 0.99)
+export const needsCall = (i: Pick<Incident, 'reliability' | 'verify'>) => i.reliability < CONFIG.reliability.verifyBelow && i.verify === 'none'
+/** One post saying "200 people" must not push real families down the list before anybody has checked it. */
+export const counted = (i: Incident, left: number) => (needsCall(i) ? Math.min(left, CONFIG.priority.uncheckedPeople) : left)
+/** chance × people × severity ÷ travel time, with extra weight for waiting. */
+export const rawPriority = (i: Incident, minutes: number, now: string, people = i.people) =>
+  (chance(i.reliability) * weightedPeople(i, counted(i, people)) * severity(i) * waitFactor(i.first_report_at, now)) / (minutes + CONFIG.priority.fixedMinutes)
+export const readable = (raw: number) => Math.round(100 * (1 - Math.exp(-raw / CONFIG.priority.scale)))
+
+export function priority(i: Incident, router: Router, teams: Team[], now: string) {
+  const found = i.lat == null ? null : router.quickest(i as LatLng, i.water_level, teams)
+  const minutes = found ?? CONFIG.priority.unknownTravelMinutes
+  const left = Math.max(0, i.people - i.rescued_count)
+  const raw = rawPriority(i, minutes, now, left)
+  const wait = Math.round(hours(i.first_report_at, now) * 60)
+  const extra = [
+    i.children ? { bn: `${banglaDigits(i.children)} শিশু`, en: `${i.children} children` } : null,
+    i.elderly ? { bn: `${banglaDigits(i.elderly)} বয়স্ক`, en: `${i.elderly} elderly` } : null,
+    i.sick ? { bn: `${banglaDigits(i.sick)} অসুস্থ`, en: `${i.sick} sick` } : null,
+  ].filter((x) => x != null)
+  const reasons: Reason[] = [
+    { key: 'chance', points: Math.round(chance(i.reliability) * 100), bn: 'সাহায্য সত্যিই দরকার হওয়ার সম্ভাবনা (%)', en: 'Chance that help is really needed (%)' },
+    {
+      key: 'people', points: left,
+      bn: `মানুষ${i.people_known ? '' : ' (আনুমানিক)'}${counted(i, left) < left ? `, নিশ্চিত হওয়ার আগে ${banglaDigits(counted(i, left))} জন ধরা হয়েছে` : ''}${extra.length ? `: ${extra.map((e) => e.bn).join(', ')} বাড়তি গুরুত্ব পায়` : ''}`,
+      en: `People${i.people_known ? '' : ' (our guess)'}${counted(i, left) < left ? `, counted as ${counted(i, left)} until somebody confirms` : ''}${extra.length ? `: ${extra.map((e) => e.en).join(', ')} add weight` : ''}`,
+    },
+    {
+      key: 'severity', points: Math.round(severity(i) * 10) / 10,
+      bn: `কতটা মারাত্মক: ${DANGER_LABEL[i.danger].bn}, পানি ${i.water_level == null ? 'অজানা' : WATER_LABEL[i.water_level].bn}`,
+      en: `How serious: ${DANGER_LABEL[i.danger].en.toLowerCase()}, water ${i.water_level == null ? 'unknown' : WATER_LABEL[i.water_level].en.toLowerCase()}`,
+    },
+    {
+      key: 'travel', points: Math.round(minutes),
+      bn: found == null ? 'কোনো দল পৌঁছাতে পারছে না, তাই অনুমান (মিনিট)' : 'সবচেয়ে কাছের দলের যেতে সময় (মিনিট)',
+      en: found == null ? 'No team can reach it, so this is a guess (minutes)' : 'Travel time of the nearest team (minutes)',
+    },
+    { key: 'wait', points: wait, bn: 'কতক্ষণ ধরে অপেক্ষা (মিনিট)', en: 'Waiting time so far (minutes)' },
+  ]
+  return { raw, value: readable(raw), reasons }
+}
