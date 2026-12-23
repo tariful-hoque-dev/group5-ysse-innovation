@@ -1,0 +1,25 @@
+'use client'
+import { useCallback, useEffect, useState } from 'react'
+import { distanceM, unionById } from '@/core/geo'
+import type { LatLng } from '@/core/types'
+import { kvGet, kvSet, type MyHome } from './store'
+import { askGps } from '@/ui/place'
+
+export type Here = LatLng & { from: 'gps' | 'home' }
+/** Where the person is. GPS is asked for only after a press, or when it was allowed before. */
+export function useHere(home: MyHome | null | undefined) {
+  const [gps, set] = useState<LatLng | null>(null), [state, setState] = useState<'' | 'busy' | 'fail'>('')
+  const ask = useCallback(async () => {
+    setState('busy')
+    try { const p = await askGps(), x = { lat: p.lat, lng: p.lng }; set(x); setState(''); void kvSet('here', { ...x, at: Date.now() }).catch(() => {}); return x } catch { setState('fail'); return null }
+  }, [])
+  useEffect(() => {
+    void kvGet<LatLng & { at: number }>('here').then((h) => { if (h && Date.now() - h.at < 1800e3) set((x) => x ?? { lat: h.lat, lng: h.lng }) })
+    navigator.permissions?.query({ name: 'geolocation' }).then((p) => { if (p.state === 'granted') void ask() }).catch(() => {})
+  }, [ask])
+  const u = home && unionById(home.union_id), at: LatLng | null = home?.lat != null ? { lat: home.lat, lng: home.lng! } : u ? { lat: u.lat, lng: u.lng } : null
+  const here: Here | null = gps ? { ...gps, from: 'gps' } : at ? { ...at, from: 'home' } : null
+  return { here, state, ask }
+}
+export const nearest = <T extends LatLng>(list: T[], p: LatLng | null): (T & { m: number | null })[] => list.map((x) => ({ ...x, m: p ? distanceM(p, x) : null })).sort((a, b) => (a.m ?? 0) - (b.m ?? 0))
+export const wayTo = (p: LatLng) => `https://www.google.com/maps/dir/?api=1&destination=${p.lat},${p.lng}`

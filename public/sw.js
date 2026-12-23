@@ -1,6 +1,6 @@
 /* ResQNet offline helper. Pages and code are kept on the phone, so SOS, QR and tasks open with no signal. */
-const V = 'resqnet-v2'
-const PAGES = ['/', '/my', '/carry', '/register', '/check', '/team', '/drill', '/results', '/about']
+const V = 'resqnet-v3'
+const PAGES = ['/', '/sos', '/map', '/my', '/family', '/profile', '/alerts', '/carry', '/register', '/check', '/team', '/drill', '/results', '/about']
 const FILES = ['/logo.webp', '/mark.webp', '/icons/192.png', '/manifest.webmanifest']
 
 async function keep(page, given) {
@@ -63,10 +63,18 @@ self.addEventListener('fetch', (e) => {
   }
 })
 
+/* Leaves a note in the phone's own store, so the question is also in the app's notification list. */
+const noteAsked = () => new Promise((ok, no) => {
+  const r = indexedDB.open('resqnet', 1)
+  r.onupgradeneeded = () => { r.result.createObjectStore('outbox', { keyPath: 'id' }); r.result.createObjectStore('kv') }
+  r.onerror = no
+  r.onsuccess = () => { const tx = r.result.transaction('kv', 'readwrite'); tx.objectStore('kv').put(new Date().toISOString(), 'asked'); tx.oncomplete = () => { r.result.close(); ok() }; tx.onerror = no }
+})
 self.addEventListener('push', (e) => {
   let d = {}
   try { d = e.data.json() } catch { /* empty message */ }
   e.waitUntil((async () => {
+    await noteAsked().catch(() => {})
     await self.registration.showNotification('আপনি কি নিরাপদ? · Are you safe?', { body: 'এক চাপে জানান। Tap to answer.', icon: '/icons/192.png', badge: '/icons/badge.png', tag: 'resqnet-check', requireInteraction: true })
     // The phone has it now, so the control room may say "delivered".
     if (d.ack) await fetch('/api/checkin', { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify({ ack: d.ack }) }).catch(() => {})

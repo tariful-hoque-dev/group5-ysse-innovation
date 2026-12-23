@@ -1,29 +1,25 @@
 'use client'
 import Link from 'next/link'
-import { useCallback, useEffect, useState } from 'react'
-import { DANGER_LABEL, WATER_LABEL } from '@/core/score'
-import { unionById } from '@/core/geo'
+import { useEffect, useState } from 'react'
+import { sosState, STATE_LABEL, type SosState } from '@/core/citizen'
+import { unionAt, unionById } from '@/core/geo'
 import { sosId } from '@/core/id'
-import { useAgo, useLang } from '@/lib/lang'
-import { dropOut, onOutbox, outbox, sendNow, type Outgoing } from '@/lib/store'
-import { Icon } from '@/ui/icons'
-import { Note, Shell, Track, useOnline, type Stop } from '@/ui/kit'
+import { DANGER_LABEL, WATER_LABEL } from '@/core/score'
+import { useMine } from '@/lib/citizen'
+import { useAgo, useClock, useLang } from '@/lib/lang'
+import { dropOut, sendNow, type Outgoing } from '@/lib/store'
+import { DANGER_ICON, Icon } from '@/ui/icons'
+import { Bones, Empty, Note, Shell, Tag, Track, useOnline, type Stop, type Tone } from '@/ui/kit'
+import { Ask } from '@/ui/sheet'
 
-type Seen = { id: string; code: string | null; incident: string | null; seen: boolean; job: { status: string; minutes: number; team: { name: string } | null; shelter: { name: string } | null } | null }
+const TONE: Record<SosState, Tone> = { saved: 'amber', sent: 'grey', review: 'grey', assigned: 'green', moving: 'green', done: 'solid', closed: 'red' }
 export default function MySos() {
-  const { t, n, say, lang } = useLang(), ago = useAgo(), online = useOnline()
-  const [list, setList] = useState<Outgoing[] | null>(null), [seen, setSeen] = useState<Record<string, Seen>>({}), [busy, setBusy] = useState(false), [msg, setMsg] = useState('')
-  const load = useCallback(async () => {
-    const mine = (await outbox().catch(() => [])).filter((o) => o.own)
-    setList(mine)
-    const ids = mine.filter((o) => o.received_at).slice(0, 20).map((o) => o.id)
-    if (!ids.length || !navigator.onLine) return
-    try {
-      const j = await (await fetch(`/api/report?ids=${ids.join(',')}`)).json()
-      if (j.ok) setSeen(Object.fromEntries(j.reports.map((r: Seen) => [r.id, r])))
-    } catch { /* keep what we have */ }
-  }, [])
-  useEffect(() => { void load(); const off = onOutbox(load), k = setInterval(load, 12000); return () => { off(); clearInterval(k) } }, [load])
+  const { t, n, say, lang } = useLang(), ago = useAgo(), online = useOnline(), { list, seen } = useMine()
+  const [busy, setBusy] = useState(false), [msg, setMsg] = useState(''), [fresh, setFresh] = useState<string | null>(null), [open, setOpen] = useState<string | null>(null), [drop, setDrop] = useState<string | null>(null)
+  useEffect(() => { setFresh(new URLSearchParams(location.search).get('new')) }, [])
+  const clock = useClock()
+  const placeOf = (o: Outgoing) => { const r = o.report, u = unionById(r.union_id) ?? (r.lat != null ? unionAt({ lat: r.lat, lng: r.lng! }) : undefined); return [r.household_code, u && (lang === 'bn' ? u.bn : u.en)].filter(Boolean).join(' · ') || t('জায়গা জানা নেই', 'Place not known') }
+  const send = async () => { setBusy(true); const k = await sendNow(); setBusy(false); setMsg(k ? '' : t('এখনো পাঠানো যায়নি। এটি এই ফোনে জমা আছে, আবার চেষ্টা হবে।', 'Not sent yet. It is saved on this phone and will be tried again.')) }
 
   const stops = (o: Outgoing): Stop[] => {
     const s = seen[o.id], j = s?.job, got = !!o.received_at, out: Stop[] = [{ label: t('এই ফোনে জমা আছে', 'Saved on this phone'), note: ago(o.saved_at), state: 'done' }]
@@ -37,37 +33,51 @@ export default function MySos() {
     out.push({ label: t('নিরাপদ জায়গায়', 'In a safe place'), note: j?.shelter?.name, state: done ? 'done' : 'next' })
     return out
   }
+  const waiting = () => <div className="mt-4 space-y-3">{msg && <Note tone="bad">{msg}</Note>}<div className="grid gap-3 sm:grid-cols-2"><button className="btn btn-main" disabled={busy || !online} onClick={send}><Icon name="wifi" />{busy ? t('পাঠানো হচ্ছে…', 'Sending…') : online ? t('আবার পাঠান', 'Try again now') : t('ইন্টারনেটের অপেক্ষায়', 'Waiting for internet')}</button><Link className="btn" href="/carry"><Icon name="qr" />{t('QR দিয়ে নৌকায় দিন', 'Hand to a boat by QR')}</Link></div></div>
+  const now = list?.find((o) => o.id === fresh)
+  if (now) {
+    const got = !!now.received_at, state = sosState(got, seen[now.id])
+    const facts: [string, string][] = [[t('জায়গা', 'Place'), placeOf(now)], [t('সময়', 'Time'), clock(now.saved_at)], [t('অবস্থা', 'Status'), say(STATE_LABEL[state])]]
+    return (
+      <Shell title={t('SOS এর অবস্থা', 'SOS status')}>
+        {now.report.mode === 'drill' && <p className="mb-3"><Tag tone="solid">{t('মহড়া', 'Drill')}</Tag></p>}
+        <section className="card p-5 text-center" aria-live="polite">
+          <span className={`mx-auto grid size-14 place-items-center rounded-full ${got ? 'bg-pale text-leafdark' : 'bg-sand text-warndark'}`}><Icon name={got ? 'check' : 'clock'} size={30} /></span>
+          <h2 className="mt-3 text-[21px] font-bold">{got ? t('কন্ট্রোল রুম আপনার SOS পেয়েছে', 'The control room has your SOS') : online ? t('SOS এখনো পাঠানো যায়নি', 'The SOS is not sent yet') : t('SOS এই ফোনে জমা আছে', 'The SOS is saved on this phone')}</h2>
+          <p className="mx-auto mt-1 max-w-[40ch] text-soft">{got ? t('এখনো কোনো দল ঠিক হয়েছে ধরে নেবেন না। দল ঠিক হলে এখানেই নাম আসবে।', 'Do not assume a team is on the way yet. When one is assigned, its name appears here.') : t('কন্ট্রোল রুম এখনো জানে না। সংযোগ পেলে নিজে থেকেই যাবে। দেরি হলে ৯৯৯ এ ফোন করুন।', 'The control room does not know yet. It goes by itself when there is a connection. If it takes long, call 999.')}</p>
+          <p className="mt-4 text-[14.5px] text-soft">{t('আপনার SOS নম্বর', 'Your SOS number')}</p><p className="tnum text-[30px] leading-tight font-bold tracking-wide text-deep select-all">{sosId(now.id)}</p>
+          <dl className="rows mt-4 border-t border-line text-left">{facts.map(([k, v]) => <div key={k} className="flex gap-4 py-2.5"><dt className="w-20 shrink-0 text-soft">{k}</dt><dd className="tnum flex-1 text-right font-medium">{v}</dd></div>)}</dl>
+          {!got && waiting()}
+        </section>
+        <section className="card mt-4 p-4"><h2 className="mb-3 text-[17px] font-bold">{t('এখন কী করবেন', 'What to do now')}</h2>
+          <ul className="space-y-2.5">{[t('যত উঁচুতে পারেন উঠুন, সবাই এক জায়গায় থাকুন।', 'Go as high as you can and stay together.'), t('ফোনের চার্জ বাঁচান, কিন্তু ফোন বন্ধ করবেন না।', 'Save the battery, but keep the phone on.'), t('নৌকা দেখলে আলো বা কাপড় নেড়ে ডাকুন।', 'When you see a boat, signal with a light or a cloth.'), t('অবস্থা খারাপ হলে ৯৯৯ এ ফোন করুন।', 'If it gets worse, call 999.')].map((x) => <li key={x} className="flex gap-3"><Icon name="check" size={20} className="mt-0.5 text-leaf" />{x}</li>)}</ul>
+          <div className="mt-4 grid gap-3 sm:grid-cols-2"><a className="btn" href="tel:999"><Icon name="phone" />{t('৯৯৯ এ ফোন', 'Call 999')}</a><button className="btn btn-main" onClick={() => { setFresh(null); setOpen(now.id); history.replaceState(null, '', '/my') }}>{t('পুরো অগ্রগতি দেখুন', 'See all the steps')}</button></div>
+        </section>
+      </Shell>
+    )
+  }
   return (
-    <Shell>
-      <h1 className="mt-2 text-[34px] font-extrabold text-deep">{t('আমার SOS', 'My SOS')}</h1>
-      {msg && <div className="mt-3"><Note>{msg}</Note></div>}
-      {list && !list.length && (
-        <div className="mt-6 border-y border-line py-8">
-          <p className="text-[19px]">{t('এই ফোন থেকে কোনো SOS পাঠানো হয়নি।', 'No SOS was sent from this phone.')}</p>
-          <Link href="/" className="btn btn-sos mt-5 w-full sm:w-auto"><Icon name="alert" />{t('সাহায্য চাই', 'Get help')}</Link>
-        </div>
-      )}
-      {list?.map((o) => {
-        const r = o.report, u = unionById(r.union_id)
+    <Shell title={t('আমার SOS', 'My SOS requests')}>
+      {!list && <Bones />}
+      {list && !list.length && <Empty icon="list" title={t('এই ফোন থেকে কোনো SOS পাঠানো হয়নি', 'No SOS was sent from this phone')} text={t('পাঠালে তার নম্বর আর প্রতিটি ধাপ এখানে দেখবেন।', 'When you send one, its number and every step appear here.')}><Link href="/sos" className="btn btn-sos w-full"><Icon name="alert" />{t('সাহায্য চাই', 'Get help')}</Link></Empty>}
+      <div className="space-y-4">{list?.map((o, k) => {
+        const r = o.report, state = sosState(!!o.received_at, seen[o.id]), show = open ? open === o.id : k === 0, team = seen[o.id]?.job?.team?.name
         return (
-          <article key={o.id} className="rise mt-5 border-t-2 border-deep pt-4">
-            <p className="flex flex-wrap items-baseline gap-x-2 text-[19px] font-bold">
-              {r.mode === 'drill' && <span className="bg-pale px-2 text-[15px]">{t('মহড়া', 'Drill')}</span>}
-              {r.danger && say(DANGER_LABEL[r.danger])}{r.people ? ` · ${t(`${n(r.people)} জন`, `${r.people} people`)}` : ''}{r.water_level != null ? ` · ${t('পানি', 'water')} ${say(WATER_LABEL[r.water_level]).toLowerCase()}` : ''}
-            </p>
-            <p className="mt-1 flex flex-wrap items-baseline gap-x-2"><span className="text-soft">{t('SOS নম্বর', 'SOS number')}</span><b className="tnum text-[24px] tracking-wide text-deep select-all">{sosId(o.id)}</b><span className="text-[15px] text-soft">{t('ফোনে কথা বলার সময় এটি বলুন', 'Say this when you talk on the phone')}</span></p>
-            <p className="mb-5 text-soft">{r.household_code ?? (u ? (lang === 'bn' ? u.bn : u.en) : '')}</p>
-            <Track stops={stops(o)} />
-            {!o.received_at && (
-              <div className="mt-5 grid gap-3 sm:grid-cols-2">
-                <button className="btn btn-main" disabled={busy} onClick={async () => { setBusy(true); const k = await sendNow(); setBusy(false); setMsg(k ? '' : t('এখনো পাঠানো যায়নি। এটি এই ফোনে জমা আছে, আবার চেষ্টা হবে।', 'Not sent yet. It is saved on this phone and will be tried again.')) }}><Icon name="wifi" />{busy ? t('পাঠানো হচ্ছে…', 'Sending…') : t('এখনই পাঠান', 'Send now')}</button>
-                <Link className="btn" href="/carry"><Icon name="qr" />{t('QR দিয়ে নৌকায় দিন', 'Hand to a boat by QR')}</Link>
-              </div>
-            )}
-            {o.received_at && <button className="mt-4 min-h-11 text-[15px] font-semibold text-soft underline" onClick={() => dropOut(o.id)}>{t('এই ফোন থেকে মুছুন', 'Remove from this phone')}</button>}
+          <article key={o.id} className="card">
+            <button className="press block w-full rounded p-4 text-left" aria-expanded={show} onClick={() => setOpen(show ? 'none' : o.id)}>
+              <span className="flex items-center gap-3"><Icon name={DANGER_ICON[r.danger ?? 'other']} size={25} className="text-deep" /><span className="min-w-0 flex-1"><b className="block text-[16.5px] leading-snug">{r.danger && say(DANGER_LABEL[r.danger])}{r.people ? ` · ${t(`${n(r.people)} জন`, `${r.people} people`)}` : ''}{r.mode === 'drill' && ` (${t('মহড়া', 'Drill')})`}</b><span className="tnum block text-[14.5px] text-soft">{sosId(o.id)}</span><span className="tnum block text-[14.5px] text-soft">{clock(o.saved_at)}</span></span><Tag tone={TONE[state]}>{say(STATE_LABEL[state])}</Tag></span>
+            </button>
+            {show && <div className="px-4 pb-4">
+              <dl className="rows mb-5 rounded-sm bg-mist px-3 text-[15px]">
+                {([[t('জায়গা', 'Place'), placeOf(o)], ...(r.water_level != null ? [[t('পানি', 'Water'), say(WATER_LABEL[r.water_level])]] : []), [t('দল', 'Team'), team ?? t('এখনো ঠিক হয়নি', 'Not assigned yet')], ...(r.mode === 'drill' ? [[t('ধরন', 'Kind'), t('মহড়া, আসল নয়', 'Drill, not real')]] : [])] as string[][]).map(([a, b]) => <div key={a} className="flex gap-4 py-2"><dt className="w-20 shrink-0 text-soft">{a}</dt><dd className="flex-1 text-right font-medium">{b}</dd></div>)}
+              </dl>
+              <Track stops={stops(o)} />
+              {!o.received_at ? waiting() : <button className="press -ml-2 mt-4 min-h-11 rounded-sm px-2 text-[15px] font-medium text-soft" onClick={() => setDrop(o.id)}>{t('এই ফোন থেকে মুছুন', 'Remove from this phone')}</button>}
+            </div>}
           </article>
         )
-      })}
+      })}</div>
+      <Ask open={!!drop} onClose={() => setDrop(null)} title={t('এই ফোন থেকে মুছবেন?', 'Remove from this phone?')} text={t('কন্ট্রোল রুমে SOS থেকে যাবে, কিন্তু আপনি আর এর অবস্থা দেখতে পাবেন না।', 'The control room keeps the SOS, but you will no longer see its status.')} yes={t('মুছুন', 'Remove')} onYes={() => drop && void dropOut(drop)} />
     </Shell>
   )
 }

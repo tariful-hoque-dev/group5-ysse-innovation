@@ -1,6 +1,6 @@
 # ResQNet: 80 points, one by one
 
-Checked on 24 December 2026 against the code, the 135 automated tests and the live site.
+Checked on 24 December 2026 against the code, the 143 automated tests and the live site.
 
 - **Done**: built and tested.
 - **Done, needs a real phone**: built and tested on a computer. The last proof needs a real phone, SIM card or mail account.
@@ -11,14 +11,14 @@ Live site: <https://resqnet-bd.vercel.app>. The Drill at [/drill](https://resqne
 
 | # | Point | Status | Where to see it |
 |---|---|---|---|
-| 1 | Public SOS | Done | `/`, no login |
+| 1 | Public SOS | Done | `/sos`, no login. `/` is the home page |
 | 2 | Household registration | Done | `/register`, gives an ID such as RQ4821 |
-| 3 | Safe check-in | Done | `/check`: safe, water rising, help |
+| 3 | Safe check-in | Done | `/check`: safe, water rising, help. The last answer is on `/family` |
 | 4 | My SOS tracking | Done | `/my` |
 | 5 | Volunteer reports | Done | `/control` with a volunteer account |
 | 6 | Unique SOS ID | Done | `/my` shows e.g. SOS-266WCZ at once, also offline. The control room can search it |
 | 7 | Location | Done | GPS, registered home, a tap on the map, or union |
-| 8 | SOS status | Done | `/my`: saved, received, team, arrived, safe |
+| 8 | SOS status | Done | `/my`: not sent, submitted, under review, rescue assigned, in progress, resolved, closed. A team is named only after the control room sends it |
 
 ## Reading and scoring
 

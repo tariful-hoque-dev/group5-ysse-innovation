@@ -13,13 +13,13 @@ Problem 04, DisasterTech. "Drill" means https://resqnet-bd.vercel.app/drill, whi
 | 5 | Changing priority | Chance × people × severity ÷ travel time, plus waiting. Scored again on every change and every 5 minutes | The numbers under "Priority" |
 | 6 | Limited resources | Hungarian method pairs all teams at once: water depth, seats, first aid, free places in shelters | Drill: the suggestion with reasons |
 | 7 | Conditions change | A blocked way or a worse report makes a new plan. A better use of a moving team is offered, not forced | Drill > Teams & supplies. Tests: "a blocked road changes the plan" |
-| 8 | No connection | SMS, then QR phone to phone, then a queue on the phone. The responder page works offline | `/carry`, `/team?try=1` in airplane mode. Checked in a browser with the network cut: all 9 pages open, the boat map draws, an SOS is saved on the phone. A rescue phone that was offline for 2 hours and closed, with its sign-in run out, still finished its task and sent every update in order |
+| 8 | No connection | SMS, then QR phone to phone, then a queue on the phone. The responder page works offline | `/carry`, `/team?try=1` in airplane mode. Checked in a browser with the network cut: every page opens, the boat map draws, an SOS is saved on the phone. A rescue phone that was offline for 2 hours and closed, with its sign-in run out, still finished its task and sent every update in order |
 
 ## The 8 technical expectations
 
 | Expected | Where it is |
 |---|---|
-| Multi-source incident reporting | `/` (SOS), SMS, `/carry` (QR), and "Write a report" for operators and volunteers |
+| Multi-source incident reporting | `/sos`, SMS, `/carry` (QR), and "Write a report" for operators and volunteers |
 | Duplicate incident detection | `src/core/pipeline.ts`; Drill > Inbox shows the pairs a person must decide |
 | Report reliability assessment | `src/core/score.ts`; "Reliability" with its reasons in every incident |
 | GIS-based incident visualization | The map, with areas, rivers, roads, routes and a circle for an unsure place |
@@ -52,7 +52,7 @@ Problem 04, DisasterTech. "Drill" means https://resqnet-bd.vercel.app/drill, whi
 | 4 | Working product | The live link and the Drill |
 | 5 | Real intelligent part | `src/core`: matching, scoring, optimising, routing. AI only reads text |
 | 6 | Data validation | `/about`, source, date, licence and limit of each dataset. Every input is checked in `src/lib/clean.ts` |
-| 7 | Tests | `npm test`: 135 tests with normal, unusual and failing cases, listed on `/results` |
+| 7 | Tests | `npm test`: 143 tests with normal, unusual and failing cases, listed on `/results` |
 | 8 | Measured results | `/results`, with the weak points; `npm run evaluate -- final` |
 | 9 | Security | Row Level Security on every table, server-only writes, locked log, rate limits; `tests/db.test.ts` |
 | 10 | Future | `/about`, "The way to real use"; slide 10 |

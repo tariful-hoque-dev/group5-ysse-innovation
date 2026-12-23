@@ -84,5 +84,9 @@ export function keepSending() {
   void go()
 }
 
-export type MyHome = { code: string; token: string; mode: Mode; people: number; name: string; union_id: string; lat: number | null; lng: number | null }
+export type MyHome = { code: string; token: string; mode: Mode; people: number; name: string; union_id: string; lat: number | null; lng: number | null; phone?: string; address?: string; children?: number; elderly?: number; sick?: number; contact_name?: string; contact_phone?: string; joined?: boolean }
+/** The last answer to "Are you safe?" from this phone. */
+export type LastSay = { answer: 'safe' | 'help' | 'water'; at: string }
+/** Relatives saved by the family. They stay on this phone only. */
+export type Member = { id: string; name: string; relation: string; phone: string }
 export const myHome = (mode: Mode) => kvGet<MyHome>(`home:${mode}`)

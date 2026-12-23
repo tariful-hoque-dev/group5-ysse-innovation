@@ -28,6 +28,22 @@ Built by Group 5 for YSSE INNOVATION 1.0, Problem 04 (DisasterTech). It covers a
 | **Where to look first** | Every area gets a risk score with its reasons: people waiting, children, elderly and sick, the river, and quiet homes. |
 | **Every SMS followed** | Arrived, read, on the map, team, safe. The reply is written for the operator and says only what is true. |
 
+## Screens
+
+| Screen | Address | What is on it |
+|---|---|---|
+| Home | `/` | Your place, SOS button, 999, flood status, closed roads, nearest hospitals and open shelters, family status |
+| SOS | `/sos` | Danger, water level, people, place with a small map, contact |
+| My SOS | `/my` | SOS number, status and every step |
+| Map | `/map` | Shelters, hospitals, closed roads, river levels, your own SOS, and a count of open SOS for each union |
+| Family | `/family` | Family ID, QR for a second phone, members kept on the phone, emergency contacts |
+| Notifications | `/alerts` | SOS steps, warnings, family check-in |
+| Profile | `/profile` | Phone number, language, notifications, privacy, staff sign-in |
+| Rescue team | `/team` | One task, the route, big buttons, works offline |
+| Control room | `/control`, `/drill` | The full desk. The Drill needs no login |
+
+Add `?mode=drill` to a citizen page to use it with made-up data.
+
 ## How it works
 
 ```mermaid
@@ -80,7 +96,7 @@ ResQNet was better in 20 of 20 floods. These are computer tests, not results fro
 
 ```bash
 npm install
-npm test                      # 135 tests: engine, SMS reading, database rules, and what happens when Gemini, SMS or the internet fails
+npm test                      # 143 tests: engine, SMS reading, database rules, and what happens when Gemini, SMS or the internet fails
 npm run evaluate -- final     # makes the table above again, about one minute
 npm run livecheck -- https://your-site 1000   # the live server test, Drill data only
 npm run dev                   # http://localhost:3210/drill needs no keys
@@ -116,4 +132,4 @@ More: [every point of the question, with proof](ANSWERS.md) · [80-point checkli
 
 ## Credits
 
-Data: OpenStreetMap contributors (ODbL), BBS / OCHA through geoBoundaries (CC BY 3.0 IGO). Built with Next.js, React, Tailwind CSS, Supabase, Leaflet, Gemini API, qrcode, jsQR, web-push and the Anek Bangla font. AI coding tools were used while building.
+Data: OpenStreetMap contributors (ODbL), BBS / OCHA through geoBoundaries (CC BY 3.0 IGO). Built with Next.js, React, Tailwind CSS, Supabase, Leaflet, Gemini API, qrcode, jsQR, web-push and the Roboto and Noto Sans Bengali fonts. AI coding tools were used while building.

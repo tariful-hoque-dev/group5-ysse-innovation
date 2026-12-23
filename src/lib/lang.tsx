@@ -28,3 +28,13 @@ export function useAgo() {
     return t(`${n(Math.floor(m / 1440))} দিন আগে`, `${Math.floor(m / 1440)} days ago`)
   }
 }
+const PART = (h: number) => (h < 4 ? 'রাত' : h < 6 ? 'ভোর' : h < 12 ? 'সকাল' : h < 15 ? 'দুপুর' : h < 18 ? 'বিকাল' : h < 20 ? 'সন্ধ্যা' : 'রাত')
+/** The time as people say it here: রাত ৪:২৩, and always Bangladesh time. */
+export function useClock() {
+  const { lang, n } = useLang()
+  return (iso: string) => {
+    const d = new Date(iso), f = (o: Intl.DateTimeFormatOptions) => d.toLocaleString('en-GB', { timeZone: 'Asia/Dhaka', ...o }), h = Number(f({ hour: '2-digit', hour12: false }).slice(0, 2)) % 24, m = f({ minute: '2-digit' }).padStart(2, '0')
+    if (lang === 'en') return `${f({ day: 'numeric', month: 'short' })}, ${h % 12 || 12}:${m} ${h < 12 ? 'AM' : 'PM'}`
+    return `${d.toLocaleDateString('bn-BD', { day: 'numeric', month: 'long', timeZone: 'Asia/Dhaka' })}, ${PART(h)} ${n(h % 12 || 12)}:${n(m)}`
+  }
+}
