@@ -1,7 +1,7 @@
 {
- "madeAt": "2026-12-23T22:20:42.806Z",
- "total": 135,
- "passed": 135,
+ "madeAt": "2026-12-23T22:43:10.394Z",
+ "total": 143,
+ "passed": 143,
  "groups": {
   "SOS number": [
    [
@@ -66,6 +66,40 @@
    ],
    [
     "a shelter cannot be made smaller than the people inside and on the way",
+    1
+   ]
+  ],
+  "what a citizen is told": [
+   [
+    "the status follows what the control room really did",
+    1
+   ],
+   [
+    "an SOS still on the phone never looks received, whatever else is known",
+    1
+   ],
+   [
+    "a team is named only after it was sent",
+    1
+   ],
+   [
+    "the same news is written once, newest first",
+    1
+   ],
+   [
+    "a warning comes only from a river above its danger level or a closed road",
+    1
+   ],
+   [
+    "an old river reading is shown as unknown, never as safe",
+    1
+   ],
+   [
+    "phone numbers of Bangladesh are read in every common form",
+    1
+   ],
+   [
+    "the family QR opens on another phone, and a damaged one does not",
     1
    ]
   ],

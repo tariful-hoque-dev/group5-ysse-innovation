@@ -18,8 +18,8 @@ import { Assets, Inbox, Log, Silence, Writing } from './panels'
 
 const FeniMap = dynamic(() => import('../map'), { ssr: false, loading: () => <div className="h-full bg-mist" /> })
 type Tab = 'incidents' | 'inbox' | 'assets' | 'risk' | 'silence' | 'log' | 'people' | 'write'
-const SHADE = { urgent: '#f4c4bf', check: '#fbe6e3', calm: '#d8f0e2', too_few: '#fff' }
-const HEAT = { high: '#f4c4bf', medium: '#fbe6e3', low: '#e6f4ec' }
+const SHADE = { urgent: '#f3c4c0', check: '#fbe6e3', calm: '#d8f0e2', too_few: '#fff' }
+const HEAT = { high: '#f3c4c0', medium: '#fbe6e3', low: '#e6f4ec' }
 
 export function Room({ top, right, extra }: { top?: ReactNode; right?: ReactNode; extra?: ReactNode }) {
   const { world, plan, now, act, busy, mode, who } = useDesk(), { t, n, say, lang } = useLang(), ago = useAgo()
@@ -32,10 +32,10 @@ export function Room({ top, right, extra }: { top?: ReactNode; right?: ReactNode
   const live = useMemo(() => world.incidents.filter((i) => i.status === 'open' || i.status === 'assigned'), [world.incidents])
   const pins = useMemo<Pin[]>(() => [
     ...world.shelters.filter((s) => s.status === 'open').map((s): Pin => ({ id: s.id, kind: 'shelter', lat: s.lat, lng: s.lng, html: squarePin('shelter', '#014c2b'), label: `${s.name}: ${Math.max(0, s.capacity - s.occupied - s.reserved)} ${t('জায়গা খালি', 'places free')}` })),
-    ...world.water_levels.map((s): Pin => ({ id: s.id, kind: 'river', lat: s.lat, lng: s.lng, html: squarePin('drop', s.level_m >= s.danger_m ? '#d0241c' : '#2b8577'), label: `${s.station}: ${s.level_m} m` })),
-    ...world.road_blocks.filter((b) => !b.cleared_at).map((b): Pin => ({ id: b.id, kind: 'block', lat: b.lat, lng: b.lng, radius: b.radius_m, tone: '#d0241c', html: roundPin('block', '#d0241c', true), label: `${t('বন্ধ', 'Blocked')}: ${b.label}` })),
-    ...live.filter((i) => i.lat != null).map((i): Pin => { const grave = i.danger === 'drowning' || i.danger === 'building' || (i.water_level ?? 0) >= 4; return { id: i.id, kind: 'incident', lat: i.lat!, lng: i.lng!, radius: i.radius_m ?? undefined, tone: grave ? '#d0241c' : '#014c2b', selected: i.id === sel, html: incidentPin(DANGER_ICON[i.danger], n(i.priority), grave ? '#d0241c' : '#014c2b', i.id === sel, needsCall(i)), label: `${i.code} ${placeName(i, lang)}`, onClick: () => { setSel(i.id); setTab('incidents'); setAsMap(false) } } }),
-    ...world.teams.filter((x) => x.status !== 'offline').map((x): Pin => ({ id: x.id, kind: 'team', lat: x.lat, lng: x.lng, html: roundPin(TEAM_ICON[x.kind], x.status === 'busy' ? '#03af58' : '#014c2b', x.status === 'busy'), label: `${x.name} (${x.status === 'busy' ? t('কাজে', 'on task') : t('খালি', 'free')})` })),
+    ...world.water_levels.map((s): Pin => ({ id: s.id, kind: 'river', lat: s.lat, lng: s.lng, html: squarePin('drop', s.level_m >= s.danger_m ? '#d93636' : '#2b7ba6'), label: `${s.station}: ${s.level_m} m` })),
+    ...world.road_blocks.filter((b) => !b.cleared_at).map((b): Pin => ({ id: b.id, kind: 'block', lat: b.lat, lng: b.lng, radius: b.radius_m, tone: '#d93636', html: roundPin('block', '#d93636', true), label: `${t('বন্ধ', 'Blocked')}: ${b.label}` })),
+    ...live.filter((i) => i.lat != null).map((i): Pin => { const grave = i.danger === 'drowning' || i.danger === 'building' || (i.water_level ?? 0) >= 4; return { id: i.id, kind: 'incident', lat: i.lat!, lng: i.lng!, radius: i.radius_m ?? undefined, tone: grave ? '#d93636' : '#014c2b', selected: i.id === sel, html: incidentPin(DANGER_ICON[i.danger], n(i.priority), grave ? '#d93636' : '#014c2b', i.id === sel, needsCall(i)), label: `${i.code} ${placeName(i, lang)}`, onClick: () => { setSel(i.id); setTab('incidents'); setAsMap(false) } } }),
+    ...world.teams.filter((x) => x.status !== 'offline').map((x): Pin => ({ id: x.id, kind: 'team', lat: x.lat, lng: x.lng, html: roundPin(TEAM_ICON[x.kind], x.status === 'busy' ? '#25865a' : '#014c2b', x.status === 'busy'), label: `${x.name} (${x.status === 'busy' ? t('কাজে', 'on task') : t('খালি', 'free')})` })),
   ], [world, live, sel, lang, n, t])
   const lines = useMemo<Line[]>(() => [
     ...world.assignments.filter((a) => isActive(a) && a.status !== 'arrived' && a.route.length > 1).map((a): Line => ({ id: a.id, pts: a.route, tone: 'active' })),
@@ -54,19 +54,19 @@ export function Room({ top, right, extra }: { top?: ReactNode; right?: ReactNode
   ]
   return (
     <PickContext.Provider value={pick}>
-      <div className="flex h-dvh flex-col overflow-hidden">
+      <div className="flex h-dvh flex-col overflow-hidden bg-white">
         {top}
         <header className="flex items-center gap-x-4 border-b border-line px-3 py-1.5">
           <Link href="/" aria-label="ResQNet" className="shrink-0"><Logo h={46} /></Link>
-          <p className={`shrink-0 px-2.5 py-1 font-bold ${mode === 'live' ? 'bg-deep text-white' : 'border-2 border-deep'}`}>{mode === 'live' ? t('আসল', 'Live') : t('মহড়া', 'Drill')}</p>
+          <p className={`shrink-0 rounded-sm px-2.5 py-0.5 font-bold ${mode === 'live' ? 'bg-deep text-white' : 'border border-deep'}`}>{mode === 'live' ? t('আসল', 'Live') : t('মহড়া', 'Drill')}</p>
           <dl className="thin hidden flex-1 items-center gap-6 lg:flex">
-            {([[t('জন অপেক্ষায়', 'people waiting'), n(wait), wait > 0], [t('জনের খবর যাচাই বাকি', 'people not yet checked'), n(unsure), false], [t('জন উদ্ধার', 'rescued'), n(saved), false], [t('দল খালি', 'teams free'), n(world.teams.filter((x) => x.status === 'free').length), false]] as const).map(([k, v, hot]) => <div key={k} className="flex items-baseline gap-1.5"><dd className={`tnum text-[27px] leading-none font-extrabold ${hot ? 'text-sosdark' : 'text-deep'}`}>{v}</dd><dt className="text-[15px]">{k}</dt></div>)}
+            {([[t('জন অপেক্ষায়', 'people waiting'), n(wait), wait > 0], [t('জনের খবর যাচাই বাকি', 'people not yet checked'), n(unsure), false], [t('জন উদ্ধার', 'rescued'), n(saved), false], [t('দল খালি', 'teams free'), n(world.teams.filter((x) => x.status === 'free').length), false]] as const).map(([k, v, hot]) => <div key={k} className="flex items-baseline gap-1.5"><dd className={`tnum text-[27px] leading-none font-bold ${hot ? 'text-sosdark' : 'text-deep'}`}>{v}</dd><dt className="text-[15px]">{k}</dt></div>)}
             {oldest && <p className="text-[15px]">{t('সবচেয়ে বেশি অপেক্ষা:', 'Longest wait:')} <b>{ago(oldest, Date.parse(now))}</b></p>}
           </dl>
           <div className="ml-auto flex items-center gap-1">{right}<LangSwitch /></div>
         </header>
-        <nav aria-label={t('কন্ট্রোল রুম মেনু', 'Control room menu')} className="flex shrink-0 overflow-x-auto border-b-2 border-deep">
-          {tabs.map(([k, icon, l, c]) => <button key={k} aria-current={tab === k ? 'page' : undefined} onClick={() => { setTab(k); setAsMap(false); if (k !== 'incidents') setSel(null) }} className={`flex min-h-11 shrink-0 items-center gap-2 px-4 font-semibold ${tab === k ? 'bg-deep text-white' : 'text-deep hover:bg-mist'}`}><Icon name={icon} size={19} />{l}{c > 0 && <span className={`tnum rounded-sm px-1.5 text-[14px] leading-5 ${tab === k ? 'bg-white text-deep' : k === 'inbox' || k === 'silence' ? 'bg-sos text-white' : 'bg-pale'}`}>{n(c)}</span>}</button>)}
+        <nav aria-label={t('কন্ট্রোল রুম মেনু', 'Control room menu')} className="flex shrink-0 overflow-x-auto border-b border-line">
+          {tabs.map(([k, icon, l, c]) => <button key={k} aria-current={tab === k ? 'page' : undefined} onClick={() => { setTab(k); setAsMap(false); if (k !== 'incidents') setSel(null) }} className={`flex min-h-11 shrink-0 items-center gap-2 px-4 font-semibold border-b-[3px] ${tab === k ? 'border-deep text-deep' : 'border-transparent text-soft hover:bg-mist hover:text-ink'}`}><Icon name={icon} size={19} />{l}{c > 0 && <span className={`tnum rounded-sm px-1.5 text-[14px] leading-5 ${tab === k ? 'bg-pale text-deep' : k === 'inbox' || k === 'silence' ? 'bg-sos text-white' : 'bg-pale'}`}>{n(c)}</span>}</button>)}
           <button className="ml-auto flex min-h-11 shrink-0 items-center gap-2 px-4 font-semibold text-deep lg:hidden" aria-pressed={asMap} onClick={() => setAsMap(!asMap)}><Icon name={asMap ? 'list' : 'map'} size={19} />{asMap ? t('তালিকা', 'List') : t('ম্যাপ', 'Map')}</button>
         </nav>
         <div className="relative flex min-h-0 flex-1">
@@ -83,7 +83,7 @@ export function Room({ top, right, extra }: { top?: ReactNode; right?: ReactNode
           </section>
           <div className={`${asMap ? 'block' : 'hidden lg:block'} relative min-w-0 flex-1`}>
             <FeniMap className="h-full" pins={pins} lines={lines} shade={shade} focus={focus} onPick={picking ? (p) => { cb.current?.(p); setPicking(false); setAsMap(false) } : undefined} />
-            {picking && <div className="absolute inset-x-3 top-3 z-[600] flex items-center gap-3 rounded border-2 border-deep bg-white px-4 py-3 font-bold sm:right-auto" role="status"><Icon name="pin" />{t('ম্যাপে জায়গাটিতে চাপ দিন', 'Tap the place on the map')}<button className="min-h-9 px-2 underline" onClick={() => { setPicking(false); setAsMap(false) }}>{t('থাক', 'Cancel')}</button></div>}
+            {picking && <div className="absolute inset-x-3 top-3 z-[600] flex items-center gap-3 rounded bg-white px-4 py-3 font-bold shadow-2 sm:right-auto" role="status"><Icon name="pin" />{t('ম্যাপে জায়গাটিতে চাপ দিন', 'Tap the place on the map')}<button className="min-h-9 px-2 underline" onClick={() => { setPicking(false); setAsMap(false) }}>{t('থাক', 'Cancel')}</button></div>}
             {!picking && <Key />}
           </div>
           {sel && tab === 'incidents' && <aside className={`${asMap ? 'hidden lg:flex' : 'flex'} min-h-0 w-full shrink-0 flex-col border-line bg-white lg:w-[410px] lg:border-l`}><IncidentDetail key={sel} id={sel} onClose={() => setSel(null)} /></aside>}
@@ -98,10 +98,10 @@ function Key() {
   const row = (html: string, l: string) => <li className="flex items-center gap-3"><span className="relative block h-9 w-14" aria-hidden><span className="absolute top-1/2 left-1/2" dangerouslySetInnerHTML={{ __html: html }} /></span>{l}</li>
   return (
     <div className="absolute bottom-3 left-3 z-[500]">
-      {on && <ul className="mb-2 space-y-1 rounded border-[1.5px] border-deep bg-white p-3 text-[15px]">
-        {row(incidentPin('drop', '92', '#d0241c', false, false).replace('translate(-50%,-100%)', 'translate(-50%,-50%)'), t('মারাত্মক ঘটনা, অগ্রাধিকার নম্বরসহ', 'Severe incident with its priority'))}
+      {on && <ul className="mb-2 space-y-1 rounded bg-white p-3 shadow-2 text-[15px]">
+        {row(incidentPin('drop', '92', '#d93636', false, false).replace('translate(-50%,-100%)', 'translate(-50%,-50%)'), t('মারাত্মক ঘটনা, অগ্রাধিকার নম্বরসহ', 'Severe incident with its priority'))}
         {row(incidentPin('people', '41', '#014c2b', false, true).replace('translate(-50%,-100%)', 'translate(-50%,-50%)'), t('ফাঁকা ঘর: আগে ফোন করে নিশ্চিত হোন', 'Hollow: call to verify first'))}
-        {row(roundPin('boat', '#014c2b'), t('খালি দল', 'Free team'))}{row(roundPin('boat', '#03af58', true), t('কাজে থাকা দল', 'Team on a task'))}{row(squarePin('shelter', '#014c2b'), t('আশ্রয়কেন্দ্র', 'Shelter'))}{row(roundPin('block', '#d0241c', true), t('বন্ধ রাস্তা', 'Blocked road'))}
+        {row(roundPin('boat', '#014c2b'), t('খালি দল', 'Free team'))}{row(roundPin('boat', '#25865a', true), t('কাজে থাকা দল', 'Team on a task'))}{row(squarePin('shelter', '#014c2b'), t('আশ্রয়কেন্দ্র', 'Shelter'))}{row(roundPin('block', '#d93636', true), t('বন্ধ রাস্তা', 'Blocked road'))}
         <li className="text-[14px] text-soft">{t('ভাঙা গোল দাগ: জায়গাটি কতটা অনিশ্চিত', 'Dashed circle: how uncertain the place is')}</li>
       </ul>}
       <button className="btn btn-small" aria-expanded={on} onClick={() => set(!on)}>{t('চিহ্নের মানে', 'Map key')}</button>

@@ -1,0 +1,116 @@
+'use client'
+import dynamic from 'next/dynamic'
+import Link from 'next/link'
+import { useRouter } from 'next/navigation'
+import { useEffect, useMemo, useState, type ReactNode } from 'react'
+import { inServiceArea, unionById } from '@/core/geo'
+import { DANGER_LABEL } from '@/core/score'
+import { isMobile } from '@/core/citizen'
+import { writeSms } from '@/core/text'
+import type { Danger, Mode, Water } from '@/core/types'
+import { useLang } from '@/lib/lang'
+import { mark, myHome, sendNow, writeReport, type MyHome } from '@/lib/store'
+import { Icon } from '@/ui/icons'
+import { DrillBar, Note, Row, Shell, Stepper, WaterGauge, useOnline } from '@/ui/kit'
+import { mePin } from '@/ui/pins'
+import { askGps, PlaceInput, type Spot } from '@/ui/place'
+
+const NUMBER = process.env.NEXT_PUBLIC_SOS_NUMBER ?? ''
+const DANGERS: { d: Danger; icon: string }[] = [{ d: 'trapped', icon: 'people' }, { d: 'medical', icon: 'sick' }, { d: 'drowning', icon: 'drop' }, { d: 'building', icon: 'home' }, { d: 'food', icon: 'kit' }]
+
+const Step = ({ k, title, note, id, children }: { k: string; title: string; note?: string; id?: string; children: ReactNode }) => (
+  <section id={id} className="card scroll-mt-20 p-4"><div className="mb-3 flex items-start gap-3"><span aria-hidden className="tnum grid size-7 shrink-0 place-items-center rounded-full bg-deep text-[14px] font-bold text-white">{k}</span><div><h2 className="text-[17px] font-bold">{title}</h2>{note && <p className="text-[14.5px] text-soft">{note}</p>}</div></div>{children}</section>
+)
+const FeniMap = dynamic(() => import('@/ui/map'), { ssr: false, loading: () => <div className="h-full bg-[#dfe5ec]" /> })
+const PHONE = 'rq-phone'
+export default function Sos() {
+  const { t, n, say } = useLang(), go = useRouter(), online = useOnline()
+  const [water, setWater] = useState<Water>(null), [danger, setDanger] = useState<Danger>('trapped')
+  const [people, setPeople] = useState(0), [children, setChildren] = useState(0), [elderly, setElderly] = useState(0), [sick, setSick] = useState(0)
+  const [spot, setSpot] = useState<Spot | null>(null), [union, setUnion] = useState(''), [text, setText] = useState(''), [phone, setPhone] = useState('')
+  const [home, setHome] = useState<MyHome | null>(null), [mode, setMode] = useState<Mode>('live'), [busy, setBusy] = useState(false), [need, setNeed] = useState(false)
+  useEffect(() => {
+    const m: Mode = new URLSearchParams(location.search).get('mode') === 'drill' ? 'drill' : 'live'
+    setMode(m)
+    void myHome(m).then((h) => { if (h) { setHome(h); setPeople((p) => p || h.people) } })
+    try { setPhone(localStorage.getItem(PHONE) ?? '') } catch { /* private mode */ }
+  }, [])
+  const sms = useMemo(() => writeSms({ code: home?.code, people, children, elderly, sick, water, danger, gps: spot, union: unionById(union)?.en, drill: mode === 'drill' }), [home, people, children, elderly, sick, water, danger, spot, union, mode])
+  const placed = !!(home || spot || union)
+  const build = (s: Spot | null) => ({
+    water_level: water, danger: sick && danger === 'trapped' ? ('medical' as const) : danger, people: people || null, children: children || null, elderly: elderly || null, sick: sick || null,
+    household_code: home?.code ?? null, phone: phone || null, raw_text: text, union_id: s ? null : union || null, ...(s ? { ...s, loc_source: 'gps' as const } : {}),
+  })
+  async function sos() {
+    setBusy(true); setNeed(false)
+    try {
+      let s = spot
+      if (!s) { try { const g = await askGps(placed ? 4000 : 9000); if (inServiceArea(g)) { s = g; setSpot(g) } } catch { /* the union or the ID is used instead */ } }
+      if (!s && !placed) { setNeed(true); document.getElementById('where')?.scrollIntoView({ behavior: 'smooth', block: 'center' }); return }
+      try { if (phone) localStorage.setItem(PHONE, phone) } catch { /* private mode */ }
+      const o = await writeReport(build(s), mode)
+      if (navigator.onLine) await Promise.race([sendNow(), new Promise((ok) => setTimeout(ok, 6000))])
+      go.push(`/my?new=${o.id}`)
+    } finally { setBusy(false) }
+  }
+  async function bySms() {
+    if (!placed) { setNeed(true); document.getElementById('where')?.scrollIntoView({ behavior: 'smooth', block: 'center' }); return }
+    const o = await writeReport(build(spot), mode)
+    await mark(o.id, { sms_opened_at: new Date().toISOString() })
+    location.href = `sms:${NUMBER}${/iPhone|iPad/.test(navigator.userAgent) ? '&' : '?'}body=${encodeURIComponent(sms)}`
+    setTimeout(() => go.push(`/my?new=${o.id}`), 900)
+  }
+  const at = spot ?? (home?.lat != null ? { lat: home.lat, lng: home.lng! } : unionById(union || home?.union_id) ?? null), oddPhone = phone.trim().length > 0 && !isMobile(phone)
+  const pin = useMemo(() => (at ? [{ id: 'me', kind: 'me' as const, lat: at.lat, lng: at.lng, html: mePin(), label: t('আপনার জায়গা', 'Your place') }] : []), [at?.lat, at?.lng, t]) // eslint-disable-line react-hooks/exhaustive-deps
+  const focus = useMemo(() => (at ? { lat: at.lat, lng: at.lng } : null), [at?.lat, at?.lng]) // eslint-disable-line react-hooks/exhaustive-deps
+  return (
+    <Shell title={t('SOS পাঠান', 'Send an SOS')}>
+      {mode === 'drill' && <DrillBar text={t('এটি মহড়া। এখানে পাঠানো SOS আসল নয়।', 'This is a Drill. An SOS sent here is not real.')} />}
+      <p className="mb-4 text-soft">{t('যেটুকু জানেন দিন। শুধু জায়গা জানলেই SOS যাবে।', 'Give what you know. A place is all that is needed.')}</p>
+      <div className="space-y-4">
+        {!online && <Note>{NUMBER ? t('এখন ইন্টারনেট নেই। SMS সবচেয়ে দ্রুত। সিগন্যালও না থাকলে QR দিয়ে নৌকার ফোনে দিন।', 'There is no internet now. SMS is fastest. With no signal at all, hand it to a boat by QR.') : t('এখন ইন্টারনেট নেই। SOS এই ফোনে জমা থাকবে, ইন্টারনেট এলে নিজে যাবে। নৌকা এলে QR দেখান।', 'There is no internet now. Your SOS stays on this phone and goes when internet is back. Show the QR if a boat comes.')}</Note>}
+        <Step k={n(1)} title={t('কী বিপদ?', 'What is wrong?')}>
+          <div role="radiogroup" aria-label={t('কী বিপদ?', 'What is wrong?')} className="grid grid-cols-2 gap-2.5 sm:grid-cols-3">
+            {DANGERS.map(({ d, icon }) => (
+              <button key={d} role="radio" aria-checked={danger === d} onClick={() => setDanger(d)} className={`press flex min-h-[60px] items-center gap-2.5 rounded border px-3 py-2 text-left text-[15.5px] leading-tight last:odd:col-span-2 sm:last:odd:col-span-1 ${danger === d ? 'border-deep bg-pale font-bold text-deep shadow-[inset_0_0_0_1px_var(--color-deep)]' : 'border-[#c7d0da] font-medium'}`}><Icon name={icon} size={24} className="text-deep" />{say(DANGER_LABEL[d])}</button>
+            ))}
+          </div>
+        </Step>
+        <Step k={n(2)} title={t('পানি কোথায় উঠেছে?', 'Where is the water?')} note={t('শরীরের যেখানে পানি, সেখানে চাপ দিন', 'Tap the part of the body the water reaches')}><WaterGauge value={water} onChange={setWater} /></Step>
+        <Step k={n(3)} title={t('কতজন আছেন?', 'How many people?')}>
+          <Stepper label={t('মোট মানুষ', 'People in total')} icon="people" value={people} onChange={setPeople} />
+          <Stepper label={t('শিশু', 'Children')} icon="child" value={children} onChange={(v) => { setChildren(v); setPeople(Math.max(people, v)) }} />
+          <Stepper label={t('বয়স্ক', 'Elderly')} icon="elder" value={elderly} onChange={(v) => { setElderly(v); setPeople(Math.max(people, v)) }} />
+          <Stepper label={t('অসুস্থ বা আহত', 'Sick or injured')} icon="sick" value={sick} onChange={(v) => { setSick(v); setPeople(Math.max(people, v)) }} />
+        </Step>
+        <Step k={n(4)} id="where" title={t('আপনি কোথায়?', 'Where are you?')}>
+          {need && <div className="mb-3"><Note tone="bad">{t('জায়গা না জানলে নৌকা পাঠানো যায় না। ইউনিয়ন বেছে নিন।', 'A boat cannot be sent without a place. Choose your union.')}</Note></div>}
+          {home && <p className="mb-3 flex items-center gap-2 rounded-sm bg-pale px-3 py-2.5"><Icon name="home" className="text-deep" /><span>{t('নিবন্ধিত বাড়ি', 'Registered home')} <b className="tnum">{home.code}</b></span></p>}
+          <PlaceInput spot={spot} setSpot={setSpot} union={union} setUnion={setUnion} />
+          {focus && <div className="mt-3 h-[170px] overflow-hidden rounded border border-line"><FeniMap still pins={pin} focus={focus} className="h-full" /></div>}
+        </Step>
+        <Step k={n(5)} title={t('যোগাযোগ', 'Contact')}>
+          <div className="space-y-4">
+            <div><label className="label" htmlFor="phone">{t('আপনার ফোন নম্বর', 'Your phone number')}</label><input id="phone" className="field tnum" inputMode="tel" autoComplete="tel" placeholder="01XXX-XXXXXX" value={phone} onChange={(e) => setPhone(e.target.value)} maxLength={20} aria-describedby="phone-hint" /><p id="phone-hint" className={`mt-1 text-[14.5px] ${oddPhone ? 'text-warndark' : 'text-soft'}`}>{oddPhone ? t('নম্বরটি আরেকবার দেখুন। তবু SOS পাঠানো যাবে।', 'Check the number once more. The SOS can still be sent.') : t('দিলে আমরা ফোন করতে পারব', 'So we can call you')}</p></div>
+            <div><label className="label" htmlFor="more">{t('আর কিছু বলার আছে?', 'Anything else?')}</label><textarea id="more" className="field" rows={2} maxLength={400} value={text} onChange={(e) => setText(e.target.value)} placeholder={t('যেমন: মসজিদের পাশে টিনের ঘর', 'For example: tin house beside the mosque')} /></div>
+          </div>
+        </Step>
+        <details className="card group">
+          <summary className="press flex min-h-[56px] cursor-pointer list-none items-center gap-3 rounded px-4 [&::-webkit-details-marker]:hidden"><Icon name="sms" className="text-deep" /><span className="flex-1 font-medium">{t('নিজে হাতে SMS লিখতে চাইলে', 'To type the SMS yourself')}</span><Icon name="next" size={18} className="rotate-90 text-soft transition-transform group-open:-rotate-90" /></summary>
+          <div className="px-4 pb-4">
+            <p className="tnum rounded-sm bg-mist px-3 py-2.5 text-[17px] font-bold break-words select-all">{sms}</p>
+            <p className="mt-2 text-soft">{NUMBER ? <>{t('পাঠান এই নম্বরে: ', 'Send it to: ')}<b className="tnum text-ink">{NUMBER}</b></> : t('কন্ট্রোল রুমের SMS নম্বর এখনো চালু হয়নি।', 'The control room SMS number is not active yet.')}</p>
+            <p className="mt-2 text-[14.5px] text-soft">{t('টাওয়ার না থাকলেও Banglalink সিমের কিছু 4G ফোন স্যাটেলাইট দিয়ে SMS পাঠাতে পারে। আমরা এটি নিজেরা পরীক্ষা করিনি।', 'With no tower, some 4G phones with a Banglalink SIM can send an SMS by satellite. We have not tested this ourselves.')}</p>
+          </div>
+        </details>
+        {!home && <div className="card"><Row icon="family" title={t('পরিবার আগে নিবন্ধন করুন', 'Register your family early')} text={t('তখন বিপদে শুধু একটি আইডি পাঠালেই হবে', 'Then one short ID is enough in danger')} href={mode === 'drill' ? '/register?mode=drill' : '/register'} /></div>}
+      </div>
+      <div className="sticky bottom-[var(--nav)] z-20 -mx-4 mt-4 border-t border-line bg-white px-4 py-3 md:bottom-0 md:mx-0 md:rounded md:border md:shadow-1">
+        <div className="flex gap-2.5">
+          <button className="btn btn-sos min-h-[56px] flex-1 text-[18px] font-bold" onClick={sos} disabled={busy}><Icon name="alert" size={24} />{busy ? t('পাঠানো হচ্ছে…', 'Sending…') : t('SOS পাঠান', 'Send SOS request')}</button>
+          {NUMBER ? <button className="btn min-h-[56px]" onClick={bySms}><Icon name="sms" />{t('SMS', 'SMS')}</button> : <a className="btn min-h-[56px]" href="tel:999"><Icon name="phone" />{t('৯৯৯', '999')}</a>}
+        </div>
+      </div>
+    </Shell>
+  )
+}

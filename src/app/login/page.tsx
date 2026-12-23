@@ -10,10 +10,9 @@ export default function Login() {
   const { t } = useLang(), go = useRouter(), me = useStaff(), [email, setEmail] = useState(''), [pass, setPass] = useState(''), [err, setErr] = useState(''), [busy, setBusy] = useState(false)
   useEffect(() => { if (me) go.replace(me.role === 'responder' ? '/team' : '/control') }, [me, go])
   return (
-    <Shell>
-      <h1 className="mt-4 text-[34px] font-extrabold text-deep">{t('কর্মীদের সাইন ইন', 'Staff sign in')}</h1>
-      <p className="mt-1 mb-6 text-[18px] text-soft">{t('সাহায্য চাইতে সাইন ইন লাগে না। এটি শুধু কন্ট্রোল রুম, উদ্ধারকারী দল আর স্বেচ্ছাসেবকদের জন্য।', 'Nobody needs to sign in to ask for help. This is only for the control room, rescue teams and volunteers.')}</p>
-      <form className="max-w-[420px] space-y-4" onSubmit={async (e) => {
+    <Shell title={t('কর্মী সাইন ইন', 'Staff sign in')} back="/profile">
+      <p className="mb-4 text-soft">{t('সাহায্য চাইতে সাইন ইন লাগে না। এটি শুধু কন্ট্রোল রুম, উদ্ধারকারী দল আর স্বেচ্ছাসেবকদের জন্য।', 'Nobody needs to sign in to ask for help. This is only for the control room, rescue teams and volunteers.')}</p>
+      <form className="card space-y-4 p-4" onSubmit={async (e) => {
         e.preventDefault(); setBusy(true); setErr('')
         const s = supa(), r = s ? await s.auth.signInWithPassword({ email: email.trim(), password: pass }).catch(() => null) : null
         if (!r) setErr(t('ইন্টারনেট পাওয়া যায়নি।', 'There is no internet connection.'))
@@ -26,7 +25,7 @@ export default function Login() {
         {err && <Note tone="bad">{err}</Note>}
         <button className="btn btn-main w-full" disabled={busy}>{busy ? t('দেখা হচ্ছে…', 'Checking…') : t('সাইন ইন', 'Sign in')}</button>
       </form>
-      <p className="mt-8 border-t border-line pt-5 text-[18px]">{t('একাউন্ট নেই? ', 'No account? ')}<a className="font-bold text-leafdark underline" href="/drill">{t('মহড়ায় কন্ট্রোল রুম চালিয়ে দেখুন', 'Try the control room in the Drill')}</a></p>
+      <p className="mt-5">{t('একাউন্ট নেই? ', 'No account? ')}<a className="font-bold text-leafdark underline" href="/drill">{t('মহড়ায় কন্ট্রোল রুম চালিয়ে দেখুন', 'Try the control room in the Drill')}</a></p>
     </Shell>
   )
 }

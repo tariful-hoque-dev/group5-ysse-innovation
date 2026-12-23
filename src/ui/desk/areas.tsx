@@ -13,7 +13,7 @@ export function AreaRisks({ areas, onOpen, onLook }: { areas: AreaRisk[]; onOpen
   const { world } = useDesk(), { t, n, say, lang } = useLang(), [area, setArea] = useState('')
   return (
     <div className="min-h-0 flex-1 overflow-y-auto px-4 py-4">
-      <h2 className="text-[22px] font-extrabold text-deep">{t('কোন এলাকায় আগে নজর দেবেন', 'Where to look first')}</h2>
+      <h2 className="text-[22px] font-bold text-deep">{t('কোন এলাকায় আগে নজর দেবেন', 'Where to look first')}</h2>
       <p className="mb-3 text-[15px] text-soft">{t('অপেক্ষায় থাকা মানুষ, নদীর পানি আর চুপ থাকা পরিবার মিলিয়ে। নৌকা যায় শুধু আলাদা ঘটনায়, আপনার অনুমোদনে।', 'From people waiting, the river level and quiet homes. A boat goes only to a single incident, after your approval.')}</p>
       {!areas.length && <p className="border-t border-line py-4 text-soft">{t('এখন কোনো এলাকায় খোলা ঘটনা নেই।', 'No area has an open incident now.')}</p>}
       {areas.map((a) => {
@@ -21,7 +21,7 @@ export function AreaRisks({ areas, onOpen, onLook }: { areas: AreaRisk[]; onOpen
         return (
           <section key={a.union_id} className={`border-t border-line ${on ? 'bg-pale' : ''}`}>
             <button aria-expanded={on} onClick={() => { setArea(on ? '' : a.union_id); if (!on) onLook({ lat: u.lat, lng: u.lng }) }} className="flex w-full items-center gap-3 px-2 py-2.5 text-left hover:bg-mist">
-              <span className={`tnum w-10 shrink-0 text-[25px] leading-none font-extrabold ${a.level === 'high' ? 'text-sosdark' : 'text-deep'}`}>{n(a.score)}</span>
+              <span className={`tnum w-10 shrink-0 text-[25px] leading-none font-bold ${a.level === 'high' ? 'text-sosdark' : 'text-deep'}`}>{n(a.score)}</span>
               <span className="min-w-0 flex-1 leading-snug"><span className="flex items-baseline gap-2"><b className="flex-1 text-[18px]">{lang === 'bn' ? u.bn : u.en}</b><b className={`text-[15px] ${a.level === 'high' ? 'text-sosdark' : a.level === 'medium' ? 'text-deep' : 'text-soft'}`}>{say(LEVEL[a.level])}</b></span>
                 <span className="block text-[15px] text-soft">{a.people ? t(`${n(a.people)} জন অপেক্ষায়`, `${a.people} people waiting`) : a.unchecked ? t(`${n(a.unchecked)} জনের খবর যাচাই বাকি`, `${a.unchecked} people not yet checked`) : t('বেশিরভাগ পরিবার চুপ', 'Most homes are quiet')}</span></span>
             </button>

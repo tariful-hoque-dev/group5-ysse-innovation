@@ -13,7 +13,7 @@ import { kvDel, kvGet, kvSet } from '@/lib/store'
 import { post, useStaff, type Me } from '@/lib/usestaff'
 import { Field } from '@/ui/field'
 import { Icon } from '@/ui/icons'
-import { Note, Shell, useOnline } from '@/ui/kit'
+import { Bones, DrillBar, Empty, Note, Shell, useOnline } from '@/ui/kit'
 import { askGps } from '@/ui/place'
 
 type Todo = { id: string; user: string; mode: Mode; action: Action; at: string }
@@ -21,9 +21,9 @@ export default function TeamPage() {
   const me = useStaff(), { t } = useLang(), [practice, setPractice] = useState(false)
   useEffect(() => { if (new URLSearchParams(location.search).has('try')) setPractice(true) }, [])
   if (practice) return <Practice />
-  return <Shell>
-    {me === undefined && <p className="py-6">{t('খোলা হচ্ছে…', 'Opening…')}</p>}
-    {me === null && <><h1 className="mt-2 text-[34px] font-extrabold text-deep">{t('উদ্ধারকারী দল', 'Rescue teams')}</h1><p className="mt-2 mb-5 text-[19px]">{t('আপনার কাজ, পথ আর মানুষের তথ্য এখানে থাকে। সিগন্যাল না থাকলেও সব বাটন কাজ করে, পরে নিজে থেকেই পাঠিয়ে দেয়।', 'Your task, the route and the people are here. Every button works with no signal and is sent later by itself.')}</p><div className="flex flex-wrap gap-3"><Link className="btn btn-main" href="/login">{t('সাইন ইন', 'Sign in')}</Link><button className="btn" onClick={() => setPractice(true)}>{t('মহড়ায় চালিয়ে দেখুন', 'Try it in the Drill')}</button></div></>}
+  return <Shell title={t('উদ্ধারকারী দল', 'Rescue team')} back="/profile">
+    {me === undefined && <Bones />}
+    {me === null && <Empty icon="boat" title={t('উদ্ধারকারী দলের পাতা', 'For rescue teams')} text={t('আপনার কাজ, পথ আর মানুষের তথ্য এখানে থাকে। সিগন্যাল না থাকলেও সব বাটন কাজ করে, পরে নিজে থেকেই পাঠিয়ে দেয়।', 'Your task, the route and the people are here. Every button works with no signal and is sent later by itself.')}><Link className="btn btn-main w-full" href="/login">{t('সাইন ইন', 'Sign in')}</Link><button className="btn mt-3 w-full" onClick={() => setPractice(true)}>{t('মহড়ায় চালিয়ে দেখুন', 'Try it in the Drill')}</button></Empty>}
     {me && me.role !== 'responder' && <div className="mt-4 space-y-4"><Note>{t('এই পাতা উদ্ধারকারী দলের জন্য। আপনি কন্ট্রোল রুমে আছেন।', 'This page is for rescue teams. You belong to the control room.')}</Note><Link className="btn btn-main" href="/control">{t('কন্ট্রোল রুম', 'Control room')}</Link></div>}
     {me?.role === 'responder' && <Real me={me} />}
   </Shell>
@@ -84,7 +84,7 @@ function Real({ me }: { me: Me }) {
   }
   if (!world) return <p className="py-6">{online ? t('কাজ আনা হচ্ছে…', 'Getting your task…') : t('ইন্টারনেট নেই, আর এই ফোনে আগের কোনো কাজ জমা নেই।', 'No internet, and no earlier task is saved on this phone.')}</p>
   return <>
-    {world.mode === 'drill' && <div className="mb-3"><div className="tape" /><p className="bg-pale px-3 py-1.5 font-bold">{t('মহড়া', 'Drill')}</p></div>}
+    {world.mode === 'drill' && <DrillBar text={t('মহড়া', 'Drill')} />}
     <p className="mb-4 flex flex-wrap items-center gap-x-2 text-[16px]"><Icon name={todo.length ? 'clock' : 'check'} size={18} />{todo.length ? <b>{t(`${n(todo.length)}টি আপডেট এই ফোনে জমা, নেটওয়ার্ক পেলে যাবে`, `${todo.length} updates saved on this phone, sent when there is a network`)}</b> : t(`কন্ট্রোল রুমের সাথে মিল আছে, ${at ? ago(at) : ''}`, `In step with the control room, ${at ? ago(at) : ''}`)}</p>
     {msg && <div className="mb-4"><Note tone="bad">{msg}</Note></div>}
     <Field world={world} teamId={me.team_id ?? ''} act={act} />
@@ -100,8 +100,8 @@ function Practice() {
   }, [])
   useEffect(start, [start])
   const team = world?.assignments[0]?.team_id
-  return <Shell>
-    <div className="mb-4"><div className="tape" /><p className="flex flex-wrap items-center gap-3 bg-pale px-3 py-1.5 font-bold">{t('মহড়া: সবকিছু বানানো, এই ফোনেই থাকে', 'Drill: everything is made up and stays on this phone')}<button className="btn btn-small !min-h-9" onClick={start}>{t('নতুন করে শুরু', 'Start again')}</button></p></div>
+  return <Shell title={t('উদ্ধারকারী দল', 'Rescue team')} back="/profile">
+    <div className="mb-4 overflow-hidden rounded border border-deep bg-white"><div className="tape" /><p className="flex flex-wrap items-center gap-3 px-3 py-2 text-[15px] font-semibold">{t('মহড়া: সবকিছু বানানো, এই ফোনেই থাকে', 'Drill: everything is made up and stays on this phone')}<button className="btn btn-small !min-h-9" onClick={start}>{t('নতুন করে শুরু', 'Start again')}</button></p></div>
     {msg && <div className="mb-3"><Note tone="bad">{msg}</Note></div>}
     {world && team && <Field world={world} teamId={team} act={(a) => { try { setWorld(applyPatch(world, decide(world, a, { name: 'You', role: 'responder', team_id: team }, new Date().toISOString()))); setMsg('') } catch (e) { if (e instanceof Refused) setMsg(t(e.bn, e.en)); else throw e } }} />}
   </Shell>

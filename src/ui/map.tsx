@@ -6,18 +6,19 @@ import { EDGES } from '@/core/roads'
 import type { LatLng } from '@/core/types'
 import riversJson from '@/data/rivers.json'
 import { useLang } from '@/lib/lang'
+import { Icon } from './icons'
 
 const RIVERS = riversJson as unknown as { n: string; b: string; k: 'r' | 'c'; p: [number, number][] }[]
 export type Pin = LatLng & { id: string; kind: 'incident' | 'team' | 'shelter' | 'block' | 'river' | 'me'; html: string; label: string; radius?: number; tone?: string; selected?: boolean; onClick?: () => void }
 export type Line = { id: string; pts: [number, number][]; tone: 'plan' | 'active' }
 
 /** Our own drawing of Feni. It is part of the app, so the map is there with no internet. */
-export default function FeniMap({ pins, lines = [], shade, focus, onPick, className = '' }: {
-  pins: Pin[]; lines?: Line[]; shade?: Record<string, string>; focus?: LatLng | null; onPick?: (p: LatLng) => void; className?: string
+export default function FeniMap({ pins, lines = [], shade, focus, onPick, className = '', street: over, still = false }: {
+  pins: Pin[]; lines?: Line[]; shade?: Record<string, string>; focus?: LatLng | null; onPick?: (p: LatLng) => void; className?: string; street?: boolean; still?: boolean
 }) {
   const box = useRef<HTMLDivElement>(null), L = useRef<typeof LT | null>(null), map = useRef<LT.Map | null>(null)
   const layer = useRef<LT.LayerGroup | null>(null), areas = useRef(new Map<string, LT.Polygon>()), names = useRef(new Map<string, LT.Tooltip>()), tiles = useRef<LT.TileLayer | null>(null)
-  const pick = useRef(onPick), [ready, setReady] = useState(false), [street, setStreet] = useState(false)
+  const pick = useRef(onPick), [ready, setReady] = useState(false), [own, setStreet] = useState(false), street = over ?? own
   const { lang, t } = useLang()
   useEffect(() => { pick.current = onPick }, [onPick])
   useEffect(() => {
@@ -26,16 +27,16 @@ export default function FeniMap({ pins, lines = [], shade, focus, onPick, classN
       const l = (mod as unknown as { default?: typeof LT }).default ?? mod
       if (dead || !box.current || map.current) return
       L.current = l
-      const m = l.map(box.current, { preferCanvas: true, zoomControl: false, minZoom: 9, zoomSnap: 0.25, maxZoom: 18, maxBounds: [[22.45, 90.9], [23.6, 91.95]] })
+      const m = l.map(box.current, { preferCanvas: true, zoomControl: false, minZoom: 9, ...(still ? { dragging: false, scrollWheelZoom: false, doubleClickZoom: false, touchZoom: false, boxZoom: false, keyboard: false } : {}), zoomSnap: 0.25, maxZoom: 18, maxBounds: [[22.45, 90.9], [23.6, 91.95]] })
       map.current = m
-      l.control.zoom({ position: 'bottomright' }).addTo(m)
+      if (!still) l.control.zoom({ position: 'bottomright' }).addTo(m)
       m.attributionControl.setPrefix(false).addAttribution('© <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a> · Unions: BBS/OCHA')
       m.fitBounds([[22.76, 91.28], [23.27, 91.54]])
       const land = m.createPane('land'); land.style.zIndex = '210'
       const paint = l.canvas({ pane: 'land', padding: 0.4 })
-      for (const u of UNIONS) areas.current.set(u.id, l.polygon(u.poly, { renderer: paint, pane: 'land', color: '#9db8a9', weight: 1, fillColor: '#fff', fillOpacity: 1, interactive: false }).addTo(m))
-      for (const r of RIVERS) l.polyline(r.p, { renderer: paint, pane: 'land', color: '#7cc4b8', weight: r.k === 'r' ? 4 : 1.2, opacity: r.k === 'r' ? 1 : 0.7, interactive: false }).addTo(m)
-      for (const e of EDGES) l.polyline(e.pts, { renderer: paint, pane: 'land', color: e.cls < 2 ? '#8b9c92' : '#c3cfc8', weight: e.cls === 0 ? 3 : e.cls < 3 ? 1.8 : 0.9, interactive: false }).addTo(m)
+      for (const u of UNIONS) areas.current.set(u.id, l.polygon(u.poly, { renderer: paint, pane: 'land', color: '#b4bfcb', weight: 1, fillColor: '#fff', fillOpacity: 1, interactive: false }).addTo(m))
+      for (const r of RIVERS) l.polyline(r.p, { renderer: paint, pane: 'land', color: '#85bfe0', weight: r.k === 'r' ? 4 : 1.2, opacity: r.k === 'r' ? 1 : 0.7, interactive: false }).addTo(m)
+      for (const e of EDGES) l.polyline(e.pts, { renderer: paint, pane: 'land', color: e.cls < 2 ? '#98a4b1' : '#d0d7df', weight: e.cls === 0 ? 3 : e.cls < 3 ? 1.8 : 0.9, interactive: false }).addTo(m)
       for (const u of UNIONS) names.current.set(u.id, l.tooltip({ permanent: true, direction: 'center', className: 'union-name', interactive: false }).setLatLng([u.lat, u.lng]))
       const label = () => { const show = m.getZoom() >= 11; for (const n of names.current.values()) { if (show) n.addTo(m); else n.remove() } }
       m.on('zoomend', label); label()
@@ -47,7 +48,7 @@ export default function FeniMap({ pins, lines = [], shade, focus, onPick, classN
     })
     const a = areas.current, nm = names.current
     return () => { dead = true; map.current?.remove(); map.current = null; a.clear(); nm.clear() }
-  }, [])
+  }, []) // eslint-disable-line react-hooks/exhaustive-deps
   useEffect(() => { for (const u of UNIONS) names.current.get(u.id)?.setContent(lang === 'bn' ? u.bn : u.en) }, [lang, ready])
   useEffect(() => { for (const u of UNIONS) areas.current.get(u.id)?.setStyle({ fillColor: shade?.[u.id] ?? '#fff', fillOpacity: street ? (shade?.[u.id] ? 0.45 : 0) : 1 }) }, [shade, street, ready])
   useEffect(() => {
@@ -61,7 +62,7 @@ export default function FeniMap({ pins, lines = [], shade, focus, onPick, classN
     g.clearLayers()
     for (const x of lines) {
       l.polyline(x.pts, { color: '#fff', weight: 8, opacity: 0.9, interactive: false }).addTo(g)
-      l.polyline(x.pts, { color: x.tone === 'active' ? '#03af58' : '#014c2b', weight: 4.5, dashArray: x.tone === 'plan' ? '2 9' : undefined, lineCap: 'round', interactive: false }).addTo(g)
+      l.polyline(x.pts, { color: x.tone === 'active' ? '#25865a' : '#014c2b', weight: 4.5, dashArray: x.tone === 'plan' ? '2 9' : undefined, lineCap: 'round', interactive: false }).addTo(g)
     }
     for (const p of pins) {
       if (p.radius && p.radius > 90) l.circle([p.lat, p.lng], { radius: p.radius, color: p.tone ?? '#014c2b', weight: p.selected ? 2.5 : 1.2, dashArray: '5 5', fillColor: p.tone ?? '#014c2b', fillOpacity: p.selected ? 0.12 : 0.04, interactive: false }).addTo(g)
@@ -69,11 +70,11 @@ export default function FeniMap({ pins, lines = [], shade, focus, onPick, classN
       if (p.onClick) mk.on('click', p.onClick)
     }
   }, [pins, lines, ready])
-  useEffect(() => { if (ready && focus) map.current?.setView([focus.lat, focus.lng], Math.max(map.current.getZoom(), 13), { animate: !matchMedia('(prefers-reduced-motion: reduce)').matches }) }, [focus, ready])
+  useEffect(() => { if (ready && focus) map.current?.setView([focus.lat, focus.lng], Math.max(map.current.getZoom(), still ? 14 : 13), { animate: !matchMedia('(prefers-reduced-motion: reduce)').matches }) }, [focus, ready])
   return (
     <div className={`relative isolate ${street ? 'paper' : ''} ${className}`}>
       <div ref={box} className="absolute inset-0" />
-      <button type="button" className="btn btn-small absolute top-3 right-3 z-[500]" aria-pressed={street} onClick={() => setStreet(!street)}>{street ? t('সহজ ম্যাপ', 'Simple map') : t('রাস্তার ম্যাপ', 'Street map')}</button>
+      {over === undefined && !still && <button type="button" className="btn btn-small absolute top-3 right-3 z-[500] shadow-1" aria-pressed={street} onClick={() => setStreet(!street)}><Icon name="layers" size={18} />{street ? t('সহজ ম্যাপ', 'Simple map') : t('রাস্তার ম্যাপ', 'Street map')}</button>}
     </div>
   )
 }

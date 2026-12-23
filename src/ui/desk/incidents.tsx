@@ -19,7 +19,7 @@ export const placeName = (i: { union_id: string | null; place_text: string | nul
 
 /** A small river gauge: the fuller it is, the sooner somebody must go. */
 const Level = ({ v, grave }: { v: number; grave: boolean }) => (
-  <span aria-hidden className="relative block h-11 w-3 shrink-0 overflow-hidden border-[1.5px] border-deep bg-white"><span className={`absolute inset-x-0 bottom-0 ${grave ? 'bg-sos' : 'bg-leaf'}`} style={{ height: `${v}%` }} /></span>
+  <span aria-hidden className="relative block h-11 w-3 shrink-0 overflow-hidden rounded-[4px] border border-[#8b97a5] bg-white"><span className={`absolute inset-x-0 bottom-0 ${grave ? 'bg-sos' : 'bg-leaf'}`} style={{ height: `${v}%` }} /></span>
 )
 export function IncidentList({ selected, onSelect }: { selected: string | null; onSelect: (id: string) => void }) {
   const { world, plan, now } = useDesk(), { t, n, say, lang } = useLang(), ago = useAgo(), [tab, setTab] = useState<'open' | 'going' | 'closed'>('open'), [ask, setAsk] = useState('')
@@ -40,7 +40,7 @@ export function IncidentList({ selected, onSelect }: { selected: string | null; 
     <div className="flex min-h-0 flex-1 flex-col">
       <div role="tablist" className="grid grid-cols-3 border-b-2 border-deep">
         {([['open', t('অপেক্ষায়', 'Waiting'), people(groups.open)], ['going', t('দল গেছে', 'Team sent'), people(groups.going)], ['closed', t('শেষ', 'Closed'), groups.closed.reduce((s, i) => s + i.rescued_count, 0)]] as const).map(([k, l, c]) => (
-          <button key={k} role="tab" aria-selected={tab === k} onClick={() => setTab(k)} className={`px-2 py-2 text-left leading-tight ${tab === k ? 'bg-deep text-white' : 'hover:bg-mist'}`}><span className="block text-[15px]">{l}</span><span className="tnum text-[20px] font-extrabold">{n(c)} <span className="thin text-[14px] font-medium">{t('জন', 'people')}</span></span></button>
+          <button key={k} role="tab" aria-selected={tab === k} onClick={() => setTab(k)} className={`px-2 py-2 text-left leading-tight ${tab === k ? 'bg-deep text-white' : 'hover:bg-mist'}`}><span className="block text-[15px]">{l}</span><span className="tnum text-[20px] font-bold">{n(c)} <span className="thin text-[14px] font-medium">{t('জন', 'people')}</span></span></button>
         ))}
       </div>
       {risk.people > 0 && <p className="tnum flex flex-wrap items-center gap-x-3.5 gap-y-1 border-b border-line bg-mist px-3 py-1.5 text-[15px]" aria-label={t('ঝুঁকিতে থাকা মানুষ', 'People at risk')}>
@@ -58,7 +58,7 @@ export function IncidentList({ selected, onSelect }: { selected: string | null; 
             <li key={i.id}>
               <button onClick={() => onSelect(i.id)} aria-current={selected === i.id} className={`flex w-full items-stretch gap-3 border-b border-line px-3 py-2.5 text-left ${selected === i.id ? 'bg-pale' : 'hover:bg-mist'}`}>
                 <Level v={i.priority} grave={i.danger === 'drowning' || i.danger === 'building' || (i.water_level ?? 0) >= 4} />
-                <span className="tnum w-9 shrink-0 text-[25px] leading-none font-extrabold" title={t('অগ্রাধিকার', 'Priority')}>{n(i.priority)}<span className="thin mt-1 block text-[12px] leading-tight font-medium text-soft">{t('জরুরি', 'urgent')}</span></span>
+                <span className="tnum w-9 shrink-0 text-[25px] leading-none font-bold" title={t('অগ্রাধিকার', 'Priority')}>{n(i.priority)}<span className="thin mt-1 block text-[12px] leading-tight font-medium text-soft">{t('জরুরি', 'urgent')}</span></span>
                 <span className="min-w-0 flex-1 leading-snug">
                   <span className="flex items-center gap-1.5 font-bold"><Icon name={DANGER_ICON[i.danger]} size={18} /><span className="truncate">{placeName(i, lang)}</span><span className="thin ml-auto shrink-0 text-[13px] font-medium text-soft">{n(i.code)}</span></span>
                   <span className="block text-[15px]">{t(`${n(i.people)}${i.people_known ? '' : '?'} জন`, `${i.people}${i.people_known ? '' : '?'} people`)}{i.water_level != null && <> · {t('পানি', 'water')} {say(WATER_LABEL[i.water_level]).toLowerCase()}</>} · {ago(i.first_report_at, Date.parse(now))}</span>
@@ -86,7 +86,7 @@ function Why({ title, value, unit, rows, plus }: { title: string; value: number;
   const { say, n } = useLang()
   return (
     <details className="border-t border-line" open>
-      <summary className="flex cursor-pointer items-baseline gap-2 py-2.5"><span className="flex-1 text-[17px] font-bold">{title}</span><span className="tnum text-[28px] leading-none font-extrabold">{n(value)}</span><span className="thin text-[13px] text-soft">{unit}</span></summary>
+      <summary className="flex cursor-pointer items-baseline gap-2 py-2.5"><span className="flex-1 text-[17px] font-bold">{title}</span><span className="tnum text-[28px] leading-none font-bold">{n(value)}</span><span className="thin text-[13px] text-soft">{unit}</span></summary>
       <ul className="pb-3">{rows.map((r) => <li key={r.key} className="flex gap-3 py-1 text-[15px] leading-snug"><span className={`tnum w-10 shrink-0 text-right font-bold ${plus && (r.points ?? 0) < 0 ? 'text-sosdark' : ''}`}>{plus && (r.points ?? 0) > 0 && r.key !== 'start' ? '+' : ''}{n(String(r.points ?? '').replace('-', '−'))}</span><span>{say(r)}</span></li>)}</ul>
     </details>
   )
@@ -109,12 +109,12 @@ export function IncidentDetail({ id, onClose }: { id: string; onClose: () => voi
     <article className="flex min-h-0 flex-1 flex-col" aria-label={i.code}>
       <header className="flex items-start gap-3 border-b-2 border-deep px-4 py-3">
         <Icon name={DANGER_ICON[i.danger]} size={30} className="mt-1 text-deep" />
-        <div className="min-w-0 flex-1"><h2 className="text-[22px] font-extrabold">{placeName(i, lang)}</h2><p className="text-[15px] text-soft">{n(i.code)} · {say(DANGER_LABEL[i.danger])} · {ago(i.first_report_at, Date.parse(now))}</p></div>
+        <div className="min-w-0 flex-1"><h2 className="text-[22px] font-bold">{placeName(i, lang)}</h2><p className="text-[15px] text-soft">{n(i.code)} · {say(DANGER_LABEL[i.danger])} · {ago(i.first_report_at, Date.parse(now))}</p></div>
         <button className="grid size-11 place-items-center" onClick={onClose} aria-label={t('বন্ধ করুন', 'Close')}><Icon name="cross" /></button>
       </header>
       <div className="min-h-0 flex-1 space-y-4 overflow-y-auto px-4 py-4">
         <dl className="grid grid-cols-4 gap-px border border-line bg-line text-center">
-          {[[t('মানুষ', 'People'), `${n(i.people)}${i.people_known ? '' : '?'}`], [t('শিশু', 'Children'), n(i.children)], [t('বয়স্ক', 'Elderly'), n(i.elderly)], [t('অসুস্থ', 'Sick'), n(i.sick)]].map(([k, v]) => <div key={k} className="bg-white py-1.5"><dd className="tnum text-[22px] leading-tight font-extrabold">{v}</dd><dt className="thin text-[14px] text-soft">{k}</dt></div>)}
+          {[[t('মানুষ', 'People'), `${n(i.people)}${i.people_known ? '' : '?'}`], [t('শিশু', 'Children'), n(i.children)], [t('বয়স্ক', 'Elderly'), n(i.elderly)], [t('অসুস্থ', 'Sick'), n(i.sick)]].map(([k, v]) => <div key={k} className="bg-white py-1.5"><dd className="tnum text-[22px] leading-tight font-bold">{v}</dd><dt className="thin text-[14px] text-soft">{k}</dt></div>)}
         </dl>
         <p className="text-[15px]">{t('পানি', 'Water')}: <b>{i.water_level == null ? t('অজানা', 'unknown') : say(WATER_LABEL[i.water_level])}</b> · {t('জায়গা', 'Location')}: <b>{{ home: t('নিবন্ধিত বাড়ি', 'registered home'), gps: 'GPS', landmark: t('চেনা জায়গা', 'landmark'), union: t('শুধু ইউনিয়ন', 'union only'), none: t('অজানা', 'unknown') }[i.loc_source]}</b>{i.radius_m ? ` (${t(`${n(i.radius_m)} মিটারের মধ্যে`, `within ${i.radius_m} m`)})` : ''}</p>
         {!i.people_known && <p className="text-[14px] text-soft">{t('মানুষের সংখ্যা কেউ জানায়নি, ৪ জন ধরা হয়েছে।', 'Nobody said how many people. We count 4.')}</p>}
@@ -122,10 +122,10 @@ export function IncidentDetail({ id, onClose }: { id: string; onClose: () => voi
         {tips.map((s) => {
           const team = world.teams.find((x) => x.id === s.team_id)!, sh = world.shelters.find((x) => x.id === s.shelter_id)
           return (
-            <section key={s.team_id} className="border-2 border-deep">
+            <section key={s.team_id} className="overflow-hidden rounded border border-deep">
               <p className="bg-deep px-3 py-1.5 font-semibold text-white">{t('পরামর্শ, সিদ্ধান্ত আপনার', 'Suggestion. You decide.')}</p>
               <div className="space-y-2 p-3">
-                <p className="flex items-center gap-2 text-[20px] font-extrabold"><Icon name={TEAM_ICON[team.kind]} size={26} />{team.name}{sh && <><Icon name="arrow" size={18} />{sh.name}</>}</p>
+                <p className="flex items-center gap-2 text-[20px] font-bold"><Icon name={TEAM_ICON[team.kind]} size={26} />{team.name}{sh && <><Icon name="arrow" size={18} />{sh.name}</>}</p>
                 <ul className="text-[15px]">{s.reasons.map((r) => <li key={r.key} className="flex gap-2"><Icon name="check" size={17} className="mt-0.5 text-leafdark" />{say(r)}</li>)}{s.warnings.map((r) => <li key={r.key} className="flex gap-2 font-semibold text-sosdark"><Icon name="alert" size={17} className="mt-0.5" />{say(r)}</li>)}</ul>
                 <button className="btn btn-main w-full" disabled={busy} onClick={() => act({ type: 'approve', incident_id: i.id, team_id: s.team_id, shelter_id: s.shelter_id, people: s.people })}><Icon name="check" />{t(`${team.name} পাঠান`, `Send ${team.name}`)}</button>
               </div>
@@ -138,7 +138,7 @@ export function IncidentDetail({ id, onClose }: { id: string; onClose: () => voi
           <section className="space-y-2">
             {(phones.length > 0 || home) && <div className="flex flex-wrap gap-2">{phones.map((p) => <Call key={p} to={p} mode={i.mode} />)}{home?.contact_phone && <Call to={home.contact_phone} mode={i.mode} label={t('জরুরি যোগাযোগ', 'Emergency contact')} />}</div>}
             {i.verify !== 'confirmed' && (
-              <div className={needsCall(i) ? 'border-2 border-sos p-3' : ''}>
+              <div className={needsCall(i) ? 'rounded border border-sos bg-blush p-3' : ''}>
                 {needsCall(i) && <p className="mb-2 font-bold text-sosdark">{t('আগে ফোন করে নিশ্চিত হোন। বাতিল করবেন না।', 'Call to verify first. Do not reject it.')}</p>}
                 <div className="grid grid-cols-3 gap-2">
                   <button className="btn btn-small" disabled={busy} onClick={() => act({ type: 'verify', incident_id: i.id, result: 'confirmed' })}>{t('নিশ্চিত', 'Confirmed')}</button>

@@ -6,7 +6,7 @@ import { Icon } from './icons'
 export function Diagram() {
   const { t } = useLang()
   const Box = ({ icon, title, text, dark, dash }: { icon: string; title: string; text: string; dark?: boolean; dash?: boolean }) => (
-    <li className={`flex flex-1 gap-3 border-2 p-3 ${dark ? 'border-deep bg-deep text-white' : dash ? 'border-dashed border-deep' : 'border-deep'}`}><Icon name={icon} size={26} className={dark ? '' : 'text-deep'} /><div className="min-w-0 leading-snug"><p className="font-bold">{title}</p><p className={`text-[15px] ${dark ? '' : 'text-soft'}`}>{text}</p></div></li>
+    <li className={`flex flex-1 gap-3 rounded border p-3 ${dark ? 'border-deep bg-deep text-white' : dash ? 'border-dashed border-deep' : 'border-deep'}`}><Icon name={icon} size={26} className={dark ? '' : 'text-deep'} /><div className="min-w-0 leading-snug"><p className="font-bold">{title}</p><p className={`text-[15px] ${dark ? '' : 'text-soft'}`}>{text}</p></div></li>
   )
   const Step = ({ label }: { label: string }) => <p className="flex items-center gap-2 py-2 text-[15px] font-semibold text-leafdark"><Icon name="arrow" size={20} className="rotate-90" />{label}</p>
   const Row = ({ children }: { children: React.ReactNode }) => <ul className="flex flex-col gap-2 sm:flex-row">{children}</ul>
