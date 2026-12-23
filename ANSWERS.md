@@ -52,7 +52,7 @@ Problem 04, DisasterTech. "Drill" means https://resqnet-bd.vercel.app/drill, whi
 | 4 | Working product | The live link and the Drill |
 | 5 | Real intelligent part | `src/core`: matching, scoring, optimising, routing. AI only reads text |
 | 6 | Data validation | `/about`, source, date, licence and limit of each dataset. Every input is checked in `src/lib/clean.ts` |
-| 7 | Tests | `npm test`: 101 tests with normal, unusual and failing cases |
+| 7 | Tests | `npm test`: 135 tests with normal, unusual and failing cases, listed on `/results` |
 | 8 | Measured results | `/results`, with the weak points; `npm run evaluate -- final` |
 | 9 | Security | Row Level Security on every table, server-only writes, locked log, rate limits; `tests/db.test.ts` |
 | 10 | Future | `/about`, "The way to real use"; slide 10 |

@@ -6,6 +6,7 @@ import { applyPatch, attach, attachNew, blankReport, context, detach, queueFor, 
 import { Router } from './roads'
 import { readSilence } from './silence'
 import { matchScore } from './score'
+import { smsId } from './smstrail'
 import { phoneKey, readSms } from './text'
 import type { Assignment, Checkin, Household, Incident, LatLng, Patch, Report, Resource, RoadBlock, Shelter, Sms, Team, Water, WaterLevel, World } from './types'
 
@@ -32,6 +33,7 @@ export type Action =
   | { type: 'report'; report: Partial<Report> & { channel: Report['channel'] } }
   | { type: 'paste_sms'; sender: string; body: string }
   | { type: 'sms_place'; sms_id: string; union_id: string; people: number | null }
+  | { type: 'sms_reply'; sms_id: string; state: 'sent' | 'failed' }
   | { type: 'person_report'; report_id: string; union_id?: string; lat?: number; lng?: number; reject?: boolean }
   | { type: 'ask_round'; union_ids: string[] }
   | { type: 'step'; checkin_id: string; step: number; note?: string }
@@ -271,8 +273,10 @@ export function act(w: World, a: Action, who: Actor, now: string): Patch {
             reopenIfNeeded(c, x.incident_id)
           } else if (x) no('দলটি এখন কাজে আছে', 'That team is on a task')
         }
+        if (change.name !== undefined && !change.name.trim()) no('নাম লাগবে', 'A name is needed')
+        if (change.capacity !== undefined && !(change.capacity >= 1 && change.capacity <= 200)) no('ধারণক্ষমতা ১ থেকে ২০০ হতে হবে', 'Capacity must be between 1 and 200')
         d.edit('teams', old.id, change)
-        if (change.status) refresh(c, { bn: `${old.name}-এর অবস্থা বদলেছে`, en: `${old.name} changed status` })
+        if (change.status || change.capacity !== undefined || change.lat !== undefined) refresh(c, { bn: `${old.name}-এর অবস্থা বদলেছে`, en: `${old.name} changed status` })
       } else {
         const r = a.row
         if (!r.name || r.lat == null || r.lng == null || !r.capacity) return no('নাম, জায়গা আর ধারণক্ষমতা লাগবে', 'Name, place and capacity are needed')
@@ -295,7 +299,12 @@ export function act(w: World, a: Action, who: Actor, now: string): Patch {
     }
     case 'shelter': {
       const old = d.get('shelters', a.row.id)
-      if (old) { const { id: _, mode: _m, version: _v, reserved: _r, ...change } = a.row; d.edit('shelters', old.id, change) }
+      if (old) { const { id: _, mode: _m, version: _v, reserved: _r, ...change } = a.row
+        const capacity = change.capacity ?? old.capacity, occupied = change.occupied ?? old.occupied
+        if (!(capacity >= 1) || !(occupied >= 0)) no('সংখ্যা ঠিক নেই', 'The numbers are not correct')
+        if (occupied + old.reserved > capacity && (change.capacity !== undefined || change.occupied !== undefined)) no(`জায়গা কম: ${occupied} জন আছেন, ${old.reserved} জন আসছেন`, `Not enough places: ${occupied} are inside and ${old.reserved} are coming`)
+        d.edit('shelters', old.id, change)
+      }
       else {
         const r = a.row
         if (!r.name || r.lat == null || r.lng == null || !r.capacity) return no('নাম, জায়গা আর ধারণক্ষমতা লাগবে', 'Name, place and capacity are needed')
@@ -325,6 +334,11 @@ export function act(w: World, a: Action, who: Actor, now: string): Patch {
       d.put('reports', r); d.put('processing_queue', queueFor(r))
       d.put('sms_messages', { ...s, status: 'read', report_id: r.id })
       d.log('sms_place', u.en)
+      break
+    }
+    case 'sms_reply': {
+      const s = d.get('sms_messages', a.sms_id) ?? no('বার্তাটি পাওয়া যায়নি', 'Message not found')
+      d.log(a.state === 'failed' ? 'sms_reply_failed' : 'sms_reply_sent', smsId(s))
       break
     }
     case 'person_report': {

@@ -25,6 +25,8 @@ Built by Group 5 for YSSE INNOVATION 1.0, Problem 04 (DisasterTech). It covers a
 | **On the boat** | One big button at a time. The responder page keeps working with no internet and sends its updates later. |
 | **Blocked way** | One tap, and the plan is made again for everybody it touches. |
 | **Silence** | Asks registered homes "Are you safe?" and shows areas that are unusually quiet. Silence alone never sends a boat. |
+| **Where to look first** | Every area gets a risk score with its reasons: people waiting, children, elderly and sick, the river, and quiet homes. |
+| **Every SMS followed** | Arrived, read, on the map, team, safe. The reply is written for the operator and says only what is true. |
 
 ## How it works
 
@@ -78,7 +80,7 @@ ResQNet was better in 20 of 20 floods. These are computer tests, not results fro
 
 ```bash
 npm install
-npm test                      # 101 tests: engine, SMS reading, database rules
+npm test                      # 135 tests: engine, SMS reading, database rules, and what happens when Gemini, SMS or the internet fails
 npm run evaluate -- final     # makes the table above again, about one minute
 npm run livecheck -- https://your-site 1000   # the live server test, Drill data only
 npm run dev                   # http://localhost:3210/drill needs no keys
@@ -110,7 +112,7 @@ It has not been tested with a real rescue team, has no agreement with 999, and h
 
 Instructor: Chowdhury Jameul Azim, Junior Associate.
 
-More: [every point of the question, with proof](ANSWERS.md) · [setup guide](SETUP.md) · [how we work together](CONTRIBUTING.md)
+More: [every point of the question, with proof](ANSWERS.md) · [80-point checklist](CHECKLIST.md) · [setup guide](SETUP.md) · [how we work together](CONTRIBUTING.md)
 
 ## Credits
 

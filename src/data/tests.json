@@ -1,0 +1,597 @@
+{
+ "madeAt": "2026-12-23T22:20:42.806Z",
+ "total": 135,
+ "passed": 135,
+ "groups": {
+  "SOS number": [
+   [
+    "is the same on every phone and in the control room",
+    1
+   ],
+   [
+    "stays different for 5,000 reports",
+    1
+   ]
+  ],
+  "people at risk": [
+   [
+    "counts who still waits, and keeps unchecked news apart",
+    1
+   ],
+   [
+    "goes back to zero after the rescue",
+    1
+   ]
+  ],
+  "area risk": [
+   [
+    "puts the area with severe danger first and explains every point",
+    1
+   ],
+   [
+    "a high river and a long wait raise it",
+    1
+   ],
+   [
+    "a quiet area is listed but never gets a boat",
+    1
+   ]
+  ],
+  "where an SMS is now": [
+   [
+    "follows it from arrival to safety and answers only what is true",
+    1
+   ],
+   [
+    "every answer fits in one SMS",
+    1
+   ]
+  ],
+  "wrong location": [
+   [
+    "an operator corrects it, and the plan follows the new place",
+    1
+   ]
+  ],
+  "nothing is free": [
+   [
+    "with no team, no medicine and no shelter the SOS stays first in line, and moves as soon as a team comes",
+    1
+   ]
+  ],
+  "changing teams and shelters": [
+   [
+    "a bigger boat takes more people",
+    1
+   ],
+   [
+    "a shelter cannot be made smaller than the people inside and on the way",
+    1
+   ]
+  ],
+  "the same engine works on the real tables": [
+   [
+    "SMS → incident → approved → rescued",
+    1
+   ],
+   [
+    "refuses a stale copy, so two operators cannot both send the team",
+    1
+   ],
+   [
+    "live and drill cannot mix",
+    1
+   ],
+   [
+    "the audit log cannot be edited",
+    1
+   ],
+   [
+    "a report that keeps failing goes to a person",
+    1
+   ],
+   [
+    "a new Drill clears only Drill rows",
+    1
+   ],
+   [
+    "limits repeated tries",
+    1
+   ]
+  ],
+  "who can read what": [
+   [
+    "the public cannot read profiles",
+    1
+   ],
+   [
+    "the public cannot read households",
+    1
+   ],
+   [
+    "the public cannot read household_keys",
+    1
+   ],
+   [
+    "the public cannot read push_subscriptions",
+    1
+   ],
+   [
+    "the public cannot read incidents",
+    1
+   ],
+   [
+    "the public cannot read reports",
+    1
+   ],
+   [
+    "the public cannot read incident_reports",
+    1
+   ],
+   [
+    "the public cannot read sms_messages",
+    1
+   ],
+   [
+    "the public cannot read processing_queue",
+    1
+   ],
+   [
+    "the public cannot read teams",
+    1
+   ],
+   [
+    "the public cannot read resources",
+    1
+   ],
+   [
+    "the public cannot read shelters",
+    1
+   ],
+   [
+    "the public cannot read assignments",
+    1
+   ],
+   [
+    "the public cannot read road_blocks",
+    1
+   ],
+   [
+    "the public cannot read water_levels",
+    1
+   ],
+   [
+    "the public cannot read checkins",
+    1
+   ],
+   [
+    "the public cannot read area_status",
+    1
+   ],
+   [
+    "the public cannot read audit_log",
+    1
+   ],
+   [
+    "the public cannot read app_state",
+    1
+   ],
+   [
+    "the public cannot read rate_hits",
+    1
+   ],
+   [
+    "the public cannot read worker_lease",
+    1
+   ],
+   [
+    "every table has RLS on",
+    1
+   ],
+   [
+    "the control room reads everything",
+    1
+   ],
+   [
+    "a responder sees only the task of the team",
+    1
+   ],
+   [
+    "a vol account sees no incident and no phone number",
+    1
+   ],
+   [
+    "a none account sees no incident and no phone number",
+    1
+   ],
+   [
+    "nobody signed in can write or call the server functions",
+    1
+   ]
+  ],
+  "duplicates": [
+   [
+    "links the same spot and keeps both reports",
+    1
+   ],
+   [
+    "asks a person when it is only likely, and still opens an incident",
+    1
+   ],
+   [
+    "never joins two registered homes, even next door",
+    1
+   ],
+   [
+    "does not join two vague locations by itself",
+    1
+   ],
+   [
+    "a wrong link can be undone",
+    1
+   ],
+   [
+    "the same report twice counts once",
+    1
+   ]
+  ],
+  "reliability and priority stay separate": [
+   [
+    "a registered ID raises trust, a wrong phone lowers it",
+    1
+   ],
+   [
+    "five messages from one phone are one source",
+    1
+   ],
+   [
+    "a copied post lowers trust",
+    1
+   ],
+   [
+    "high danger with low trust is kept and marked for a call",
+    1
+   ],
+   [
+    "shows the old score, the new score and what changed",
+    1
+   ],
+   [
+    "GPS far from the registered home is flagged, and the phone is believed",
+    1
+   ],
+   [
+    "waiting raises the score",
+    1
+   ]
+  ],
+  "one loud post": [
+   [
+    "200 people in an unchecked post rank below a family on a roof until somebody confirms",
+    1
+   ],
+   [
+    "a sick person is not left waiting only because the near boat has no first aid box",
+    1
+   ]
+  ],
+  "roads": [
+   [
+    "drives real roads and finds another way when one is blocked",
+    1
+   ],
+   [
+    "respects water depth",
+    1
+   ],
+   [
+    "has a connected road map",
+    1
+   ]
+  ],
+  "allocation": [
+   [
+    "pairs for the best total",
+    1
+   ],
+   [
+    "sends a team with medicine to a sick person, and uses the stock",
+    1
+   ],
+   [
+    "says so when medicine is out of stock",
+    1
+   ],
+   [
+    "never overfills a shelter",
+    1
+   ],
+   [
+    "finds the nearest open shelter that has room",
+    1
+   ],
+   [
+    "refuses a full shelter",
+    1
+   ],
+   [
+    "sends two boats when one is too small",
+    1
+   ],
+   [
+    "keeps the incident and says why when nothing is free",
+    1
+   ],
+   [
+    "asks one question when the location is vague",
+    1
+   ],
+   [
+    "suggests moving a team only for a much larger benefit",
+    1
+   ]
+  ],
+  "from SOS to rescued": [
+   [
+    "runs the normal path",
+    1
+   ],
+   [
+    "a late copy of an offline update changes nothing",
+    1
+   ],
+   [
+    "people left behind stay on the list",
+    1
+   ],
+   [
+    "a responder cannot touch another team or approve",
+    1
+   ],
+   [
+    "a team that goes offline gives its work back",
+    1
+   ]
+  ],
+  "a blocked road changes the plan": [
+   [
+    "reroutes a truck, or frees it when there is no way",
+    1
+   ],
+   [
+    "draws the boat line around blocked water, from every side",
+    1
+   ]
+  ],
+  "silence": [
+   [
+    "never creates an incident or a boat",
+    1
+   ],
+   [
+    "delivered but unanswered is a low risk, unknown stays unknown",
+    1
+   ],
+   [
+    "two homes are too few to judge",
+    1
+   ],
+   [
+    "\"help\" becomes an SOS with the home details",
+    1
+   ]
+  ],
+  "SMS intake": [
+   [
+    "puts a registered home on the map",
+    1
+   ],
+   [
+    "ignores a repeat within ten minutes",
+    1
+   ],
+   [
+    "gives unknown IDs and unreadable messages to a person",
+    1
+   ]
+  ],
+  "load and separation": [
+   [
+    "handles 1,000 reports in small batches without losing one",
+    1
+   ],
+   [
+    "live and drill worlds start apart",
+    1
+   ],
+   [
+    "phone forms match",
+    1
+   ]
+  ],
+  "Gemini fails": [
+   [
+    "when it is down, our own rules read the report and it still gets on the map",
+    1
+   ],
+   [
+    "when it is over its free limit, our own rules read the report and it still gets on the map",
+    1
+   ],
+   [
+    "when it cannot be reached, our own rules read the report and it still gets on the map",
+    1
+   ],
+   [
+    "when it takes too long, our own rules read the report and it still gets on the map",
+    1
+   ],
+   [
+    "when it answers with broken text, our own rules read the report and it still gets on the map",
+    1
+   ],
+   [
+    "when it answers with nothing, our own rules read the report and it still gets on the map",
+    1
+   ],
+   [
+    "without a key it is never called",
+    1
+   ],
+   [
+    "after one failure it rests for a minute, so the next report does not wait",
+    1
+   ],
+   [
+    "in a rush of reports it is skipped",
+    1
+   ],
+   [
+    "impossible numbers and made-up kinds in its answer are not believed",
+    1
+   ],
+   [
+    "names and phone numbers never leave for Gemini",
+    1
+   ]
+  ],
+  "SMS fails": [
+   [
+    "a wrong key is refused and nothing is saved",
+    1
+   ],
+   [
+    "when the server cannot save, the SMS phone is told, tries again, and the SMS counts once",
+    1
+   ],
+   [
+    "when the SMS phone stops, an operator pastes the SMS, and a late copy from the phone is not counted again",
+    1
+   ],
+   [
+    "an unreadable SMS is kept for a person, never dropped",
+    1
+   ],
+   [
+    "a broken or empty message does not stop the next one",
+    1
+   ],
+   [
+    "a wrong clock on the SMS phone cannot put an SOS in the future",
+    1
+   ]
+  ],
+  "no internet": [
+   [
+    "the SOS is saved with its number, and is not called received",
+    1
+   ],
+   [
+    "it is still there after the app is closed, and goes by itself when the network returns",
+    1
+   ],
+   [
+    "a server error does not lose it",
+    1
+   ],
+   [
+    "45 reports carried by a boat all arrive, each once",
+    1
+   ]
+  ],
+  "SMS format": [
+   [
+    "writes and reads the short format",
+    1
+   ],
+   [
+    "stays inside one SMS with every field filled",
+    1
+   ],
+   [
+    "forgives typing mistakes: SOS RQ4821",
+    1
+   ],
+   [
+    "forgives typing mistakes: sos rq 4821",
+    1
+   ],
+   [
+    "forgives typing mistakes: S0S RQ-4821 6p",
+    1
+   ],
+   [
+    "forgives typing mistakes: SOS RO4821",
+    1
+   ],
+   [
+    "forgives typing mistakes:   sos   Rq4821 help",
+    1
+   ],
+   [
+    "forgives typing mistakes: SOS RQ৪৮২১ 6P",
+    1
+   ],
+   [
+    "finds a union when there is no ID",
+    1
+   ],
+   [
+    "does not invent an SOS from an advert",
+    1
+   ]
+  ],
+  "Bangla and Banglish rules": [
+   [
+    "ফুলগাজীতে আমরা ৬ জন ছাদে আটকা, ২টা বাচ্চা আছে",
+    1
+   ],
+   [
+    "parshuram e 5 jon atka porse, pani komor porjonto",
+    1
+   ],
+   [
+    "Amar ma osustho, insulin lagbe. Munshirhat bazar er pashe",
+    1
+   ],
+   [
+    "ঘর ভেঙে পড়ছে, পাঁচজন মানুষ, বুক পানি। চিথলিয়া",
+    1
+   ],
+   [
+    "Three people stuck on the roof near Lemua",
+    1
+   ],
+   [
+    "khabar nai 2 din dhore, 8 jon manush, Dhalia",
+    1
+   ],
+   [
+    "hears \"nobody is sick\" correctly",
+    1
+   ],
+   [
+    "does not read a phone number as people",
+    1
+   ],
+   [
+    "forgives spelling of places",
+    1
+   ],
+   [
+    "returns nothing for an unknown place",
+    1
+   ]
+  ],
+  "privacy before AI": [
+   [
+    "hides phones, e-mail, ID and names",
+    1
+   ],
+   [
+    "hides names in Bangla",
+    1
+   ]
+  ]
+ }
+}

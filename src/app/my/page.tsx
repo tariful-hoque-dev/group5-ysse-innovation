@@ -3,6 +3,7 @@ import Link from 'next/link'
 import { useCallback, useEffect, useState } from 'react'
 import { DANGER_LABEL, WATER_LABEL } from '@/core/score'
 import { unionById } from '@/core/geo'
+import { sosId } from '@/core/id'
 import { useAgo, useLang } from '@/lib/lang'
 import { dropOut, onOutbox, outbox, sendNow, type Outgoing } from '@/lib/store'
 import { Icon } from '@/ui/icons'
@@ -54,6 +55,7 @@ export default function MySos() {
               {r.mode === 'drill' && <span className="bg-pale px-2 text-[15px]">{t('মহড়া', 'Drill')}</span>}
               {r.danger && say(DANGER_LABEL[r.danger])}{r.people ? ` · ${t(`${n(r.people)} জন`, `${r.people} people`)}` : ''}{r.water_level != null ? ` · ${t('পানি', 'water')} ${say(WATER_LABEL[r.water_level]).toLowerCase()}` : ''}
             </p>
+            <p className="mt-1 flex flex-wrap items-baseline gap-x-2"><span className="text-soft">{t('SOS নম্বর', 'SOS number')}</span><b className="tnum text-[24px] tracking-wide text-deep select-all">{sosId(o.id)}</b><span className="text-[15px] text-soft">{t('ফোনে কথা বলার সময় এটি বলুন', 'Say this when you talk on the phone')}</span></p>
             <p className="mb-5 text-soft">{r.household_code ?? (u ? (lang === 'bn' ? u.bn : u.en) : '')}</p>
             <Track stops={stops(o)} />
             {!o.received_at && (
