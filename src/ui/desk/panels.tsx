@@ -4,13 +4,14 @@ import { freePlaces, isActive } from '@/core/allocate'
 import { CONFIG } from '@/core/config'
 import { distanceM, UNIONS, unionById } from '@/core/geo'
 import { nextStep, STEPS } from '@/core/silence'
-import type { Channel, LatLng, Report, Team, TeamKind } from '@/core/types'
+import type { Channel, LatLng, Report, Shelter, Team, TeamKind } from '@/core/types'
 import { useAgo, useLang } from '@/lib/lang'
 import { Call } from '../kit'
 import { Icon } from '../icons'
 import { UnionSelect } from '../place'
 import { useDesk, usePick } from './desk'
 import { placeName, TEAM_ICON } from './incidents'
+import { SmsRow } from './smsrow'
 
 const H = ({ children, note }: { children: ReactNode; note?: string }) => <div className="mb-2"><h2 className="text-[22px] font-extrabold text-deep">{children}</h2>{note && <p className="text-[15px] text-soft">{note}</p>}</div>
 const Panel = ({ children }: { children: ReactNode }) => <div className="min-h-0 flex-1 space-y-8 overflow-y-auto px-4 py-4">{children}</div>
@@ -42,7 +43,7 @@ export function Inbox({ onOpen }: { onOpen: (id: string) => void }) {
       <Paste />
       <NewReport />
       <section><H>{t('SMS ইনবক্স', 'SMS inbox')}</H>{!sms.length && <p className="text-soft">{t('এখনো কোনো SMS আসেনি।', 'No SMS yet.')}</p>}
-        <ul>{sms.slice(0, 60).map((s) => { const r = world.reports.find((x) => x.id === s.report_id); return <li key={s.id} className="border-t border-line py-2"><p className="flex gap-2 text-[15px] text-soft"><span className="tnum flex-1">{n(s.sender)}</span>{ago(s.received_at, Date.parse(now))}</p><p className="tnum font-semibold break-words">{s.body}</p><p className="text-[14px]">{s.status === 'read' ? r?.incident_id ? <button className="min-h-9 font-semibold text-leafdark underline" onClick={() => onOpen(r.incident_id!)}>{name(r.incident_id)}</button> : t('পড়া হয়েছে', 'Read') : s.status === 'other' ? t('SOS নয়', 'Not an SOS') : say({ bn: 'মানুষের দেখা দরকার', en: 'Needs a person' })}</p></li> })}</ul></section>
+        <ul>{sms.slice(0, 60).map((s) => { const at = world.reports.find((x) => x.id === s.report_id)?.incident_id; return <SmsRow key={s.id} s={s} place={at ? name(at) : ''} onOpen={at ? () => onOpen(at) : undefined} /> })}</ul></section>
     </Panel>
   )
 }
@@ -75,7 +76,7 @@ function NewReport() {
 
 const KINDS: Record<TeamKind, { bn: string; en: string }> = { boat: { bn: 'নৌকা', en: 'Boat' }, truck: { bn: 'ট্রাক', en: 'Truck' }, ambulance: { bn: 'অ্যাম্বুলেন্স', en: 'Ambulance' }, foot: { bn: 'পায়ে হাঁটা দল', en: 'On foot' } }
 export function Assets() {
-  const { world, act, busy, now } = useDesk(), { t, n, say } = useLang(), ago = useAgo(), [form, setForm] = useState<'' | 'team' | 'shelter' | 'resource' | 'block' | 'water'>(''), [spot, setSpot] = useState<LatLng | null>(null)
+  const { world, act, busy, now } = useDesk(), { t, n, say } = useLang(), ago = useAgo(), [form, setForm] = useState<'' | 'team' | 'shelter' | 'resource' | 'block' | 'water'>(''), [spot, setSpot] = useState<LatLng | null>(null), [edit, setEdit] = useState('')
   const status = (x: Team) => { const a = world.assignments.find((j) => j.team_id === x.id && isActive(j)), i = a && world.incidents.find((k) => k.id === a.incident_id); return x.status === 'offline' ? t('ছুটিতে', 'Off duty') : i ? `${t('কাজে', 'On task')} ${n(i.code)}` : t('খালি', 'Free') }
   const add = (k: typeof form, l: string) => <button className="btn btn-small" aria-expanded={form === k} onClick={() => { setForm(form === k ? '' : k); setSpot(null) }}><Icon name="plus" size={18} />{l}</button>
   const submit = (fn: (f: FormData) => Parameters<typeof act>[0] | null) => async (e: React.FormEvent<HTMLFormElement>) => { e.preventDefault(); const a = fn(new FormData(e.currentTarget)); if (a && (await act(a))) { setForm(''); setSpot(null) } }
@@ -83,14 +84,14 @@ export function Assets() {
   return (
     <Panel>
       <section><H>{t('দল ও নৌকা', 'Teams and boats')}</H>
-        <ul>{world.teams.map((x) => { const kits = world.resources.filter((r) => r.team_id === x.id); return <li key={x.id} className="flex items-center gap-3 border-t border-line py-2.5"><Icon name={TEAM_ICON[x.kind]} size={28} className="text-deep" /><div className="min-w-0 flex-1 leading-snug"><p className="font-bold">{x.name} <span className="font-normal text-soft">· {t(`${n(x.capacity)} জনের`, `carries ${x.capacity}`)}</span></p><p className="text-[15px]"><b className={x.status === 'free' ? 'text-leafdark' : ''}>{status(x)}</b>{kits.map((r) => <span key={r.id}> · {r.name}: {n(r.qty)}{r.qty === 0 && ` (${t('শেষ', 'out')})`}</span>)}</p></div>
-          {x.status !== 'busy' ? <button className="btn btn-small" disabled={busy} onClick={() => act({ type: 'team', row: { id: x.id, status: x.status === 'offline' ? 'free' : 'offline' } })}>{x.status === 'offline' ? t('চালু', 'On duty') : t('ছুটি', 'Off duty')}</button> : <button className="btn btn-small" disabled={busy} onClick={() => act({ type: 'team', row: { id: x.id, status: 'offline' } })}>{t('অচল', 'Unavailable')}</button>}</li> })}</ul>
+        <ul>{world.teams.map((x) => { const kits = world.resources.filter((r) => r.team_id === x.id); return <li key={x.id} className="border-t border-line py-2.5"><div className="flex items-center gap-3"><Icon name={TEAM_ICON[x.kind]} size={28} className="text-deep" /><div className="min-w-0 flex-1 leading-snug"><p className="font-bold">{x.name} <span className="font-normal text-soft">· {t(`${n(x.capacity)} জনের`, `carries ${x.capacity}`)}</span></p><p className="text-[15px]"><b className={x.status === 'free' ? 'text-leafdark' : ''}>{status(x)}</b>{kits.map((r) => <span key={r.id}> · {r.name}: {n(r.qty)}{r.qty === 0 && ` (${t('শেষ', 'out')})`}</span>)}</p></div>
+          {x.status !== 'busy' ? <button className="btn btn-small" disabled={busy} onClick={() => act({ type: 'team', row: { id: x.id, status: x.status === 'offline' ? 'free' : 'offline' } })}>{x.status === 'offline' ? t('চালু', 'On duty') : t('ছুটি', 'Off duty')}</button> : <button className="btn btn-small" disabled={busy} onClick={() => act({ type: 'team', row: { id: x.id, status: 'offline' } })}>{t('অচল', 'Unavailable')}</button>}</div>{edit === x.id ? <TeamEdit x={x} onDone={() => setEdit('')} /> : <button className="min-h-9 text-[14px] font-semibold underline" onClick={() => setEdit(x.id)}>{t('তথ্য বদলান', 'Edit details')}</button>}</li> })}</ul>
         {!world.teams.length && <p className="text-soft">{t('এখনো কোনো দল নেই। আগে একটি দল যোগ করুন।', 'There is no team yet. Add one first.')}</p>}
         <div className="mt-3">{add('team', t('দল যোগ করুন', 'Add a team'))}</div>
         {form === 'team' && <form className="mt-3 space-y-3 bg-mist p-3" onSubmit={submit((f) => spot && { type: 'team', row: { name: String(f.get('name')), kind: f.get('kind') as TeamKind, capacity: num(f, 'capacity') ?? 1, phone: String(f.get('phone') ?? '') || null, can_treat: f.get('medic') === 'on', ...spot } })}>{input('name', t('দলের নাম', 'Team name'))}<div className="grid grid-cols-2 gap-3"><label><span className="label">{t('ধরন', 'Kind')}</span><select name="kind" className="field">{Object.entries(KINDS).map(([k, v]) => <option key={k} value={k}>{say(v)}</option>)}</select></label>{input('capacity', t('কতজন নিতে পারে', 'Carries'), { type: 'number', min: 1, max: 200 })}</div>{input('phone', t('ফোন', 'Phone'), { required: false, inputMode: 'tel' })}<label className="flex items-center gap-2"><input type="checkbox" name="medic" className="size-5 accent-[#027a3e]" />{t('প্রাথমিক চিকিৎসা দিতে পারে', 'Can give first aid')}</label><PlaceField spot={spot} setSpot={setSpot} /><button className="btn btn-main btn-small" disabled={busy || !spot}>{t('যোগ করুন', 'Add')}</button></form>}
       </section>
       <section><H>{t('আশ্রয়কেন্দ্র', 'Shelters')}</H>
-        <ul>{world.shelters.map((s) => { const f = freePlaces(s), pct = Math.min(100, ((s.occupied + s.reserved) / s.capacity) * 100); return <li key={s.id} className="border-t border-line py-2.5"><div className="flex items-center gap-3"><Icon name="shelter" size={26} className="text-deep" /><div className="flex-1 leading-snug"><p className="font-bold">{s.name}{s.has_medical && <span className="font-normal text-soft"> · {t('চিকিৎসা আছে', 'medical care')}</span>}</p><p className="text-[15px]">{s.status === 'closed' ? t('বন্ধ', 'Closed') : f ? t(`${n(f)}টি জায়গা খালি`, `${f} places free`) : <b className="text-sosdark">{t('ভরা', 'Full')}</b>} · {n(s.occupied)}/{n(s.capacity)}{s.reserved > 0 && t(`, ${n(s.reserved)} জন আসছে`, `, ${s.reserved} coming`)}</p></div><button className="btn btn-small" disabled={busy} onClick={() => act({ type: 'shelter', row: { id: s.id, status: s.status === 'open' ? 'closed' : 'open' } })}>{s.status === 'open' ? t('বন্ধ', 'Close') : t('খুলুন', 'Open')}</button></div><div className="mt-1.5 h-1.5 bg-line" aria-hidden><div className={`h-full ${pct >= 100 ? 'bg-sos' : 'bg-leaf'}`} style={{ width: `${pct}%` }} /></div></li> })}</ul>
+        <ul>{world.shelters.map((s) => { const f = freePlaces(s), pct = Math.min(100, ((s.occupied + s.reserved) / s.capacity) * 100); return <li key={s.id} className="border-t border-line py-2.5"><div className="flex items-center gap-3"><Icon name="shelter" size={26} className="text-deep" /><div className="flex-1 leading-snug"><p className="font-bold">{s.name}{s.has_medical && <span className="font-normal text-soft"> · {t('চিকিৎসা আছে', 'medical care')}</span>}</p><p className="text-[15px]">{s.status === 'closed' ? t('বন্ধ', 'Closed') : f ? t(`${n(f)}টি জায়গা খালি`, `${f} places free`) : <b className="text-sosdark">{t('ভরা', 'Full')}</b>} · {n(s.occupied)}/{n(s.capacity)}{s.reserved > 0 && t(`, ${n(s.reserved)} জন আসছে`, `, ${s.reserved} coming`)}</p></div><button className="btn btn-small" disabled={busy} onClick={() => act({ type: 'shelter', row: { id: s.id, status: s.status === 'open' ? 'closed' : 'open' } })}>{s.status === 'open' ? t('বন্ধ', 'Close') : t('খুলুন', 'Open')}</button></div><div className="mt-1.5 h-1.5 bg-line" aria-hidden><div className={`h-full ${pct >= 100 ? 'bg-sos' : 'bg-leaf'}`} style={{ width: `${pct}%` }} /></div>{edit === s.id ? <ShelterEdit x={s} onDone={() => setEdit('')} /> : <button className="min-h-9 text-[14px] font-semibold underline" onClick={() => setEdit(s.id)}>{t('মানুষ ও জায়গার হিসাব বদলান', 'Edit people and places')}</button>}</li> })}</ul>
         <div className="mt-3">{add('shelter', t('আশ্রয়কেন্দ্র যোগ করুন', 'Add a shelter'))}</div>
         {form === 'shelter' && <form className="mt-3 space-y-3 bg-mist p-3" onSubmit={submit((f) => spot && { type: 'shelter', row: { name: String(f.get('name')), capacity: num(f, 'capacity') ?? 1, occupied: num(f, 'occupied') ?? 0, has_medical: f.get('medical') === 'on', ...spot } })}>{input('name', t('নাম', 'Name'))}<div className="grid grid-cols-2 gap-3">{input('capacity', t('মোট জায়গা', 'Places'), { type: 'number', min: 1 })}{input('occupied', t('এখন আছে', 'People now'), { type: 'number', min: 0, defaultValue: 0 })}</div><label className="flex items-center gap-2"><input type="checkbox" name="medical" className="size-5 accent-[#027a3e]" />{t('চিকিৎসা আছে', 'Medical care')}</label><PlaceField spot={spot} setSpot={setSpot} /><button className="btn btn-main btn-small" disabled={busy || !spot}>{t('যোগ করুন', 'Add')}</button></form>}
       </section>
@@ -112,6 +113,27 @@ export function Assets() {
       </section>
     </Panel>
   )
+}
+
+const Field = ({ name, label, ...x }: { name: string; label: string } & React.InputHTMLAttributes<HTMLInputElement>) => <label className="block"><span className="label">{label}</span><input name={name} className="field" {...x} /></label>
+function EditForm({ onDone, onSave, children }: { onDone: () => void; onSave: (f: FormData) => Promise<boolean>; children: ReactNode }) {
+  const { busy } = useDesk(), { t } = useLang()
+  return <form className="mt-2 space-y-3 bg-mist p-3" onSubmit={async (e) => { e.preventDefault(); if (await onSave(new FormData(e.currentTarget))) onDone() }}>{children}<div className="flex gap-2"><button className="btn btn-main btn-small" disabled={busy}>{t('ঠিক করুন', 'Save')}</button><button type="button" className="btn btn-small" onClick={onDone}>{t('থাক', 'Cancel')}</button></div></form>
+}
+function TeamEdit({ x, onDone }: { x: Team; onDone: () => void }) {
+  const { act } = useDesk(), { t } = useLang(), [spot, setSpot] = useState<LatLng | null>(null)
+  return <EditForm onDone={onDone} onSave={(f) => act({ type: 'team', row: { id: x.id, name: String(f.get('name')).trim().slice(0, 80), capacity: num(f, 'capacity') ?? x.capacity, phone: String(f.get('phone') ?? '').trim() || null, can_treat: f.get('medic') === 'on', ...(spot ?? {}) } })}>
+    <Field name="name" label={t('দলের নাম', 'Team name')} defaultValue={x.name} required maxLength={80} />
+    <div className="grid grid-cols-2 gap-3"><Field name="capacity" label={t('কতজন নিতে পারে', 'Carries')} type="number" min={1} max={200} defaultValue={x.capacity} required /><Field name="phone" label={t('ফোন', 'Phone')} defaultValue={x.phone ?? ''} maxLength={20} /></div>
+    <label className="flex items-center gap-2"><input type="checkbox" name="medic" defaultChecked={x.can_treat} className="size-5 accent-[#027a3e]" />{t('চিকিৎসা দিতে পারে', 'Can give first aid')}</label><PlaceField spot={spot} setSpot={setSpot} />
+  </EditForm>
+}
+function ShelterEdit({ x, onDone }: { x: Shelter; onDone: () => void }) {
+  const { act } = useDesk(), { t } = useLang()
+  return <EditForm onDone={onDone} onSave={(f) => act({ type: 'shelter', row: { id: x.id, capacity: num(f, 'capacity') ?? x.capacity, occupied: num(f, 'occupied') ?? x.occupied, has_medical: f.get('medical') === 'on' } })}>
+    <div className="grid grid-cols-2 gap-3"><Field name="capacity" label={t('মোট জায়গা', 'Places')} type="number" min={1} defaultValue={x.capacity} required /><Field name="occupied" label={t('এখন আছে', 'People now')} type="number" min={0} defaultValue={x.occupied} required /></div>
+    <label className="flex items-center gap-2"><input type="checkbox" name="medical" defaultChecked={x.has_medical} className="size-5 accent-[#027a3e]" />{t('চিকিৎসা আছে', 'Has medical care')}</label>
+  </EditForm>
 }
 
 export function Silence() {
@@ -146,7 +168,7 @@ const ACTIONS: Record<string, { bn: string; en: string }> = {
   approve: { bn: 'দল পাঠিয়েছেন', en: 'sent a team' }, move_team: { bn: 'দল সরিয়েছেন', en: 'moved a team' }, on_way: { bn: 'পথে', en: 'on the way' }, arrived: { bn: 'পৌঁছেছেন', en: 'arrived' }, rescued: { bn: 'উদ্ধার করেছেন', en: 'rescued' }, cancelled: { bn: 'কাজ বাতিল', en: 'cancelled a task' }, road_blocked: { bn: 'পথে বাধা জানিয়েছেন', en: 'reported a blocked road' },
   verify_confirmed: { bn: 'নিশ্চিত করেছেন', en: 'confirmed' }, verify_no_answer: { bn: 'ফোনে পাননি', en: 'got no answer from' }, verify_false: { bn: 'ভুয়া বলেছেন', en: 'marked as false' }, correct: { bn: 'তথ্য ঠিক করেছেন', en: 'corrected' }, merge: { bn: 'একই ঘটনা বলেছেন', en: 'merged' }, keep_apart: { bn: 'আলাদা রেখেছেন', en: 'kept apart' }, unlink: { bn: 'রিপোর্ট আলাদা করেছেন', en: 'separated a report from' }, reopen: { bn: 'আবার খুলেছেন', en: 'opened again' },
   block: { bn: 'রাস্তা বন্ধ দেখিয়েছেন', en: 'marked a road blocked' }, clear_block: { bn: 'রাস্তা খুলেছেন', en: 'marked a road open' }, team: { bn: 'দল বদলেছেন', en: 'changed a team' }, resource: { bn: 'সরঞ্জাম বদলেছেন', en: 'changed supplies' }, shelter: { bn: 'আশ্রয়কেন্দ্র বদলেছেন', en: 'changed a shelter' }, water: { bn: 'পানির মাপ দিয়েছেন', en: 'entered a river level' },
-  report: { bn: 'রিপোর্ট লিখেছেন', en: 'wrote a report' }, paste_sms: { bn: 'SMS বসিয়েছেন', en: 'pasted an SMS' }, sms_place: { bn: 'SMS-এর জায়গা দিয়েছেন', en: 'placed an SMS' }, person_report: { bn: 'রিপোর্ট দেখেছেন', en: 'checked a report' }, ask_round: { bn: 'খোঁজ নিয়েছেন', en: 'asked homes in' }, step: { bn: 'খোঁজের ধাপ', en: 'follow-up step for' },
+  report: { bn: 'রিপোর্ট লিখেছেন', en: 'wrote a report' }, paste_sms: { bn: 'SMS বসিয়েছেন', en: 'pasted an SMS' }, sms_reply_sent: { bn: 'SMS-এর উত্তর পাঠিয়েছেন', en: 'sent an SMS reply to' }, sms_reply_failed: { bn: 'SMS-এর উত্তর পাঠাতে পারেননি', en: 'could not send an SMS reply to' }, sms_place: { bn: 'SMS-এর জায়গা দিয়েছেন', en: 'placed an SMS' }, person_report: { bn: 'রিপোর্ট দেখেছেন', en: 'checked a report' }, ask_round: { bn: 'খোঁজ নিয়েছেন', en: 'asked homes in' }, step: { bn: 'খোঁজের ধাপ', en: 'follow-up step for' },
 }
 export function Log() {
   const { world, now } = useDesk(), { t, n, say } = useLang(), ago = useAgo()

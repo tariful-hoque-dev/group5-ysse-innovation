@@ -4,6 +4,7 @@ import Link from 'next/link'
 import { useCallback, useMemo, useRef, useState, type ReactNode } from 'react'
 import { isActive } from '@/core/allocate'
 import { needsCall } from '@/core/pipeline'
+import { areaRisks } from '@/core/risk'
 import type { LatLng } from '@/core/types'
 import { useAgo, useLang } from '@/lib/lang'
 import { DANGER_ICON, Icon } from '../icons'
@@ -12,11 +13,13 @@ import type { Line, Pin } from '../map'
 import { incidentPin, roundPin, squarePin } from '../pins'
 import { PickContext, useDesk } from './desk'
 import { IncidentDetail, IncidentList, placeName, TEAM_ICON } from './incidents'
+import { AreaRisks } from './areas'
 import { Assets, Inbox, Log, Silence, Writing } from './panels'
 
 const FeniMap = dynamic(() => import('../map'), { ssr: false, loading: () => <div className="h-full bg-mist" /> })
-type Tab = 'incidents' | 'inbox' | 'assets' | 'silence' | 'log' | 'people' | 'write'
+type Tab = 'incidents' | 'inbox' | 'assets' | 'risk' | 'silence' | 'log' | 'people' | 'write'
 const SHADE = { urgent: '#f4c4bf', check: '#fbe6e3', calm: '#d8f0e2', too_few: '#fff' }
+const HEAT = { high: '#f4c4bf', medium: '#fbe6e3', low: '#e6f4ec' }
 
 export function Room({ top, right, extra }: { top?: ReactNode; right?: ReactNode; extra?: ReactNode }) {
   const { world, plan, now, act, busy, mode, who } = useDesk(), { t, n, say, lang } = useLang(), ago = useAgo()
@@ -38,14 +41,15 @@ export function Room({ top, right, extra }: { top?: ReactNode; right?: ReactNode
     ...world.assignments.filter((a) => isActive(a) && a.status !== 'arrived' && a.route.length > 1).map((a): Line => ({ id: a.id, pts: a.route, tone: 'active' })),
     ...plan.suggestions.filter((s) => s.incident_id === sel).map((s): Line => ({ id: s.team_id, pts: s.route, tone: 'plan' })),
   ], [world.assignments, plan, sel])
-  const shade = useMemo(() => (tab === 'silence' ? Object.fromEntries(world.area_status.map((a) => [a.union_id, SHADE[a.level]])) : undefined), [tab, world.area_status])
+  const areas = useMemo(() => areaRisks(world, now), [world, now])
+  const shade = useMemo(() => (tab === 'risk' ? Object.fromEntries(areas.map((a) => [a.union_id, HEAT[a.level]])) : tab === 'silence' ? Object.fromEntries(world.area_status.map((a) => [a.union_id, SHADE[a.level]])) : undefined), [tab, areas, world.area_status])
 
   const sum = (l: typeof live) => l.reduce((s, i) => s + Math.max(0, i.people - i.rescued_count), 0), wait = sum(live.filter((i) => !needsCall(i))), unsure = sum(live.filter(needsCall)), saved = world.incidents.reduce((s, i) => s + (i.status === 'merged' ? 0 : i.rescued_count), 0)
   const oldest = live.filter((i) => i.status === 'open').reduce<string | null>((m, i) => (!m || i.first_report_at < m ? i.first_report_at : m), null)
   const inbox = world.reports.filter((r) => r.status === 'review' || r.status === 'person').length + world.sms_messages.filter((s) => s.status === 'person').length
   const quiet = world.area_status.filter((a) => a.level === 'urgent').length
   const tabs: [Tab, string, string, number][] = !control ? [['write', 'sms', t('রিপোর্ট লিখুন', 'Write a report'), 0]] : [
-    ['incidents', 'map', t('ঘটনা', 'Incidents'), live.length], ['inbox', 'sms', t('ইনবক্স', 'Inbox'), inbox], ['assets', 'boat', t('দল ও ত্রাণ', 'Teams & supplies'), 0], ['silence', 'quiet', t('নীরব এলাকা', 'Quiet areas'), quiet], ['log', 'list', t('খাতা', 'Log'), 0],
+    ['incidents', 'map', t('ঘটনা', 'Incidents'), live.length], ['inbox', 'sms', t('ইনবক্স', 'Inbox'), inbox], ['assets', 'boat', t('দল ও ত্রাণ', 'Teams & supplies'), 0], ['risk', 'alert', t('এলাকার ঝুঁকি', 'Area risk'), areas.filter((a) => a.level === 'high').length], ['silence', 'quiet', t('নীরব এলাকা', 'Quiet areas'), quiet], ['log', 'list', t('খাতা', 'Log'), 0],
     ...(who.role === 'admin' && extra ? [['people', 'user', t('কর্মী', 'Staff'), 0] as [Tab, string, string, number]] : []),
   ]
   return (
@@ -71,6 +75,7 @@ export function Room({ top, right, extra }: { top?: ReactNode; right?: ReactNode
             {tab === 'incidents' && <IncidentList selected={sel} onSelect={open} />}
             {tab === 'inbox' && <Inbox onOpen={open} />}
             {tab === 'assets' && <Assets />}
+            {tab === 'risk' && <AreaRisks areas={areas} onOpen={open} onLook={setFocus} />}
             {tab === 'silence' && <Silence />}
             {tab === 'log' && <Log />}
             {tab === 'write' && <Writing />}

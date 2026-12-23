@@ -2,8 +2,11 @@
 import { useMemo, useState } from 'react'
 import { isActive, pickShelter } from '@/core/allocate'
 import { unionById } from '@/core/geo'
+import { sosId } from '@/core/id'
 import { needsCall } from '@/core/pipeline'
+import { peopleAtRisk } from '@/core/risk'
 import { DANGER_LABEL, WATER_LABEL } from '@/core/score'
+import { latinDigits, phoneKey } from '@/core/text'
 import type { Danger, Incident, LatLng, Reason, Water } from '@/core/types'
 import { useAgo, useLang } from '@/lib/lang'
 import { DANGER_ICON, Icon } from '../icons'
@@ -19,12 +22,20 @@ const Level = ({ v, grave }: { v: number; grave: boolean }) => (
   <span aria-hidden className="relative block h-11 w-3 shrink-0 overflow-hidden border-[1.5px] border-deep bg-white"><span className={`absolute inset-x-0 bottom-0 ${grave ? 'bg-sos' : 'bg-leaf'}`} style={{ height: `${v}%` }} /></span>
 )
 export function IncidentList({ selected, onSelect }: { selected: string | null; onSelect: (id: string) => void }) {
-  const { world, plan, now } = useDesk(), { t, n, say, lang } = useLang(), ago = useAgo(), [tab, setTab] = useState<'open' | 'going' | 'closed'>('open')
+  const { world, plan, now } = useDesk(), { t, n, say, lang } = useLang(), ago = useAgo(), [tab, setTab] = useState<'open' | 'going' | 'closed'>('open'), [ask, setAsk] = useState('')
   const groups = useMemo(() => {
     const s = [...world.incidents].sort((a, b) => b.priority_raw - a.priority_raw)
     return { open: s.filter((i) => i.status === 'open'), going: s.filter((i) => i.status === 'assigned'), closed: s.filter((i) => i.status === 'rescued' || i.status === 'false').sort((a, b) => (b.closed_at ?? '').localeCompare(a.closed_at ?? '')) }
   }, [world.incidents])
-  const rows = groups[tab], people = (l: Incident[]) => l.reduce((s, i) => s + Math.max(0, i.people - i.rescued_count), 0)
+  const risk = useMemo(() => peopleAtRisk(world), [world])
+  // One box for everything a caller may read out: the SOS number, a home ID, a phone or a place.
+  const found = useMemo(() => {
+    const q = latinDigits(ask).trim().toLowerCase(), tel = phoneKey(q)
+    if (q.length < 2) return null
+    const hit = new Set(world.reports.filter((r) => sosId(r.id).toLowerCase().includes(q) || r.household_code?.toLowerCase().includes(q) || (tel && phoneKey(r.phone) === tel)).map((r) => r.incident_id))
+    return world.incidents.filter((i) => i.status !== 'merged' && (hit.has(i.id) || i.code.toLowerCase().includes(q) || placeName(i, 'en').toLowerCase().includes(q) || placeName(i, 'bn').includes(ask.trim())))
+  }, [ask, world.incidents, world.reports])
+  const rows = found ?? groups[tab], people = (l: Incident[]) => l.reduce((s, i) => s + Math.max(0, i.people - i.rescued_count), 0)
   return (
     <div className="flex min-h-0 flex-1 flex-col">
       <div role="tablist" className="grid grid-cols-3 border-b-2 border-deep">
@@ -32,8 +43,14 @@ export function IncidentList({ selected, onSelect }: { selected: string | null; 
           <button key={k} role="tab" aria-selected={tab === k} onClick={() => setTab(k)} className={`px-2 py-2 text-left leading-tight ${tab === k ? 'bg-deep text-white' : 'hover:bg-mist'}`}><span className="block text-[15px]">{l}</span><span className="tnum text-[20px] font-extrabold">{n(c)} <span className="thin text-[14px] font-medium">{t('জন', 'people')}</span></span></button>
         ))}
       </div>
+      {risk.people > 0 && <p className="tnum flex flex-wrap items-center gap-x-3.5 gap-y-1 border-b border-line bg-mist px-3 py-1.5 text-[15px]" aria-label={t('ঝুঁকিতে থাকা মানুষ', 'People at risk')}>
+        <b>{t('ঝুঁকিতে', 'At risk')}</b>
+        {([['child', risk.children, t('শিশু', 'children')], ['elder', risk.elderly, t('বয়স্ক', 'elderly')], ['sick', risk.sick, t('অসুস্থ', 'sick')]] as const).map(([k, v, l]) => <span key={k} className="inline-flex items-center gap-1"><Icon name={k} size={17} /><b>{n(v)}</b> {l}</span>)}
+        {risk.severe > 0 && <span className="font-semibold text-sosdark">{t(`${n(risk.severe)} জন মারাত্মক বিপদে`, `${risk.severe} in severe danger`)}</span>}
+      </p>}
+      <div className="flex items-center border-b border-line"><input type="search" className="min-h-11 w-full px-3 text-[16px] outline-offset-[-3px]" value={ask} onChange={(e) => setAsk(e.target.value)} maxLength={40} aria-label={t('SOS নম্বর, ফোন বা জায়গা খুঁজুন', 'Search by SOS number, phone or place')} placeholder={t('SOS নম্বর, ফোন বা জায়গা খুঁজুন', 'Search by SOS number, phone or place')} /></div>
       <ul className="min-h-0 flex-1 overflow-y-auto">
-        {!rows.length && <li className="px-4 py-8 text-soft">{tab === 'open' ? t('এখন কেউ অপেক্ষায় নেই। নতুন SOS এলে এখানে দেখাবে।', 'Nobody is waiting. A new SOS will appear here.') : t('এখানে কিছু নেই।', 'Nothing here yet.')}</li>}
+        {!rows.length && <li className="px-4 py-8 text-soft">{found ? t('কিছু পাওয়া যায়নি। নম্বরটি আবার মিলিয়ে দেখুন।', 'Nothing found. Please check the number again.') : tab === 'open' ? t('এখন কেউ অপেক্ষায় নেই। নতুন SOS এলে এখানে দেখাবে।', 'Nobody is waiting. A new SOS will appear here.') : t('এখানে কিছু নেই।', 'Nothing here yet.')}</li>}
         {rows.map((i) => {
           const s = plan.suggestions.find((x) => x.incident_id === i.id), w = plan.waiting.find((x) => x.incident_id === i.id), team = s && world.teams.find((x) => x.id === s.team_id)
           const job = world.assignments.find((a) => a.incident_id === i.id && isActive(a)), jt = job && world.teams.find((x) => x.id === job.team_id)
@@ -145,7 +162,7 @@ export function IncidentDetail({ id, onClose }: { id: string; onClose: () => voi
           <h3 className="border-t border-line pt-3 text-[17px] font-bold">{t(`রিপোর্ট (${n(reports.length)})`, `Reports (${reports.length})`)}</h3>
           <ul>{reports.map((r) => (
             <li key={r.id} className="border-b border-line py-2 text-[15px]">
-              <p className="flex gap-2 font-semibold"><span className="flex-1">{say(CHANNEL[r.channel])}{r.household_code && ` · ${r.household_code}`}</span><span className="font-normal text-soft">{ago(r.created_at, Date.parse(now))}</span></p>
+              <p className="flex gap-2 font-semibold"><span className="flex-1">{say(CHANNEL[r.channel])} <span className="tnum font-normal select-all">{sosId(r.id)}</span>{r.household_code && ` · ${r.household_code}`}</span><span className="font-normal text-soft">{ago(r.created_at, Date.parse(now))}</span></p>
               {r.raw_text && <p className="break-words">“{r.raw_text}”</p>}
               <p className="text-[14px] text-soft">{[r.people != null && t(`${n(r.people)} জন`, `${r.people} people`), r.water_level != null && say(WATER_LABEL[r.water_level]), r.read_by === 'gemini' && t('Gemini পড়েছে', 'read by Gemini'), r.read_by === 'rules' && t('নিয়ম দিয়ে পড়া', 'read by rules'), r.match_score != null && t(`মিল ${n(Math.round(r.match_score * 100))}%`, `match ${Math.round(r.match_score * 100)}%`), r.flags.includes('copied') && t('কপি করা', 'copied text'), r.flags.includes('location_mismatch') && t('জায়গা মেলে না', 'location mismatch')].filter(Boolean).join(' · ')}</p>
               {open && reports.length > 1 && <button className="min-h-9 text-[14px] font-semibold underline" disabled={busy} onClick={() => act({ type: 'unlink', report_id: r.id })}>{t('এটি আলাদা ঘটনা', 'This is a different incident')}</button>}

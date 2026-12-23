@@ -93,6 +93,8 @@ export const CONFIG = {
     urgentAt: 0.6,
     stepMinutes: [20, 20, 30],
   },
+  /** Points for the area picture. Our own choice, to be tuned with rescue teams. */
+  area: { severe: 4, severeMax: 40, people: 1, peopleMax: 15, weak: 2, weakMax: 15, unchecked: 5, river: 10, quietUrgent: 15, quietCheck: 8, longWait: 5, high: 50, medium: 20 },
   queue: { batch: 100, maxAttempts: 3, retrySeconds: [10, 60, 300] },
   forwarderQuietMinutes: 15,
   staleWaterHours: 12,

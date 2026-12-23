@@ -1,10 +1,14 @@
 'use client'
 import R from '@/data/results.json'
 import liveJson from '@/data/live.json'
+import { SCENARIOS } from '@/data/scenarios'
+import testsJson from '@/data/tests.json'
 import { useLang } from '@/lib/lang'
+import { Icon } from '@/ui/icons'
 import { Shell } from '@/ui/kit'
 
 const live = liveJson as { madeAt?: string; reports?: number; lost?: number; saveSeconds?: number; allReadSeconds?: number; onMap?: number; appSeconds?: number }
+const T = testsJson as unknown as { madeAt: string; total: number; passed: number; groups: Record<string, [string, number][]> }
 type Way = 'fcfs_reports' | 'fcfs_incidents' | 'resqnet'
 type Load = typeof R.busy
 export default function Results() {
@@ -46,6 +50,14 @@ export default function Results() {
         <h2 className="text-[28px] font-extrabold text-deep">{t('একসাথে ১,০০০ রিপোর্ট', '1,000 reports at once')}</h2>
         {live.reports ? <dl className="mt-4 grid gap-6 sm:grid-cols-4">{([[n(live.lost ?? 0), t('টি রিপোর্ট হারিয়েছে', 'reports lost')], [n(live.saveSeconds ?? 0), t('সেকেন্ডে সব জমা', 'seconds to save all')], [n(live.allReadSeconds ?? 0), t(`সেকেন্ডে ${n(live.onMap ?? 0)}টি ম্যাপে, বাকিগুলো মানুষ দেখবে`, `seconds until ${live.onMap} were on the map; a person sees the rest`)], [n(live.appSeconds ?? 0), t('সেকেন্ডে একটি SOS ম্যাপে', 'seconds from one SOS to the map')]] as const).map(([v, l]) => <div key={l}><dd className="tnum text-[46px] leading-none font-extrabold text-deep">{v}</dd><dt className="mt-1">{l}</dt></div>)}</dl> : <p className="mt-2">{t('লাইভ সার্ভারের পরীক্ষা এখনো বাকি।', 'The test on the live server is not done yet.')}</p>}
         {live.madeAt && <p className="mt-4 text-soft">{t('লাইভ সার্ভারে মাপা', 'Measured on the live server')}: {n(live.madeAt.slice(0, 10))}</p>}
+      </section>
+      <section className="mt-10 border-t-[3px] border-deep pt-4">
+        <h2 className="text-[28px] font-extrabold text-deep">{t('কোন বিপদে কী হয়, পরীক্ষা করে দেখা', 'What happens when things go wrong, tested')}</h2>
+        <p className="mt-1 mb-4 max-w-[62ch] text-[18px]">{t(`${n(T.total)}টি পরীক্ষার ${n(T.passed)}টি ঠিক আছে। কম্পিউটার এগুলো নিজে চালায়, আর কোডে বদল এলে আমরা আবার চালাই।`, `${T.passed} of ${T.total} tests pass. A computer runs them, and we run them again after every change.`)}</p>
+        <div className="grid gap-x-14 md:grid-cols-2">{SCENARIOS.map((s) => { const list = s.groups.flatMap((g) => T.groups[g] ?? []), ok = list.filter((x) => x[1]).length; return (
+          <details key={s.en} className="border-t border-line py-3"><summary className="cursor-pointer list-none"><span className="flex items-baseline gap-3"><b className="flex-1 text-[19px]">{t(s.bn, s.en)}</b><b className={`tnum text-[17px] ${ok === list.length ? 'text-leafdark' : 'text-sosdark'}`}>{n(ok)}/{n(list.length)}</b></span><span className="block text-[16px] text-soft">{t(s.howBn, s.howEn)}</span><span className="text-[15px] font-semibold underline">{t('পরীক্ষাগুলো দেখুন', 'Show the tests')}</span></summary>
+            <ul lang="en" className="mt-2 space-y-1 text-[15px]">{list.map(([x, k], i) => <li key={i} className="flex gap-2"><Icon name={k ? 'check' : 'cross'} size={17} className={`mt-0.5 ${k ? 'text-leafdark' : 'text-sosdark'}`} />{x}</li>)}</ul></details>) })}</div>
+        <p className="mt-4 text-soft">{t('শেষ চালানো', 'Last run')}: {n(T.madeAt.slice(0, 10))}. {t('আসল সিম, আসল বন্যা আর আসল উদ্ধারকারী দলের সাথে পরীক্ষা এখনো হয়নি।', 'Not yet tested with a real SIM card, a real flood or a real rescue team.')}</p>
       </section>
       <p className="mt-10 border-t border-line pt-4 text-soft">{t('পরীক্ষার কোড: scripts/evaluate.ts। যে কেউ আবার চালিয়ে একই ফল পাবেন।', 'Test code: scripts/evaluate.ts. Anyone can run it again and get the same numbers.')}</p>
     </Shell>
