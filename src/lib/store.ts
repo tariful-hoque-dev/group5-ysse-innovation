@@ -9,9 +9,12 @@ function idb() {
   open ??= new Promise((ok, no) => {
     const r = indexedDB.open('resqnet', 1)
     r.onupgradeneeded = () => { r.result.createObjectStore('outbox', { keyPath: 'id' }); r.result.createObjectStore('kv') }
-    r.onsuccess = () => ok(r.result)
+    r.onsuccess = () => { r.result.onclose = () => { open = null }; ok(r.result) }
     r.onerror = () => no(r.error)
+    setTimeout(() => no(new Error('The store did not open')), 4000)
   })
+  // A failed opening is not remembered, so the next call tries again.
+  open.catch(() => { open = null })
   return open
 }
 async function run<T>(store: 'outbox' | 'kv', mode: IDBTransactionMode, fn: (s: IDBObjectStore) => IDBRequest<T>): Promise<T> {
@@ -27,21 +30,27 @@ export const kvSet = (k: string, v: unknown) => run('kv', 'readwrite', (s) => s.
 export const kvDel = (k: string) => run('kv', 'readwrite', (s) => s.delete(k))
 
 /** The true state of a report. 'received' is set only after the server says so. */
-export type Outgoing = { id: string; report: Report; own: boolean; saved_at: string; handed_at: string | null; sms_opened_at: string | null; received_at: string | null; error: string | null }
+export type Outgoing = { id: string; report: Report; own: boolean; saved_at: string; handed_at: string | null; sms_opened_at: string | null; received_at: string | null; error: string | null; loose?: boolean }
 
 const bell = typeof window === 'undefined' ? null : new EventTarget()
 export const onOutbox = (fn: () => void) => { bell?.addEventListener('change', fn); return () => bell?.removeEventListener('change', fn) }
 const ring = () => bell?.dispatchEvent(new Event('change'))
 
-export const outbox = async () => (await run<Outgoing[]>('outbox', 'readonly', (s) => s.getAll())).sort((a, b) => b.saved_at.localeCompare(a.saved_at))
-export async function saveOut(o: Outgoing) { await run('outbox', 'readwrite', (s) => s.put(o)); ring() }
-export async function dropOut(id: string) { await run('outbox', 'readwrite', (s) => s.delete(id)); ring() }
+/** When the phone has no room or blocks its store, an SOS lives here until it is sent. It is lost if the page closes, and the page says so. */
+const held = new Map<string, Outgoing>()
+export const outbox = async () => [...(await run<Outgoing[]>('outbox', 'readonly', (s) => s.getAll()).catch(() => [])).filter((o) => !held.has(o.id)), ...held.values()].sort((a, b) => b.saved_at.localeCompare(a.saved_at))
+export async function saveOut(o: Outgoing) {
+  try { await run('outbox', 'readwrite', (s) => s.put({ ...o, loose: false })); held.delete(o.id) } catch { held.set(o.id, { ...o, loose: true }) }
+  ring()
+}
+export async function dropOut(id: string) { held.delete(id); await run('outbox', 'readwrite', (s) => s.delete(id)).catch(() => {}); ring() }
 export async function mark(id: string, change: Partial<Outgoing>) {
-  const o = await run<Outgoing | undefined>('outbox', 'readonly', (s) => s.get(id))
+  const o = held.get(id) ?? (await run<Outgoing | undefined>('outbox', 'readonly', (s) => s.get(id)).catch(() => undefined))
   if (o) await saveOut({ ...o, ...change })
 }
+let guest = ''
 export function deviceId() {
-  try { let d = localStorage.getItem('rq-device'); if (!d) localStorage.setItem('rq-device', (d = newId())); return d } catch { return 'no-storage' }
+  try { let d = localStorage.getItem('rq-device'); if (!d) localStorage.setItem('rq-device', (d = newId())); return d } catch { return (guest ||= newId()) }
 }
 export async function writeReport(r: Partial<Report>, mode: Mode): Promise<Outgoing> {
   const report = blankReport({ channel: 'app', ...r, mode, device_id: deviceId() })
@@ -50,10 +59,12 @@ export async function writeReport(r: Partial<Report>, mode: Mode): Promise<Outgo
   return o
 }
 
-let busy: Promise<number> | null = null
+let busy: Promise<number> | null = null, again = false
 /** Sends everything that is still on this phone. Safe to call at any time; copies are ignored by the server. */
 export function sendNow(): Promise<number> {
-  busy ??= (async () => {
+  // An SOS written while an earlier one is still on its way gets its own turn right after.
+  if (busy) { again = true; return busy }
+  busy = (async () => {
     let sent = 0
     try {
       for (const mode of ['live', 'drill'] as const) {
@@ -68,7 +79,7 @@ export function sendNow(): Promise<number> {
           } catch { /* no network: everything stays saved and is tried again */ }
         }
       }
-    } finally { busy = null }
+    } finally { busy = null; if (again) { again = false; void sendNow() } }
     return sent
   })()
   return busy

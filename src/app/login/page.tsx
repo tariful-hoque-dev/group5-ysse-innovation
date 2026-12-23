@@ -16,8 +16,8 @@ export default function Login() {
         e.preventDefault(); setBusy(true); setErr('')
         const s = supa(), r = s ? await s.auth.signInWithPassword({ email: email.trim(), password: pass }).catch(() => null) : null
         if (!r) setErr(t('ইন্টারনেট পাওয়া যায়নি।', 'There is no internet connection.'))
-        else if (r.error) setErr(r.error.status === 400 ? t('ইমেইল বা পাসওয়ার্ড ঠিক নেই।', 'The e-mail or the password is wrong.') : t('সাইন ইন করা যায়নি। একটু পরে চেষ্টা করুন।', 'Could not sign in. Try again shortly.'))
-        else { const p = await s!.from('profiles').select('role, active').eq('user_id', r.data.user.id).maybeSingle(); if (!p.data?.active) { await s!.auth.signOut(); setErr(t('এই একাউন্টে এখনো কোনো দায়িত্ব দেওয়া হয়নি। অ্যাডমিনকে বলুন।', 'This account has no role yet. Ask the admin.')) } else location.assign(p.data.role === 'responder' ? '/team' : '/control') }
+        else if (r.error) setErr(!r.error.status ? t('ইন্টারনেট পাওয়া যায়নি।', 'There is no internet connection.') : r.error.status === 400 ? t('ইমেইল বা পাসওয়ার্ড ঠিক নেই।', 'The e-mail or the password is wrong.') : t('সাইন ইন করা যায়নি। একটু পরে চেষ্টা করুন।', 'Could not sign in. Try again shortly.'))
+        else { const p = await s!.from('profiles').select('role, active').eq('user_id', r.data.user.id).maybeSingle(); if (p.error) { await s!.auth.signOut({ scope: 'local' }); setErr(t('সংযোগ কেটে গেছে। আবার সাইন ইন করুন।', 'The connection was lost. Please sign in again.')) } else if (!p.data?.active) { await s!.auth.signOut({ scope: 'local' }); setErr(t('এই একাউন্টে এখনো কোনো দায়িত্ব দেওয়া হয়নি। অ্যাডমিনকে বলুন।', 'This account has no role yet. Ask the admin.')) } else location.assign(p.data.role === 'responder' ? '/team' : '/control') }
         setBusy(false)
       }}>
         <div><label className="label" htmlFor="email">{t('ইমেইল', 'E-mail')}</label><input id="email" className="field" type="email" autoComplete="username" required value={email} onChange={(e) => setEmail(e.target.value)} /></div>

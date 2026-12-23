@@ -27,7 +27,7 @@ export const refreshMine = () => (asking ??= (async () => {
   await restore()
   const mine = (await outbox().catch(() => [])).filter((o) => o.own && o.received_at), ask = mine.filter((o) => !['done', 'closed'].includes(sosState(true, s.seen[o.id]))).slice(0, 20)
   if (ask.length && navigator.onLine) try {
-    const j = await (await fetch(`/api/report?ids=${ask.map((o) => o.id).join(',')}`)).json()
+    const j = await (await fetch(`/api/report?ids=${ask.map((o) => o.id).join(',')}`, { signal: AbortSignal.timeout(15000) })).json()
     if (j.ok) { const seen = { ...s.seen, ...Object.fromEntries((j.reports as Seen[]).map((r) => [r.id, r])) }; put({ seen }); await kvSet('seen', seen).catch(() => {}) }
   } catch { /* what we had stays */ }
   const now = new Date().toISOString()

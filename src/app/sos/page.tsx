@@ -2,18 +2,18 @@
 import dynamic from 'next/dynamic'
 import Link from 'next/link'
 import { useRouter } from 'next/navigation'
-import { useEffect, useMemo, useState, type ReactNode } from 'react'
+import { useEffect, useMemo, useRef, useState, type ReactNode } from 'react'
 import { inServiceArea, unionById } from '@/core/geo'
 import { DANGER_LABEL } from '@/core/score'
 import { isMobile } from '@/core/citizen'
 import { writeSms } from '@/core/text'
 import type { Danger, Mode, Water } from '@/core/types'
 import { useLang } from '@/lib/lang'
-import { mark, myHome, sendNow, writeReport, type MyHome } from '@/lib/store'
+import { mark, myHome, sendNow, writeReport, type MyHome, type Outgoing } from '@/lib/store'
 import { Icon } from '@/ui/icons'
 import { DrillBar, Note, Row, Shell, Stepper, WaterGauge, useOnline } from '@/ui/kit'
 import { mePin } from '@/ui/pins'
-import { askGps, PlaceInput, type Spot } from '@/ui/place'
+import { askGps, PlaceInput, ROUGH_M, useGpsWords, whyNot, type NoGps, type Spot } from '@/ui/place'
 
 const NUMBER = process.env.NEXT_PUBLIC_SOS_NUMBER ?? ''
 const DANGERS: { d: Danger; icon: string }[] = [{ d: 'trapped', icon: 'people' }, { d: 'medical', icon: 'sick' }, { d: 'drowning', icon: 'drop' }, { d: 'building', icon: 'home' }, { d: 'food', icon: 'kit' }]
@@ -28,37 +28,56 @@ export default function Sos() {
   const [water, setWater] = useState<Water>(null), [danger, setDanger] = useState<Danger>('trapped')
   const [people, setPeople] = useState(0), [children, setChildren] = useState(0), [elderly, setElderly] = useState(0), [sick, setSick] = useState(0)
   const [spot, setSpot] = useState<Spot | null>(null), [union, setUnion] = useState(''), [text, setText] = useState(''), [phone, setPhone] = useState('')
-  const [home, setHome] = useState<MyHome | null>(null), [mode, setMode] = useState<Mode>('live'), [busy, setBusy] = useState(false), [need, setNeed] = useState(false)
+  const [home, setHome] = useState<MyHome | null>(null), [mode, setMode] = useState<Mode>('live'), [busy, setBusy] = useState(false), [need, setNeed] = useState<'' | 'outside' | NoGps>('')
+  // One press is one SOS: the lock stays on until the next page is open. The button is grey until the page can really answer it.
+  const [up, setUp] = useState(false), lock = useRef(false), late = useRef<ReturnType<typeof setTimeout>>(undefined), words = useGpsWords()
   useEffect(() => {
     const m: Mode = new URLSearchParams(location.search).get('mode') === 'drill' ? 'drill' : 'live'
-    setMode(m)
+    setMode(m); setUp(true)
     void myHome(m).then((h) => { if (h) { setHome(h); setPeople((p) => p || h.people) } })
     try { setPhone(localStorage.getItem(PHONE) ?? '') } catch { /* private mode */ }
-  }, [])
+    // The status page must open even if the network goes away right now.
+    go.prefetch('/my'); go.prefetch('/carry')
+    return () => clearTimeout(late.current)
+  }, [go])
   const sms = useMemo(() => writeSms({ code: home?.code, people, children, elderly, sick, water, danger, gps: spot, union: unionById(union)?.en, drill: mode === 'drill' }), [home, people, children, elderly, sick, water, danger, spot, union, mode])
   const placed = !!(home || spot || union)
   const build = (s: Spot | null) => ({
     water_level: water, danger: sick && danger === 'trapped' ? ('medical' as const) : danger, people: people || null, children: children || null, elderly: elderly || null, sick: sick || null,
     household_code: home?.code ?? null, phone: phone || null, raw_text: text, union_id: s ? null : union || null, ...(s ? { ...s, loc_source: 'gps' as const } : {}),
   })
+  const open = (o: Outgoing) => {
+    go.push(`/my#${o.id}`)
+    if (!o.loose) late.current = setTimeout(() => location.assign(`/my#${o.id}`), 6000)
+  }
   async function sos() {
-    setBusy(true); setNeed(false)
+    if (lock.current) return
+    lock.current = true; setBusy(true); setNeed('')
+    let gone = false
     try {
-      let s = spot
-      if (!s) { try { const g = await askGps(placed ? 4000 : 9000); if (inServiceArea(g)) { s = g; setSpot(g) } } catch { /* the union or the ID is used instead */ } }
-      if (!s && !placed) { setNeed(true); document.getElementById('where')?.scrollIntoView({ behavior: 'smooth', block: 'center' }); return }
+      let s = spot, why: 'outside' | NoGps = 'off'
+      if (!s) {
+        try {
+          const g = await askGps(placed ? 4000 : 9000, placed ? 4000 : 16000)
+          if (!inServiceArea(g)) why = 'outside'
+          else if (!placed || g.radius_m <= ROUGH_M) { s = g; setSpot(g) }
+        } catch (e) { why = whyNot(e) /* the union or the ID is used instead */ }
+      }
+      if (!s && !placed) { setNeed(why); document.getElementById('where')?.scrollIntoView({ behavior: 'smooth', block: 'center' }); return }
       try { if (phone) localStorage.setItem(PHONE, phone) } catch { /* private mode */ }
       const o = await writeReport(build(s), mode)
       if (navigator.onLine) await Promise.race([sendNow(), new Promise((ok) => setTimeout(ok, 6000))])
-      go.push(`/my?new=${o.id}`)
-    } finally { setBusy(false) }
+      gone = true; open(o)
+    } finally { if (!gone) { lock.current = false; setBusy(false) } }
   }
   async function bySms() {
-    if (!placed) { setNeed(true); document.getElementById('where')?.scrollIntoView({ behavior: 'smooth', block: 'center' }); return }
+    if (lock.current) return
+    if (!placed) { setNeed('off'); document.getElementById('where')?.scrollIntoView({ behavior: 'smooth', block: 'center' }); return }
+    lock.current = true
     const o = await writeReport(build(spot), mode)
     await mark(o.id, { sms_opened_at: new Date().toISOString() })
     location.href = `sms:${NUMBER}${/iPhone|iPad/.test(navigator.userAgent) ? '&' : '?'}body=${encodeURIComponent(sms)}`
-    setTimeout(() => go.push(`/my?new=${o.id}`), 900)
+    setTimeout(() => open(o), 900)
   }
   const at = spot ?? (home?.lat != null ? { lat: home.lat, lng: home.lng! } : unionById(union || home?.union_id) ?? null), oddPhone = phone.trim().length > 0 && !isMobile(phone)
   const pin = useMemo(() => (at ? [{ id: 'me', kind: 'me' as const, lat: at.lat, lng: at.lng, html: mePin(), label: t('আপনার জায়গা', 'Your place') }] : []), [at?.lat, at?.lng, t]) // eslint-disable-line react-hooks/exhaustive-deps
@@ -84,7 +103,7 @@ export default function Sos() {
           <Stepper label={t('অসুস্থ বা আহত', 'Sick or injured')} icon="sick" value={sick} onChange={(v) => { setSick(v); setPeople(Math.max(people, v)) }} />
         </Step>
         <Step k={n(4)} id="where" title={t('আপনি কোথায়?', 'Where are you?')}>
-          {need && <div className="mb-3"><Note tone="bad">{t('জায়গা না জানলে নৌকা পাঠানো যায় না। ইউনিয়ন বেছে নিন।', 'A boat cannot be sent without a place. Choose your union.')}</Note></div>}
+          {need && <div className="mb-3"><Note tone="bad">{t('জায়গা না জানলে নৌকা পাঠানো যায় না। ইউনিয়ন বেছে নিন।', 'A boat cannot be sent without a place. Choose your union.')} {need === 'outside' ? t('GPS বলছে আপনি ফেনীর বাইরে। ResQNet এখন শুধু ফেনীতে কাজ করে।', 'GPS says you are outside Feni. ResQNet works only in Feni for now.') : words(need)}</Note></div>}
           {home && <p className="mb-3 flex items-center gap-2 rounded-sm bg-pale px-3 py-2.5"><Icon name="home" className="text-deep" /><span>{t('নিবন্ধিত বাড়ি', 'Registered home')} <b className="tnum">{home.code}</b></span></p>}
           <PlaceInput spot={spot} setSpot={setSpot} union={union} setUnion={setUnion} />
           {focus && <div className="mt-3 h-[170px] overflow-hidden rounded border border-line"><FeniMap still pins={pin} focus={focus} className="h-full" /></div>}
@@ -105,9 +124,9 @@ export default function Sos() {
         </details>
         {!home && <div className="card"><Row icon="family" title={t('পরিবার আগে নিবন্ধন করুন', 'Register your family early')} text={t('তখন বিপদে শুধু একটি আইডি পাঠালেই হবে', 'Then one short ID is enough in danger')} href={mode === 'drill' ? '/register?mode=drill' : '/register'} /></div>}
       </div>
-      <div className="sticky bottom-[var(--nav)] z-20 -mx-4 mt-4 border-t border-line bg-white px-4 py-3 md:bottom-0 md:mx-0 md:rounded md:border md:shadow-1">
+      <div className="sticky bottom-[var(--nav)] z-20 max-md:[@media(max-height:480px)]:static -mx-4 mt-4 border-t border-line bg-white px-4 py-3 md:bottom-0 md:mx-0 md:rounded md:border md:shadow-1">
         <div className="flex gap-2.5">
-          <button className="btn btn-sos min-h-[56px] flex-1 text-[18px] font-bold" onClick={sos} disabled={busy}><Icon name="alert" size={24} />{busy ? t('পাঠানো হচ্ছে…', 'Sending…') : t('SOS পাঠান', 'Send SOS request')}</button>
+          <button className="btn btn-sos min-h-[56px] flex-1 text-[18px] font-bold" onClick={sos} disabled={busy || !up}><Icon name="alert" size={24} />{busy ? t('পাঠানো হচ্ছে…', 'Sending…') : t('SOS পাঠান', 'Send SOS request')}</button>
           {NUMBER ? <button className="btn min-h-[56px]" onClick={bySms}><Icon name="sms" />{t('SMS', 'SMS')}</button> : <a className="btn min-h-[56px]" href="tel:999"><Icon name="phone" />{t('৯৯৯', '999')}</a>}
         </div>
       </div>

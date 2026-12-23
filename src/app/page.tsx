@@ -17,7 +17,7 @@ export default function Home() {
   const { t, n, say, lang } = useLang(), ago = useAgo(), [mode, ready] = useMode(), q = mode === 'drill' ? '?mode=drill' : ''
   const [home, setHome] = useState<MyHome | null | undefined>(), [last, setLast] = useState<LastSay | null>(null), [tab, setTab] = useState<'shelter' | 'hospital'>('hospital')
   useEffect(() => { if (ready) { void myHome(mode).then((h) => setHome(h ?? null)); void kvGet<LastSay>(`last:${mode}`).then((x) => setLast(x ?? null)) } }, [mode, ready])
-  const { data, at, loading } = useFacts(mode, ready), { list, seen } = useMine(), { here, state, ask } = useHere(home)
+  const { data, at, loading } = useFacts(mode, ready), { list, seen } = useMine(), { here, state, why, ask } = useHere(home)
   const active = list?.find((o) => o.report.mode === mode && !['done', 'closed'].includes(sosState(!!o.received_at, seen[o.id])))
   const u = here && unionAt(here), flood = useMemo(() => floodState(data?.water_levels ?? [], at ? Date.parse(at) : 0), [data, at])
   const far = (m: number | null) => (m == null ? '' : m < 1000 ? t(`${n(Math.round(m / 50) * 50)} মি`, `${Math.round(m / 50) * 50} m`) : t(`${n((m / 1000).toFixed(1))} কিমি`, `${(m / 1000).toFixed(1)} km`))
@@ -32,11 +32,11 @@ export default function Home() {
   return (
     <Shell wide>
       {mode === 'drill' && <DrillBar text={t('এটি মহড়া। এখানকার আশ্রয়কেন্দ্র, রাস্তা আর নদীর মাপ বানানো।', 'This is a Drill. The shelters, roads and river levels here are made up.')} />}
-      <div className="grid items-start gap-x-6 gap-y-5 lg:grid-cols-[minmax(0,1fr)_minmax(0,1fr)]">
+      <div className="grid grid-cols-1 items-start gap-x-6 gap-y-5 lg:grid-cols-[minmax(0,1fr)_minmax(0,1fr)]">
         <div className="space-y-5">
           <button className="press flex min-h-11 w-full items-center gap-2 rounded text-left" onClick={() => void ask()}>
             <Icon name="pin" size={22} className="text-deep" />
-            <span className="min-w-0 flex-1 truncate text-[16px]">{state === 'busy' ? t('আপনার জায়গা খোঁজা হচ্ছে…', 'Finding you…') : u ? <><b className="font-semibold">{lang === 'bn' ? u.bn : u.en}</b><span className="text-soft">, {lang === 'bn' ? u.upazila_bn : u.upazila}{here?.from === 'home' ? ` · ${t('নিবন্ধিত বাড়ি', 'registered home')}` : ''}</span></> : here ? t('আপনি ফেনীর বাইরে আছেন', 'You are outside Feni') : state === 'fail' ? t('GPS পাওয়া যায়নি, আবার চাপুন', 'GPS did not work, press again') : t('আপনার জায়গা দেখাতে চাপুন', 'Press to show where you are')}</span>
+            <span className="min-w-0 flex-1 truncate text-[16px]">{state === 'busy' ? t('আপনার জায়গা খোঁজা হচ্ছে…', 'Finding you…') : u ? <><b className="font-semibold">{lang === 'bn' ? u.bn : u.en}</b><span className="text-soft">, {lang === 'bn' ? u.upazila_bn : u.upazila}{here?.from === 'home' ? ` · ${t('নিবন্ধিত বাড়ি', 'registered home')}` : ''}</span></> : here ? t('আপনি ফেনীর বাইরে আছেন', 'You are outside Feni') : state === 'fail' ? (why === 'denied' ? t('লোকেশনের অনুমতি নেই, আবার চাপুন', 'Location is not allowed, press again') : t('GPS পাওয়া যায়নি, আবার চাপুন', 'GPS did not work, press again')) : t('আপনার জায়গা দেখাতে চাপুন', 'Press to show where you are')}</span>
             <Icon name="gps" size={20} className="mr-1 text-soft" />
           </button>
 
