@@ -1,6 +1,6 @@
 'use client'
 import Link from 'next/link'
-import { useCallback, useEffect, useRef, useState } from 'react'
+import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
 import { act as decide, Refused, type Action } from '@/core/actions'
 import { makePlan } from '@/core/allocate'
 import { newId } from '@/core/id'
@@ -10,6 +10,7 @@ import type { Mode, World } from '@/core/types'
 import { supa } from '@/lib/auth'
 import { useAgo, useLang } from '@/lib/lang'
 import { kvGet, kvSet } from '@/lib/store'
+import { LOAD_MS, oneAtATime } from '@/lib/turns'
 import { forgetWork, post, useStaff, type Me } from '@/lib/usestaff'
 import { CrewReport, TeamBoard } from '@/ui/board'
 import { Field } from '@/ui/field'
@@ -31,15 +32,17 @@ export default function TeamPage() {
 }
 function Real({ me }: { me: Me }) {
   const { t, n } = useLang(), ago = useAgo(), online = useOnline(), [world, setWorld] = useState<World | null>(null), [at, setAt] = useState<string | null>(null), [todo, setTodo] = useState<Todo[]>([]), [msg, setMsg] = useState(''), [tab, setTab] = useState<'task' | 'open' | 'past'>('task')
-  const queue = useRef<Todo[]>([]), sending = useRef(false)
-  const load = useCallback(async () => {
+  const queue = useRef<Todo[]>([]), sending = useRef(false), side = useRef<Mode | null>(null)
+  const load = useMemo(() => oneAtATime(async () => {
     if (queue.current.length) return
-    const s = supa()!, rs = await Promise.all((['live', 'drill'] as const).map((m) => s.rpc('load_world', { p_mode: m })))
+    // A phone works for one team, and that team belongs to Live or to the Drill. Once we know which, only that one is asked for.
+    const s = supa()!, ask = side.current ? [side.current] : (['live', 'drill'] as const), rs = await Promise.all(ask.map((m) => s.rpc('load_world', { p_mode: m }).abortSignal(AbortSignal.timeout(LOAD_MS))))
     if (rs.some((r) => r.error) || queue.current.length) return
-    // A phone works for one team, and that team belongs to Live or to the Drill.
-    const w = (rs.map((r) => r.data as World)).find((x) => x.teams.some((y) => y.id === me.team_id)) ?? (rs[0].data as World), now = new Date().toISOString()
+    const mine = rs.map((r) => r.data as World).find((x) => x.teams.some((y) => y.id === me.team_id))
+    side.current = mine?.mode ?? null
+    const w = mine ?? (rs[0].data as World), now = new Date().toISOString()
     setWorld(w); setAt(now); void kvSet('field', { world: w, at: now, user: me.user_id })
-  }, [me])
+  }), [me])
   const flush = useCallback(async () => {
     if (sending.current) return
     sending.current = true

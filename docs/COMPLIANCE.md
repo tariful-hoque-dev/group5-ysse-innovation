@@ -13,7 +13,7 @@ Problem 04, DisasterTech. 24 December 2026. Checked by using the live site, its 
 | | COMPLETE | PARTIALLY COMPLETE | NOT IMPLEMENTED |
 |---|---|---|---|
 | 8 challenges | 6 | 2 | 0 |
-| 8 technical expectations | 6 | 2 | 0 |
+| 8 technical expectations | 7 | 1 | 0 |
 | 6 research questions | 5 | 1 | 0 |
 | 10 final instructions | 10 | 0 | 0 |
 
@@ -45,7 +45,7 @@ IDs like S2.1 are in [TEST_SCENARIOS.md](TEST_SCENARIOS.md), formulas in [ALGORI
 | Emergency priority classification | Critical, High, Medium, Low | COMPLETE | S5 | As challenge 5 |
 | Resource allocation and coordination | `src/core/allocate.ts` | COMPLETE | S6 | As challenge 6 |
 | Dynamic situation monitoring | Realtime desk, area risk, silent areas | COMPLETE | S7. 1.3 s from phone to desk, live | No live road or river feed |
-| Administrative and responder dashboards | `/control`, `/team`; both without login at `/drill` and `/team?try=1` | PARTIALLY COMPLETE | S9, S10.4 | The admin has used the live desk. **No real responder has signed in: NOT VERIFIED.** Make one account and try it |
+| Administrative and responder dashboards | `/control`, `/team`; both without login at `/drill` and `/team?try=1` | COMPLETE | S9, S10.4. On 24 December a rescue account made by the admin signed in on the live site and finished two Drill rescues, see [SQA_REPORT.md](SQA_REPORT.md) | No real rescue team has used it |
 
 ## The 6 research questions
 
@@ -70,7 +70,7 @@ Answers with reasons are in [ANSWERS.md](../ANSWERS.md).
 | 4 | Working implementation | The live site, [PILLARS.md](PILLARS.md) | COMPLETE | Floods in Feni only; not cyclones, earthquakes or fires |
 | 5 | Intelligent component | `src/core`, [ALGORITHMS.md](ALGORITHMS.md) | COMPLETE | Rules and optimisation, not trained machine learning. AI only reads text |
 | 6 | Data validation | `/about`, [DATABASE.md](DATABASE.md) | COMPLETE | |
-| 7 | Testing | [TEST_SCENARIOS.md](TEST_SCENARIOS.md), 309 automated tests, [TEST_REPORT.md](../TEST_REPORT.md) | COMPLETE | No real phones |
+| 7 | Testing | [TEST_SCENARIOS.md](TEST_SCENARIOS.md), 312 automated tests, [TEST_REPORT.md](../TEST_REPORT.md) | COMPLETE | No real phones |
 | 8 | Evaluation | `/results`, [EVALUATION.md](EVALUATION.md) | COMPLETE | Made-up floods only |
 | 9 | Security and reliability | [SECURITY.md](SECURITY.md) | COMPLETE | No independent review, no daily backups |
 | 10 | Future scalability | `/about`, [ARCHITECTURE.md](ARCHITECTURE.md), slide 11 | COMPLETE | A plan, not a test |
