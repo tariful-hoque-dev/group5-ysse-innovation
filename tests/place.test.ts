@@ -4,8 +4,6 @@ import { describe, expect, it, vi } from 'vitest'
 import { NO_PARTS, oneLine, ownParts, readAddress } from '@/core/address'
 import { distanceM, unionAt } from '@/core/geo'
 import { cleanReport } from '@/lib/clean'
-import bd from '@/data/bd.json'
-import { FLOODS } from '@/data/floods'
 import { Lab, U, at } from './helpers'
 
 vi.mock('server-only', () => ({}))
@@ -65,15 +63,6 @@ describe('a place marked by hand on the map', () => {
     if (m.inc(e).id === m.inc(d).id && m.inc(e).lat !== HERE.lat) expect(m.inc(e).place_text).toBeNull()
   })
   it('outside Feni is not taken', () => expect(mark({ lat: 23.78, lng: 90.42 }).lat).toBeNull())
-})
-describe('the flood map of Bangladesh', () => {
-  const inside = (p: { lat: number; lng: number }) => (bd as unknown as [number, number][][]).some((r) => r.reduce((in_, [a, b], k) => { const [c, d] = r[(k + 1) % r.length]; return (a > p.lat) !== (c > p.lat) && p.lng < ((d - b) * (p.lat - a)) / (c - a) + b ? !in_ : in_ }, false))
-  it('has Feni, Chattogram, Sylhet and Dhaka, and every mark lies in the country', () => {
-    expect(FLOODS.map((x) => x.id)).toEqual(expect.arrayContaining(['feni', 'chattogram', 'sylhet', 'dhaka']))
-    expect(FLOODS.filter((x) => !inside(x)).map((x) => x.id)).toEqual([]); expect(inside({ lat: 22.57, lng: 88.36 })).toBe(false)
-    expect(unionAt(FLOODS[0])?.upazila).toMatch(/Feni/)
-  })
-  it('names a source for every fact', () => { for (const x of FLOODS) { expect(x.url).toMatch(/^https:\/\//); expect(x.source && x.factBn && x.factEn && x.riversBn).toBeTruthy() } })
 })
 describe('the word for our people', () => {
   it('is volunteer, স্বেচ্ছাসেবী, on every page', () => {

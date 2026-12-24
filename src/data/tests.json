@@ -1,7 +1,7 @@
 {
- "madeAt": "2026-12-24T16:28:06.110Z",
- "total": 329,
- "passed": 329,
+ "madeAt": "2026-12-24T17:09:40.386Z",
+ "total": 342,
+ "passed": 342,
  "groups": {
   "SOS number": [
    [
@@ -406,6 +406,74 @@
    ],
    [
     "two crews that answer at the same moment cannot both change the task",
+    1
+   ]
+  ],
+  "64 districts and 8 divisions": [
+   [
+    "has every official district once, in its own division, with both names",
+    1
+   ],
+   [
+    "has a closed border for each, of the official size",
+    1
+   ],
+   [
+    "has no overlap and no gap: a point in the country lies in one district only",
+    1
+   ],
+   [
+    "puts known towns into the right district",
+    1
+   ],
+   [
+    "knows neighbours in both directions",
+    1
+   ]
+  ],
+  "search and filter of districts": [
+   [
+    "finds all 64 by their English and Bangla names",
+    1
+   ],
+   [
+    "knows older and other spellings",
+    1
+   ],
+   [
+    "filters by division, and gives nothing for a wrong name",
+    1
+   ]
+  ],
+  "the layers of the country map": [
+   [
+    "has the flood risk of the government index for all 64",
+    1
+   ],
+   [
+    "names a source for every past flood, and its district exists",
+    1
+   ],
+   [
+    "counts open cases by district and never calls an unchecked one confirmed",
+    1
+   ],
+   [
+    "counts teams, places and supplies from the records",
+    1
+   ],
+   [
+    "shows the public only numbers, and says \"not known\" for teams",
+    1
+   ]
+  ],
+  "live flood alerts": [
+   [
+    "takes only floods that are going on now in Bangladesh",
+    1
+   ],
+   [
+    "never says \"no alert\" when the answer is broken",
     1
    ]
   ],
@@ -946,16 +1014,6 @@
    ],
    [
     "outside Feni is not taken",
-    1
-   ]
-  ],
-  "the flood map of Bangladesh": [
-   [
-    "has Feni, Chattogram, Sylhet and Dhaka, and every mark lies in the country",
-    1
-   ],
-   [
-    "names a source for every fact",
     1
    ]
   ],

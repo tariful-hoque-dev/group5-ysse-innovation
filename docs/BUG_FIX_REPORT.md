@@ -9,7 +9,7 @@
 
 ## 1. Flood map
 
-`/map`, tab "All Bangladesh", and the Overview of the control room. 17 district towns, among them Feni, Chattogram, Sylhet and Dhaka. Each mark has the kind of flood, the rivers, one known flood with its year, and a link to the source. The map says that this is general risk from past floods and not a warning about now, and links to the Flood Forecasting and Warning Centre. Open SOS are named for Feni only, because ResQNet works there. The circles show a neighbourhood of the town and not a measured flood area.
+(Replaced on the same evening by the map of all 64 districts, see [GIS_MAP.md](GIS_MAP.md).) `/map`, tab "All Bangladesh", and the Overview of the control room. 17 district towns, among them Feni, Chattogram, Sylhet and Dhaka. Each mark has the kind of flood, the rivers, one known flood with its year, and a link to the source. The map says that this is general risk from past floods and not a warning about now, and links to the Flood Forecasting and Warning Centre. Open SOS are named for Feni only, because ResQNet works there. The circles show a neighbourhood of the town and not a measured flood area.
 
 ## 2. The word
 
