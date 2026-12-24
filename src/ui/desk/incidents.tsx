@@ -5,6 +5,7 @@ import { unionById } from '@/core/geo'
 import { sosId } from '@/core/id'
 import { needsCall } from '@/core/pipeline'
 import { peopleAtRisk } from '@/core/risk'
+import { nearby, trust, TRUST } from '@/core/explain'
 import { band, BAND_LABEL, DANGER_LABEL, WATER_LABEL } from '@/core/score'
 import { DECLINE, type DeclineReason } from '@/core/actions'
 import { latinDigits, phoneKey } from '@/core/text'
@@ -66,7 +67,7 @@ export function IncidentList({ selected, onSelect }: { selected: string | null; 
                   <span className="flex items-center gap-1.5 font-bold"><Icon name={DANGER_ICON[i.danger]} size={18} /><span className="truncate">{placeName(i, lang)}</span><span className="thin ml-auto shrink-0 text-[13px] font-medium text-soft">{n(i.code)}</span></span>
                   <span className="block text-[15px]">{t(`${n(i.people)}${i.people_known ? '' : '?'} জন`, `${i.people}${i.people_known ? '' : '?'} people`)}{i.water_level != null && <> · {t('পানি', 'water')} {say(WATER_LABEL[i.water_level]).toLowerCase()}</>} · {ago(i.first_report_at, Date.parse(now))}</span>
                   <span className="mt-0.5 flex flex-wrap items-center gap-x-2 text-[14px] font-semibold">
-                    {(i.status === 'open' || i.status === 'assigned') && i.verify !== 'none' && <span className={i.verify === 'disputed' ? 'text-warndark' : i.verify === 'confirmed' ? 'text-leafdark' : 'text-soft'}>{say(VERIFY[i.verify])}</span>}
+                    {(i.status === 'open' || i.status === 'assigned') && (trust(i) !== 'unverified' ? <span className={trust(i) === 'verified' ? 'text-leafdark' : 'text-warndark'}>{say(TRUST[trust(i)])}</span> : i.verify === 'no_answer' && <span className="text-soft">{say(VERIFY.no_answer)}</span>)}
                     {i.status === 'false' ? <span className="text-soft">{t('ভুয়া বা ভুল রিপোর্ট', 'False or mistaken')}</span> : i.status === 'rescued' ? <span className="text-leafdark">{t(`${n(i.rescued_count)} জন উদ্ধার`, `${i.rescued_count} rescued`)}</span>
                       : job ? <span className={job.status === 'approved' && !job.accepted_at ? 'text-warndark' : 'text-leafdark'}>{jt?.name} · {say(jobWord(job))}</span>
                         : s ? <span className="text-leafdark">{t('পরামর্শ:', 'Suggested:')} {team?.name}, {t(`${n(s.minutes)} মি.`, `${s.minutes} min`)}</span>
@@ -106,7 +107,7 @@ export function IncidentDetail({ id, onClose }: { id: string; onClose: () => voi
   const tips = plan.suggestions.filter((s) => s.incident_id === id), wait = plan.waiting.find((w) => w.incident_id === id), jobs = world.assignments.filter((a) => a.incident_id === id).sort((a, b) => b.approved_at.localeCompare(a.approved_at))
   const change = i.priority_change ? (JSON.parse(i.priority_change) as { bn: string; en: string }) : null, open = i.status === 'open' || i.status === 'assigned'
   const phones = [...new Set(reports.map((r) => r.phone).filter((p): p is string => !!p))], home = world.households.find((h) => reports.some((r) => r.household_code === h.code)), free = world.teams.filter((x) => x.status === 'free')
-  const checks = (world.verifications ?? []).filter((v) => v.incident_id === id).sort((a, b) => b.at.localeCompare(a.at)), offers = (world.offers ?? []).filter((o) => o.incident_id === id && o.state === 'open' && free.some((x) => x.id === o.team_id)), lv = band(i)
+  const checks = (world.verifications ?? []).filter((v) => v.incident_id === id).sort((a, b) => b.at.localeCompare(a.at)), offers = (world.offers ?? []).filter((o) => o.incident_id === id && o.state === 'open' && free.some((x) => x.id === o.team_id)), lv = band(i), tr = trust(i), close = open ? nearby(world, i) : []
   const check = async (result: 'confirmed' | 'no_answer' | 'disputed' | 'false') => { if (await act({ type: 'verify', incident_id: i.id, result, note: note.trim() || undefined })) setNote('') }
   // A team chosen by hand also needs to know where to take people.
   const byHand = async (chosen = pick) => {
@@ -122,7 +123,7 @@ export function IncidentDetail({ id, onClose }: { id: string; onClose: () => voi
         <button className="grid size-11 place-items-center" onClick={onClose} aria-label={t('বন্ধ করুন', 'Close')}><Icon name="cross" /></button>
       </header>
       <div className="min-h-0 flex-1 space-y-4 overflow-y-auto px-4 py-4">
-        <p className="flex flex-wrap gap-2"><Tag tone={lv === 'critical' ? 'red' : lv === 'high' ? 'amber' : 'grey'}>{t('অগ্রাধিকার', 'Priority')}: {say(BAND_LABEL[lv])}</Tag><Tag tone={i.status === 'false' ? 'grey' : i.verify === 'confirmed' ? 'green' : i.verify === 'disputed' ? 'amber' : 'grey'}>{say(VERIFY[i.status === 'false' ? 'false' : i.verify])}</Tag></p>
+        <p className="flex flex-wrap gap-2"><Tag tone={lv === 'critical' ? 'red' : lv === 'high' ? 'amber' : 'grey'}>{t('অগ্রাধিকার', 'Priority')}: {say(BAND_LABEL[lv])}</Tag><Tag tone={tr === 'verified' ? 'green' : tr === 'conflicting' || tr === 'misleading' ? 'amber' : 'grey'}>{say(TRUST[tr])}</Tag>{i.verify === 'no_answer' && <Tag tone="grey">{say(VERIFY.no_answer)}</Tag>}</p>
         <dl className="grid grid-cols-4 gap-px border border-line bg-line text-center">
           {[[t('মানুষ', 'People'), `${n(i.people)}${i.people_known ? '' : '?'}`], [t('শিশু', 'Children'), n(i.children)], [t('বয়স্ক', 'Elderly'), n(i.elderly)], [t('অসুস্থ', 'Sick'), n(i.sick)]].map(([k, v]) => <div key={k} className="bg-white py-1.5"><dd className="tnum text-[22px] leading-tight font-bold">{v}</dd><dt className="thin text-[14px] text-soft">{k}</dt></div>)}
         </dl>
@@ -185,6 +186,15 @@ export function IncidentDetail({ id, onClose }: { id: string; onClose: () => voi
             </li>
           ))}</ul>
         </section>
+
+        {close.length > 0 && <details className="border-t border-line" open={close.some((x) => x.verdict === 'ask' || x.verdict === 'same')}>
+          <summary className="flex min-h-11 cursor-pointer items-center text-[17px] font-bold">{t(`কাছের অন্য ঘটনা (${n(close.length)})`, `Other cases nearby (${close.length})`)}</summary>
+          <ul className="pb-2">{close.map((x) => <li key={x.other.id} className="py-1.5 text-[15px]">
+            <p><b>{n(x.other.code)}</b> · {t(`${n(Math.round(x.metres))} মিটার দূরে`, `${Math.round(x.metres)} m away`)} · {t(`মিল ${n(Math.round(x.match.score * 100))}%`, `${Math.round(x.match.score * 100)}% match`)}: <b className={x.verdict === 'ask' || x.verdict === 'same' ? 'text-warndark' : ''}>{x.verdict === 'separate' ? t('আলাদা রাখা হয়েছে', 'kept separate') : x.verdict === 'vague' ? t('জায়গা অস্পষ্ট, ফোন না করে বলা যায় না', 'the place is vague, only a call can tell') : t('একই হতে পারে, মিলিয়ে দেখুন', 'may be the same, please check')}</b></p>
+            <p className="text-soft">{x.match.reasons.map((r) => say(r)).join('; ')}</p>
+          </li>)}</ul>
+          <p className="pb-2 text-[14px] text-soft">{t(`${n(67)}% বা বেশি মিললে নিজে জোড়া লাগে, ${n(60)}% থেকে মানুষকে জিজ্ঞেস করে।`, 'From 67% they are joined, from 60% a person is asked.')}</p>
+        </details>}
 
         {open && (fix ? <Correct i={i} onDone={() => setFix(false)} /> : <button className="btn btn-small" onClick={() => setFix(true)}>{t('ফোনে জেনে তথ্য ঠিক করুন', 'Correct details after a call')}</button>)}
         {open && free.length > 0 && (

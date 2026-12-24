@@ -1,4 +1,5 @@
 /** Checks made after the engine was finished. The right answer is worked out here in another, slower way, and compared. */
+import { trust } from '@/core/explain'
 import { describe, expect, it } from 'vitest'
 import { bestPairs, freePlaces, isActive, makePlan, medkits } from '@/core/allocate'
 import { CONFIG } from '@/core/config'
@@ -147,6 +148,21 @@ describe('when the situation gets worse', () => {
     l.add({ ...gps(far), people: 3, water_level: 5, danger: 'drowning', phone: '01711000001' }, 10)
     expect(l.inc(a).priority_raw).toBeGreaterThan(l.inc(b).priority_raw); expect(l.inc(a).previous_priority).not.toBeNull(); expect(JSON.parse(l.inc(a).priority_change!).en).toMatch(/roof/)
     expect(makePlan(l.w, at(10)).suggestions[0].incident_id).toBe(l.inc(a).id)
+  })
+  it('a call for food is named as food, and the worst danger wins when there are more', () => {
+    const l = new Lab(), F = U('fulgazi'), r = l.add({ ...gps(F), people: 5, water_level: 1, danger: 'food', device_id: 'a' }); expect(l.inc(r).danger).toBe('food')
+    l.add({ ...gps(F), people: 5, water_level: 1, danger: 'trapped', device_id: 'b' }, 1); expect(l.inc(r).danger).toBe('trapped')
+  })
+  it('two different posts typed in by one operator are two sources, two calls without a number are one', () => {
+    const l = new Lab(), F = U('fulgazi'), say = (channel: 'social' | 'call', raw_text: string) => l.do({ type: 'report', report: { channel, raw_text, ...gps(F), people: 6, danger: 'trapped', water_level: 4 } }).run()
+    say('social', 'Six people on a roof beside the bazar, they need a boat'); say('social', 'My uncle and five others cannot leave the house, water is high'); expect(l.w.incidents[0].source_count).toBe(2)
+    const k = new Lab(); for (const x of ['first call', 'second call']) k.do({ type: 'report', report: { channel: 'call', raw_text: x, ...gps(F), people: 6, danger: 'trapped', water_level: 4 } }).run(); expect(k.w.incidents[0].source_count).toBe(1)
+  })
+  it('when two people disagree a lot about the water, the worse one counts until somebody has checked', () => {
+    const l = new Lab(), F = U('fulgazi'), r = l.add({ ...gps(F), people: 5, water_level: 5, danger: 'trapped', device_id: 'a' }), first = l.inc(r).priority
+    l.add({ ...gps(F), people: 5, water_level: 1, danger: 'trapped', device_id: 'b' }, 1); expect(l.inc(r).water_level).toBe(5); expect(l.inc(r).priority).toBeGreaterThanOrEqual(first); expect(trust(l.inc(r))).toBe('conflicting')
+    // The same phone saying the water went down is news, not a quarrel.
+    const k = new Lab(), q = k.add({ ...gps(F), people: 5, water_level: 5, danger: 'trapped', device_id: 'a' }); k.add({ ...gps(F), people: 5, water_level: 1, danger: 'trapped', device_id: 'a' }, 30); expect(k.inc(q).water_level).toBe(1)
   })
   it('deeper water never lowers the priority, even when only a far boat can still go', () => {
     const l = new Lab(), g = seeded(12); l.team({ kind: 'truck', capacity: 20, ...{ lat: U('feni-municipality').lat, lng: U('feni-municipality').lng } }); l.team({ kind: 'boat', lat: U('mirzanagar').lat, lng: U('mirzanagar').lng })

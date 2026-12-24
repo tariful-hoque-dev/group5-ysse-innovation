@@ -84,27 +84,28 @@ The engine in [`src/core`](src/core) is plain TypeScript with no server code in 
 
 ## Tested, with numbers
 
-20 made-up floods that the rules had never seen, three ways of working, same boats, callers and speeds. Busy night: 90 reports in 3 hours.
+20 made-up floods that the rules had never seen, four ways of working, same boats, callers and speeds. Busy night: 90 reports in 3 hours.
 
-| | First come, first served | Same, duplicates joined | ResQNet |
-|---|---|---|---|
-| Average wait in severe cases | 313 min | 254 min | **175 min** |
-| People rescued in the first 3 hours | 68 | 87 | **116** |
-| Wasted trips | 29 | 23 | **20** |
+| | First come, first served | Same, duplicates joined | Our priority, but the nearest team | ResQNet |
+|---|---|---|---|---|
+| Average wait in severe cases | 313 min | 252 min | 233 min | **176 min** |
+| People rescued in the first 3 hours | 68 | 87 | 90 | **116** |
+| Wasted trips | 29 | 23 | 49 | **19** |
 
-ResQNet was better in 20 of 20 floods. These are computer tests, not results from a real rescue. Boat speeds and call answers are our assumptions. **Where it is weak:** with far too many calls, 90% of severe cases finish at 555 minutes, slightly later than the 545 of the old rule, and about 39% of matching pairs are not joined by themselves.
+ResQNet was better in 20 of 20 floods. These are computer tests, not results from a real rescue. Boat speeds and call answers are our assumptions. **Where it is weak:** with far too many calls, 90% of severe cases finish at 556 minutes, slightly later than the 545 of the old rule, and about 39% of matching pairs are not joined by themselves.
 
 **On the live server**, 24 December 2026: 1,000 made-up reports sent at once were saved in 2.5 seconds, all were on the map after 11 seconds, and none was lost. One SOS from a phone appeared on the control room screen in 1.3 seconds. In a rush like this our own rules read the text, because the free Gemini is too slow for it.
 
 ```bash
 npm install
-npm test                      # 210 tests: engine, SMS reading, database rules, and what happens when Gemini, SMS or the internet fails
+npm test                      # 224 tests: engine, SMS reading, database rules, and what happens when Gemini, SMS or the internet fails
+npm run scenarios             # the ten scenarios, writes docs/TEST_SCENARIOS.md
 npm run evaluate -- final     # makes the table above again, about one minute
 npm run livecheck -- https://your-site 1000   # the live server test, Drill data only
 npm run dev                   # http://localhost:3210/drill needs no keys
 ```
 
-How good are the scores? In 10 made-up floods all 108 false alarms were sent to a phone check first, and 95.7% of severe incidents were named Critical or High. So were 42.2% of the less severe ones. Reports that were joined were right 93.4% of the time. We have no real labelled data. More on [Test results](https://resqnet-bd.vercel.app/results).
+How good are the scores? In 10 made-up floods all 108 false alarms were sent to a phone check first, and 95.6% of severe incidents were named Critical or High. So were 41.9% of the less severe ones. Reports that were joined were right 93.3% of the time. We have no real labelled data. More on [Test results](https://resqnet-bd.vercel.app/results).
 
 Full setup with database, SMS phone and e-mail: [SETUP.md](SETUP.md).
 
@@ -133,7 +134,7 @@ It is for floods in Feni only. No control room SIM phone is connected yet, so a 
 
 Instructor: Chowdhury Jameul Azim, Junior Associate.
 
-More: [checked against the question](docs/COMPLIANCE.md) · [the 18 points and their status](docs/STATUS_18.md) · [architecture and tables](docs/ARCHITECTURE.md) · [API](docs/API.md) · [every point of the question, with proof](ANSWERS.md) · [80-point checklist](CHECKLIST.md) · [phone test report](TEST_REPORT.md) · [setup guide](SETUP.md) · [how we work together](CONTRIBUTING.md)
+More: [checked against the question](docs/COMPLIANCE.md) · [the four parts, one by one](docs/PILLARS.md) · [the algorithms with formulas](docs/ALGORITHMS.md) · [measured results](docs/EVALUATION.md) · [ten test scenarios](docs/TEST_SCENARIOS.md) · [security and reliability](docs/SECURITY.md) · [database design](docs/DATABASE.md) · [the 18 points and their status](docs/STATUS_18.md) · [architecture and tables](docs/ARCHITECTURE.md) · [API](docs/API.md) · [every point of the question, with proof](ANSWERS.md) · [80-point checklist](CHECKLIST.md) · [phone test report](TEST_REPORT.md) · [setup guide](SETUP.md) · [how we work together](CONTRIBUTING.md)
 
 ## Credits
 

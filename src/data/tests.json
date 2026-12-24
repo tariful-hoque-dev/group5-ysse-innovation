@@ -1,7 +1,7 @@
 {
- "madeAt": "2026-12-24T00:50:13.757Z",
- "total": 210,
- "passed": 210,
+ "madeAt": "2026-12-24T01:19:44.969Z",
+ "total": 224,
+ "passed": 224,
  "groups": {
   "SOS number": [
    [
@@ -125,6 +125,18 @@
     1
    ],
    [
+    "a call for food is named as food, and the worst danger wins when there are more",
+    1
+   ],
+   [
+    "two different posts typed in by one operator are two sources, two calls without a number are one",
+    1
+   ],
+   [
+    "when two people disagree a lot about the water, the worse one counts until somebody has checked",
+    1
+   ],
+   [
     "deeper water never lowers the priority, even when only a far boat can still go",
     1
    ],
@@ -202,6 +214,10 @@
    ],
    [
     "a report that keeps failing goes to a person",
+    1
+   ],
+   [
+    "when a worker dies in the middle, the next one takes over after its 45 seconds, and the report is not lost",
     1
    ],
    [
@@ -836,6 +852,48 @@
    ],
    [
     "45 reports carried by a boat all arrive, each once",
+    1
+   ]
+  ],
+  "the ten situations, from the phone to the database": [
+   [
+    "S1 normal emergency",
+    1
+   ],
+   [
+    "S2 duplicate SOS",
+    1
+   ],
+   [
+    "S3 conflicting reports",
+    1
+   ],
+   [
+    "S4 inaccurate location",
+    1
+   ],
+   [
+    "S5 several emergencies at once",
+    1
+   ],
+   [
+    "S6 not enough teams",
+    1
+   ],
+   [
+    "S7 conditions change",
+    1
+   ],
+   [
+    "S8 network failure",
+    1
+   ],
+   [
+    "S9 who may do what",
+    1
+   ],
+   [
+    "S10 data integrity",
     1
    ]
   ],

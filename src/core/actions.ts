@@ -408,7 +408,9 @@ export function act(w: World, a: Action, who: Actor, now: string): Patch {
     }
     case 'report': {
       const org = a.report.channel === 'org' ? d.get('organizations', a.report.org_id) ?? no('সংগঠন বেছে নিন', 'Choose the organisation') : null
-      const r = blankReport({ ...a.report, org_id: org?.id ?? null, photo_path: null, flags: org?.verified ? ['org_verified'] : [], mode: w.mode, received_at: now, status: 'saved', incident_id: null, suggested_incident_id: null, device_id: a.report.device_id ?? `staff:${who.name}` })
+      const r = blankReport({ ...a.report, org_id: org?.id ?? null, photo_path: null, flags: org?.verified ? ['org_verified'] : [], mode: w.mode, received_at: now, status: 'saved', incident_id: null, suggested_incident_id: null, 
+        // Two different posts typed in by one operator are two sources; a call or a crew's own report belongs to the person who wrote it.
+        device_id: a.report.device_id ?? (a.report.channel === 'social' ? null : `staff:${who.name}`) })
       if (d.get('reports', r.id)) return {}
       d.put('reports', r); d.put('processing_queue', queueFor(r))
       d.log('report', r.channel)

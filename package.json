@@ -9,6 +9,7 @@
     "start": "next start -p 3210",
     "test": "vitest run",
     "proof": "node scripts/proof.mjs",
+    "scenarios": "node scripts/scenarios.mjs",
     "typecheck": "tsc --noEmit",
     "evaluate": "vite-node scripts/evaluate.ts",
     "livecheck": "vite-node scripts/livecheck.ts"
