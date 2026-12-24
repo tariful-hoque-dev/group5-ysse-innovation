@@ -12,6 +12,7 @@ import { kvGet, myHome, type LastSay, type MyHome } from '@/lib/store'
 import { useMode } from '@/lib/usemode'
 import { ForecastCard } from '@/ui/forecast'
 import { Icon } from '@/ui/icons'
+import { KeptLine } from '@/ui/offline'
 import { DrillBar, Panel, Row, Shell, Tag } from '@/ui/kit'
 
 export default function Home() {
@@ -58,6 +59,7 @@ export default function Home() {
               <Link href={`/sos${q}`} className="btn btn-sos mt-4 min-h-[60px] w-full text-[19px] font-bold"><Icon name="alert" size={25} />{t('সাহায্য চাই, SOS পাঠান', 'Get help, send an SOS')}</Link>
             </div>}
             <a href="tel:999" className="btn mt-3 w-full"><Icon name="phone" size={20} />{t('জাতীয় জরুরি সেবা ৯৯৯', 'National emergency 999')}</a>
+            <KeptLine />
           </section>
           <nav aria-label={t('দ্রুত কাজ', 'Quick actions')} className="card grid grid-cols-4 overflow-hidden lg:col-span-2 lg:row-start-3">
             {quick.map(([h, icon, l]) => <Link key={h} href={h + q} className="press flex min-h-[86px] flex-col items-center gap-1.5 px-1 pt-3.5 pb-2 text-center text-[13.5px] leading-tight font-medium lg:min-h-[64px] lg:flex-row lg:justify-center lg:gap-3 lg:border-l lg:border-line lg:py-2 lg:text-[16px] lg:first:border-l-0"><Icon name={icon} size={26} className="text-deep" />{l}</Link>)}

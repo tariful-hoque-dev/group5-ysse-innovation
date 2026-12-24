@@ -1,7 +1,7 @@
 {
- "madeAt": "2026-12-24T14:15:28.240Z",
- "total": 312,
- "passed": 312,
+ "madeAt": "2026-12-24T14:47:37.071Z",
+ "total": 316,
+ "passed": 316,
  "groups": {
   "SOS number": [
    [
@@ -852,6 +852,24 @@
    ],
    [
     "45 reports carried by a boat all arrive, each once",
+    1
+   ]
+  ],
+  "BUG-31: the app opens in airplane mode": [
+   [
+    "goes on where a cut line has stopped the saving",
+    1
+   ],
+   [
+    "never shows the home page in place of a page that is not saved",
+    1
+   ],
+   [
+    "counts a page only when all its parts are on the phone",
+    1
+   ],
+   [
+    "keeps the old version until the new one is complete",
     1
    ]
   ],
