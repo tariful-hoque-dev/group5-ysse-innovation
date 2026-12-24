@@ -10,4 +10,8 @@ for (const f of r.testResults) for (const t of f.assertionResults) (groups[t.anc
 writeFileSync('src/data/tests.json', `${JSON.stringify({ madeAt: new Date().toISOString(), total: r.numTotalTests, passed: r.numPassedTests, groups }, null, 1)}\n`)
 for (const f of r.testResults) for (const t of f.assertionResults) if (t.status !== 'passed') console.log('NOT PASSED:', t.title, t.failureMessages.join('\n').slice(0, 900))
 console.log(`${r.numPassedTests} of ${r.numTotalTests} tests passed`)
-process.exit(run.status ?? 1)
+// Every name that /results shows needs its Bangla form.
+const { testBn } = await import('../src/data/tests_bn.ts'), { SCENARIOS } = await import('../src/data/scenarios.ts')
+const missing = SCENARIOS.flatMap((s) => s.groups).flatMap((g) => groups[g] ? groups[g].map((x) => x[0]).filter((x) => !testBn(x)) : [`group "${g}"`])
+if (missing.length) console.log('NO BANGLA NAME:', missing.join(' | '))
+process.exit(missing.length ? 1 : run.status ?? 1)
