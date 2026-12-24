@@ -69,8 +69,9 @@ export const blankReport = (r: Partial<Report> & Pick<Report, 'mode' | 'channel'
     ...r,
   }
 }
+/** Ready one minute early: the database compares this with its own clock, and an SOS must not wait because two clocks differ. */
 export const queueFor = (r: Report): QueueItem => ({
-  report_id: r.id, mode: r.mode, attempts: 0, next_try_at: r.received_at, state: 'waiting', last_error: null, created_at: r.received_at,
+  report_id: r.id, mode: r.mode, attempts: 0, next_try_at: new Date(Date.parse(r.received_at) - 60000).toISOString(), state: 'waiting', last_error: null, created_at: r.received_at,
   urgent: looksUrgent(r),
 })
 /** Cheap check, done before the full analysis, so life-threatening reports jump the queue. */

@@ -6,6 +6,7 @@ import type { Action } from '@/core/actions'
 import { makePlan } from '@/core/allocate'
 import { seeded } from '@/core/crowd'
 import { nearby, trust } from '@/core/explain'
+import { blankReport, queueFor } from '@/core/pipeline'
 import { band } from '@/core/score'
 import type { Incident, Report, World } from '@/core/types'
 import { U, near } from './helpers'
@@ -162,6 +163,15 @@ describe('the ten situations, from the phone to the database', () => {
     check('S7.4', 'The operator agrees', 'Press "Move"', 'The boat goes to the worse case, the first case is open again', `First case ${caseOf(w, low.id).status}, worse case ${caseOf(w, worse.id).status}`, caseOf(w, low.id).status === 'open' && caseOf(w, worse.id).status === 'assigned')
   })
 
+  it('a server clock that runs ahead of the database does not keep an SOS waiting', async () => {
+    const x = { id: crypto.randomUUID() }, ahead = new Date(Date.now() + 8000).toISOString(), q = queueFor(blankReport({ id: x.id, mode: 'drill', channel: 'app', received_at: ahead }))
+    const claimed = async (next: string) => { // the database compares this time with its own clock
+      await db.query("insert into reports (id, mode, channel, raw_text, created_at, received_at, loc_source, status) values ($1, 'drill', 'app', '', $2, $2, 'none', 'saved') on conflict do nothing", [x.id, ahead]); await db.query('delete from processing_queue')
+      await db.query("insert into processing_queue (report_id, mode, attempts, next_try_at, state, created_at, urgent) values ($1, 'drill', 0, $2, 'waiting', now(), true)", [x.id, next])
+      const t = crypto.randomUUID(), n = (await db.query('select * from claim_queue($1, 5)', [t])).rows.length; await db.query('select release_worker($1)', [t]); return n
+    }
+    expect(await claimed(ahead)).toBe(0); expect(await claimed(q.next_try_at)).toBe(1)
+  })
   it('S8 network failure', async () => {
     const levels: object[] = []
     for (const loss of [0, 0.3, 0.6]) {

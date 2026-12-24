@@ -1,7 +1,7 @@
 {
- "madeAt": "2026-12-24T10:58:10.080Z",
- "total": 236,
- "passed": 235,
+ "madeAt": "2026-12-24T11:12:30.972Z",
+ "total": 237,
+ "passed": 237,
  "groups": {
   "SOS number": [
    [
@@ -918,7 +918,11 @@
    ],
    [
     "S7 conditions change",
-    0
+    1
+   ],
+   [
+    "a server clock that runs ahead of the database does not keep an SOS waiting",
+    1
    ],
    [
     "S8 network failure",
