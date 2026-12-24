@@ -12,6 +12,15 @@ All addresses start with `/api`. Answers are JSON: `{ "ok": true, ... }` or `{ "
 | `GET /forecast` | Anyone | Rain and river flow for 5 days at 3 places, from Open-Meteo. 503 when it is away | Fetched once an hour |
 | `GET /flood-alerts` | Anyone | Floods in Bangladesh that GDACS (UN / European Commission) reports as going on now. 503 when it is away, never an empty list | Asked every half hour |
 | `POST /address` | Anyone | The address of a point, from OpenStreetMap (Nominatim). The point is rounded to about 10 m and carries no name. 503 when the service is away, and the app then shows union, upazila and district from its own map | 60 in 10 min for a network, one question a second for the whole app, kept 30 days |
+| `POST /account/signup` | Anyone | Makes a user, or a volunteer who waits for approval. It can never make an operator or admin | 40 an hour for a network |
+| `POST /account/profile` | Signed-in person | Changes the own profile. Role, approval and team cannot be changed here. A new number needs the password | |
+| `POST /account/forgot`, `POST /account/reset` | Anyone | Asks for a code, and sets a new password with it. The answers never tell whether an account exists. Five wrong tries end the code, and it lasts 30 minutes | 10 an hour for a number |
+| `POST /account/push` | Signed-in person | Notifications of this phone, on or off | |
+| `GET`, `POST /volunteers` | Admin | List of accounts. Approve, refuse, stop, or make a password code | |
+| `GET /near` | Signed-in person | Checked volunteers on duty who share their place, rounded to about 1 km, without phone numbers | |
+| `POST /report/cancel` | The phone or account that sent the SOS | Cancels it | |
+| `POST /route` | Anyone | A road route from Valhalla or OSRM around known floods and closed roads. 503 when both are away | 60 in 10 min for a network |
+| `GET /news` | Anyone | Flood headlines of the last 7 days from four newspapers, with links | Fetched every 15 minutes |
 | `POST /household` | Anyone | Registers a family, gives an ID | 60 an hour for a network |
 | `POST /checkin` | A phone that holds the family's key | Safe, water rising or help | 40 in 10 min for a family |
 | `POST /act` | Signed-in volunteers and operators | Every decision, see below | 240 a minute |

@@ -9,6 +9,9 @@ Checked on 24 December 2026 by our own team with tests and by reading the code. 
 | Somebody decides without an account | Every decision needs a valid sign-in, checked on the server | No token and a made-up token: 401 (S9.1) | PASS |
 | A crew or volunteer acts as the control room | The role is read from the database, never from the browser | 409 or 403, nothing changed (S9.2, S9.4) | PASS |
 | A crew touches another crew's task | The task must belong to the caller's team | Refused (S9.3) | PASS |
+| Somebody makes themselves an admin or a volunteer | Sign-up runs on the server and can only make a user or a waiting volunteer. Role and approval are changed by an admin only | Automated tests with a real Postgres, and in a browser | PASS |
+| Somebody guesses a password code | Only a fingerprint is kept, 30 minutes, five tries, limits per number and network | Automated tests | PASS |
+| The place of a volunteer leaks | Shown only while on duty and only with the volunteer's yes, rounded to about 1 km, no phone number | Automated tests | PASS |
 | Reading private data with the public key | Row Level Security on every table | Anonymous: no access. Crew: only its own case. Volunteer: none (S9.5, S9.6) | PASS |
 | Writing to the database from a browser | No browser role may write, not even an admin's | Permission denied (S9.6) | PASS |
 | Reading other people's SOS by guessing IDs | IDs are random UUIDs; the answer holds no name, phone or place | S9.6 | PASS |
@@ -27,6 +30,7 @@ Checked on 24 December 2026 by our own team with tests and by reading the code. 
 | Gap | Weight | What to do |
 |---|---|---|
 | No second factor for staff accounts | High before real use | Turn on Supabase MFA for admins and operators |
+| A mobile number is not checked by SMS, because no SMS service is connected | Medium | An admin phones every volunteer before the approval |
 | Public sign-up is still on in Supabase Auth. A new account has no role, sees nothing and can do nothing | Low | Turn it off in the Supabase dashboard |
 | The Content Security Policy allows inline scripts, which Next.js needs without a nonce | Medium | Add a nonce |
 | Limits use the network address; a whole village behind one address shares 400 per 10 minutes | Medium | Raise it during a flood |

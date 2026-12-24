@@ -1,4 +1,5 @@
 'use client'
+import { supa } from './auth'
 import { newId } from '@/core/id'
 import { blankReport } from '@/core/pipeline'
 import type { Mode, Report } from '@/core/types'
@@ -30,7 +31,7 @@ export const kvSet = (k: string, v: unknown) => run('kv', 'readwrite', (s) => s.
 export const kvDel = (k: string) => run('kv', 'readwrite', (s) => s.delete(k))
 
 /** The true state of a report. 'received' is set only after the server says so. */
-export type Outgoing = { id: string; report: Report; own: boolean; saved_at: string; handed_at: string | null; sms_opened_at: string | null; received_at: string | null; error: string | null; loose?: boolean; photo?: Blob | null; photo_at?: string | null; photo_no?: string | null }
+export type Outgoing = { id: string; report: Report; own: boolean; saved_at: string; handed_at: string | null; sms_opened_at: string | null; received_at: string | null; error: string | null; loose?: boolean; photo?: Blob | null; photo_at?: string | null; photo_no?: string | null; /** The sender said on this phone that no help is needed any more. */ cancelled_at?: string | null; cancel_told?: boolean }
 
 const bell = typeof window === 'undefined' ? null : new EventTarget()
 export const onOutbox = (fn: () => void) => { bell?.addEventListener('change', fn); return () => bell?.removeEventListener('change', fn) }
@@ -54,11 +55,36 @@ let guest = ''
 export function deviceId() {
   try { let d = localStorage.getItem('rq-device'); if (!d) localStorage.setItem('rq-device', (d = newId())); return d } catch { return (guest ||= newId()) }
 }
+/** The account this phone is signed in with, also with no internet. */
+export const keptUser = () => { try { return (JSON.parse(localStorage.getItem('rq-auth') ?? 'null') as { user?: { id?: string } } | null)?.user?.id ?? null } catch { return null } }
+/** The sign-in that goes along with an SOS. It has three seconds: an SOS never waits for an account. */
+async function pass(): Promise<{ id: string; key: string } | null> {
+  if (!keptUser()) return null
+  const r = await Promise.race([supa()?.auth.getSession().catch(() => null), new Promise<null>((ok) => setTimeout(() => ok(null), 3000))]), s = r?.data.session
+  return s ? { id: s.user.id, key: s.access_token } : null
+}
 export async function writeReport(r: Partial<Report>, mode: Mode, photo: Blob | null = null): Promise<Outgoing> {
-  const report = blankReport({ channel: 'app', ...r, mode, device_id: deviceId() })
+  const report = blankReport({ channel: 'app', ...r, mode, device_id: deviceId(), user_id: keptUser() })
   const o: Outgoing = { id: report.id, report, own: true, saved_at: report.created_at, handed_at: null, sms_opened_at: null, received_at: null, error: null, ...(photo ? { photo, photo_at: null } : {}) }
   await saveOut(o)
   return o
+}
+
+/** "I no longer need help." With no internet a waiting SOS is stopped here and never leaves the phone. One that arrived is closed by the control room's own rules. */
+export async function cancelSos(o: Outgoing): Promise<{ ok: true; result: 'closed' | 'kept' | 'over' } | { ok: false; bn: string; en: string }> {
+  const now = new Date().toISOString()
+  // While it is being sent nobody knows yet whether it arrives, so that is waited for.
+  if (busy) await busy
+  const fresh = (await outbox()).find((x) => x.id === o.id) ?? o
+  if (!fresh.received_at) { await mark(o.id, { cancelled_at: now }); return { ok: true, result: 'closed' } }
+  const off = { ok: false as const, bn: 'ইন্টারনেট নেই। এই SOS আগেই কন্ট্রোল রুমে পৌঁছেছে, তাই বাতিল করতে ইন্টারনেট লাগবে, অথবা ৯৯৯-এ জানান।', en: 'No internet. This SOS has already reached the control room, so cancelling needs internet, or tell 999.' }
+  if (!navigator.onLine) return off
+  try {
+    const me = await pass(), res = await fetch('/api/report/cancel', { method: 'POST', headers: { 'content-type': 'application/json', ...(me ? { authorization: `Bearer ${me.key}` } : {}) }, body: JSON.stringify({ id: o.id, device: o.report.device_id }), signal: AbortSignal.timeout(20000) }), j = await res.json()
+    if (!j.ok) return { ok: false, bn: j.error.bn, en: j.error.en }
+    if (j.result !== 'kept') await mark(o.id, { cancelled_at: now })
+    return { ok: true, result: j.result }
+  } catch { return off }
 }
 
 let busy: Promise<number> | null = null, again = false
@@ -69,12 +95,14 @@ export function sendNow(): Promise<number> {
   busy = (async () => {
     let sent = 0
     try {
-      for (const mode of ['live', 'drill'] as const) {
-        const list = (await outbox()).filter((o) => !o.received_at && o.report.mode === mode).reverse()
+      const me = await pass()
+      // An SOS that somebody wrote with another account, or with none, does not become mine because I am signed in now.
+      for (const mode of ['live', 'drill'] as const) for (const own of me ? [true, false] : [false]) {
+        const list = (await outbox()).filter((o) => !o.received_at && !o.cancelled_at && o.report.mode === mode && (!me || (o.own && o.report.user_id === me.id) === own)).reverse()
         for (let k = 0; k < list.length; k += 20) {
           const part = list.slice(k, k + 20)
           try {
-            const res = await fetch('/api/report', { method: 'POST', headers: { 'content-type': 'application/json' }, signal: AbortSignal.timeout(20000), body: JSON.stringify({ mode, reports: part.map((o) => o.report) }) })
+            const res = await fetch('/api/report', { method: 'POST', headers: { 'content-type': 'application/json', ...(own && me ? { authorization: `Bearer ${me.key}` } : {}) }, signal: AbortSignal.timeout(20000), body: JSON.stringify({ mode, reports: part.map((o) => o.report) }) })
             const j = await res.json()
             if (!res.ok) { for (const o of part) await mark(o.id, { error: JSON.stringify(j.error ?? null) }); continue }
             for (const id of j.received as string[]) { await mark(id, { received_at: j.at, error: null }); sent++ }
@@ -120,7 +148,14 @@ let started = false
 export function keepSending() {
   if (started) return
   started = true
-  const go = async () => { if (navigator.onLine && (await outbox().catch(() => [])).some((o) => !o.received_at || waitsForPhoto(o))) void sendNow() }
+  /** An SOS may have arrived without its answer coming back. So a cancelling is also told to the server, which ignores an SOS it does not know. */
+  const tell = async () => {
+    for (const o of await outbox().catch(() => [])) if (o.cancelled_at && !o.received_at && !o.cancel_told) {
+      const r = await fetch('/api/report/cancel', { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify({ id: o.id, device: o.report.device_id }), signal: AbortSignal.timeout(20000) }).catch(() => null)
+      if (r && r.status < 500 && r.status !== 429) await mark(o.id, { cancel_told: true })
+    }
+  }
+  const go = async () => { if (navigator.onLine) void tell(); if (navigator.onLine && (await outbox().catch(() => [])).some((o) => (!o.received_at && !o.cancelled_at) || waitsForPhoto(o))) void sendNow() }
   // The phone says "online" a moment before the line really works, so one try is not enough. Nothing is sent twice: go() looks first.
   addEventListener('online', () => { for (const s of [0, 2, 5, 10]) setTimeout(go, s * 1000) })
   document.addEventListener('visibilitychange', () => { if (!document.hidden) void go() })

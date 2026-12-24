@@ -58,4 +58,4 @@ A broken report is never thrown away silently. It is kept, and a person sees it 
 
 ## Changing the database safely
 
-New files only add. Nothing in `0003` or `0004` removes a table, a column or a row. `0004_live_first.sql` is tested in a local Postgres and **not yet run on the live database**. The free plan has no daily backups; make a copy with `supabase db dump` before any change.
+New files only add. Nothing in `0003`, `0004` or `0005` removes a table, a column or a row. `0004_live_first.sql` is tested in a local Postgres and **not yet run on the live database**. The free plan has no daily backups; make a copy with `supabase db dump` before any change.

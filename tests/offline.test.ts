@@ -4,6 +4,7 @@ import { beforeEach, describe, expect, it } from 'vitest'
 
 // The real offline helper (public/sw.js) in a small stand-in for a browser. `line` is the internet, `version` is the app on the server.
 const O = 'https://app.test', code = readFileSync('public/sw.js', 'utf8')
+const V = code.match(/const V = '([^']+)'/)![1], ALL = (code.match(/const PAGES = \[([^\]]+)\]/)![1].match(/'/g) ?? []).length / 2
 let stores: Map<string, Map<string, Response>>, on: Record<string, (e: unknown) => void>, line: (path: string) => boolean, version: string, told: { saved: number; of: number }[]
 const key = (r: unknown) => new URL(typeof r === 'string' ? r : (r as Request).url, O).pathname
 const open = async (n: string) => {
@@ -28,8 +29,8 @@ beforeEach(() => { stores = new Map(); told = []; version = 'a'; line = () => tr
 describe('BUG-31: the app opens in airplane mode', () => {
   it('goes on where a cut line has stopped the saving', async () => {
     let left = 5; line = () => left-- > 0
-    await ask('a'); expect(told.at(-1)!.saved).toBeLessThan(14)
-    line = () => true; await ask('a'); expect(told.at(-1)).toEqual({ saved: 14, of: 14 })
+    await ask('a'); expect(told.at(-1)!.saved).toBeLessThan(ALL)
+    line = () => true; await ask('a'); expect(told.at(-1)).toEqual({ saved: ALL, of: ALL })
     line = () => false; expect(await visit('/sos?mode=drill')).toContain('sos-a.js'); expect(await visit('/map')).toContain('map-a.js')
   })
   it('never shows the home page in place of a page that is not saved', async () => {
@@ -41,9 +42,9 @@ describe('BUG-31: the app opens in airplane mode', () => {
     line = (p) => !p.includes('late'); await ask('a'); expect(told.at(-1)!.saved).toBe(0)
   })
   it('keeps the old version until the new one is complete', async () => {
-    await ask('a'); stores = new Map([['resqnet-v3', stores.get('resqnet-v4')!]]); version = 'b'; start()
+    await ask('a'); stores = new Map([['resqnet-v3', stores.get(V)!]]); version = 'b'; start()
     line = (p) => p !== '/map'; await ask('b'); expect([...stores.keys()]).toContain('resqnet-v3')
     line = () => false; expect(await visit('/map')).toContain('map-a.js'); expect(await visit('/sos')).toContain('sos-b.js')
-    line = () => true; await ask('b'); expect([...stores.keys()]).toEqual(['resqnet-v4']); expect(told.at(-1)!.saved).toBe(14)
+    line = () => true; await ask('b'); expect([...stores.keys()]).toEqual([V]); expect(told.at(-1)!.saved).toBe(ALL)
   })
 })

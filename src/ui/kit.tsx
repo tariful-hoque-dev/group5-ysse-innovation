@@ -1,15 +1,20 @@
 'use client'
 import Link from 'next/link'
 import { usePathname, useRouter } from 'next/navigation'
-import { useEffect, useId, useState, type ReactNode } from 'react'
+import { useEffect, useId, useRef, useState, type ReactNode } from 'react'
+import { ROLE_LABEL } from '@/core/account'
 import { WATER_LABEL } from '@/core/score'
 import type { Water } from '@/core/types'
 import { useLang } from '@/lib/lang'
-import { keepSending } from '@/lib/store'
+import { signOut, useAccount } from '@/lib/account'
+import { keepSending, kvGet } from '@/lib/store'
+import { hop, usePlace } from '@/lib/tab'
 import { useUnread } from '@/lib/citizen'
 import { useMode } from '@/lib/usemode'
 import { Icon } from './icons'
+import { menuOf, MORE, PARENT } from './nav'
 import { OutsideBar } from './outside'
+import { Ask } from './sheet'
 
 export function useOnline() {
   const [on, set] = useState(true)
@@ -33,50 +38,90 @@ export function LangSwitch({ short }: { short?: boolean }) {
     </button>
   )
 }
-const NAV = [
-  { href: '/', icon: 'home', bn: 'হোম', en: 'Home' },
-  { href: '/map', icon: 'map', bn: 'ম্যাপ', en: 'Map' },
-  { href: '/sos', icon: 'alert', bn: 'SOS', en: 'SOS' },
-  { href: '/family', icon: 'family', bn: 'পরিবার', en: 'Family' },
-  { href: '/profile', icon: 'user', bn: 'প্রোফাইল', en: 'Profile' },
-]
-/** Pages without their own place in the menu light up the one they belong to. */
-const PARENT: Record<string, string> = { '/my': '/', '/alerts': '/', '/carry': '/sos', '/register': '/family', '/check': '/family' }
 function Bell() {
   const { t, n } = useLang(), k = useUnread()
   return <Link href="/alerts" className="btn-icon press text-ink" aria-label={k ? t(`নোটিফিকেশন, ${n(k)}টি নতুন`, `Notifications, ${k} new`) : t('নোটিফিকেশন', 'Notifications')}><span className="relative"><Icon name="bell" size={23} />{k > 0 && <span className="tnum absolute -top-1.5 left-3 grid h-[18px] min-w-[18px] place-items-center rounded-full border-2 border-white bg-sos px-0.5 text-[11px] leading-none font-bold text-white">{n(Math.min(k, 9))}</span>}</span></Link>
 }
 type ShellProps = { children: ReactNode; title?: string; back?: string; wide?: boolean; full?: boolean; actions?: ReactNode }
-/** The frame of the app: top bar, one page, and the menu. The menu sits at the bottom on a phone and on the left on a wide screen. */
-export function Shell({ children, title, back = '/', wide = false, full = false, actions }: ShellProps) {
-  const { t } = useLang(), path = usePathname(), on = useOnline(), go = useRouter(), here = PARENT[path] ?? path, top = NAV.some((x) => x.href === path), [mode] = useMode(), q = mode === 'drill' ? '?mode=drill' : ''
+/** The whole menu of one person. On a wide screen it stands on the left, on a phone it slides in from the side. */
+export function Menu({ onGo, small = false, extra }: { onGo?: () => void; small?: boolean; extra?: ReactNode }) {
+  const { t } = useLang(), path = usePathname(), at = usePlace(path), me = useAccount(), [mode] = useMode(), { all } = menuOf(me?.role), here = PARENT[at] ?? PARENT[path] ?? at, [out, setOut] = useState<'' | 'out' | 'late'>('')
+  const row = `press relative flex min-h-[46px] w-full items-center gap-3 rounded px-3 text-left text-[15.5px] leading-tight ${small ? 'md:min-h-[58px] md:flex-col md:justify-center md:gap-1 md:px-1 md:text-center md:text-[11.5px] xl:min-h-[46px] xl:flex-row xl:justify-start xl:gap-3 xl:px-3 xl:text-left xl:text-[15.5px]' : ''}`
+  // A part of a page that has no line of its own still lights up the page.
+  const now = all.some((x) => x.href === here) ? here : path
+  return <>
+    <ul className="space-y-0.5">
+      {all.map((l) => { const cur = now === l.href, sos = l.href === '/sos'; return <li key={l.href}><Link href={l.href + (mode === 'drill' && !l.href.startsWith('/control') && !l.href.startsWith('/team') ? `${l.href.includes('?') ? '&' : '?'}mode=drill` : '')} aria-current={cur ? 'page' : undefined} onClick={(e) => { hop(e, l.href); onGo?.() }} className={`${row} ${cur ? 'bg-pale font-bold text-deep' : sos ? 'font-bold text-sosdark hover:bg-blush' : 'font-medium text-ink hover:bg-mist'}`}><Icon name={l.icon} size={21} className={cur ? '' : sos ? 'text-sos' : 'text-soft'} /><span>{t(l.bn, l.en)}</span></Link></li> })}
+      {extra}
+      <li>{me ? <button type="button" className={`${row} font-medium text-ink hover:bg-mist`} onClick={async () => setOut(((await kvGet<unknown[]>('todo')) ?? []).length ? 'late' : 'out')}><Icon name="exit" size={21} className="text-soft" /><span>{t('লগ আউট', 'Log out')}</span></button>
+        : me === null && <Link href="/login" onClick={onGo} className={`${row} font-bold text-deep hover:bg-mist`}><Icon name="key" size={21} /><span>{t('লগইন বা সাইন আপ', 'Log in or sign up')}</span></Link>}</li>
+    </ul>
+    <div className={`mt-3 border-t border-line pt-2 ${small ? 'md:hidden xl:block' : ''}`}>{MORE.map((l) => <Link key={l.href} href={l.href} onClick={onGo} className="press flex min-h-10 items-center rounded px-3 text-[14.5px] text-soft hover:text-ink">{t(l.bn, l.en)}</Link>)}</div>
+    <Ask open={!!out} onClose={() => setOut('')} title={t('লগ আউট করবেন?', 'Log out?')} text={out === 'late' ? t('কিছু আপডেট এখনো পাঠানো হয়নি। বের হলে সেগুলো হারিয়ে যাবে।', 'Some updates are not sent yet. They are lost if you log out.') : t('এই ফোনে জমা থাকা SOS আর পরিবারের তথ্য থেকে যাবে।', 'The SOS and the family saved on this phone stay here.')} yes={t('লগ আউট', 'Log out')} onYes={() => void signOut()} />
+  </>
+}
+/** The menu of a phone. It is a dialog, so the keyboard and a screen reader stay inside until it is closed. */
+export function Drawer({ open, onClose, children }: { open: boolean; onClose: () => void; children: ReactNode }) {
+  const ref = useRef<HTMLDialogElement>(null), { t } = useLang(), me = useAccount()
+  useEffect(() => { const d = ref.current; if (!d) return; if (open && !d.open) d.showModal(); if (!open && d.open) d.close() }, [open])
+  return (
+    <dialog ref={ref} className="drawer" aria-label={t('মেনু', 'Menu')} onClose={onClose} onClick={(e) => { if (e.target === e.currentTarget) onClose() }}>
+      {open && <div className="flex min-h-full flex-col p-3">
+        <div className="mb-2 flex items-center gap-2"><Logo h={46} /><span className="flex-1" /><LangSwitch /><button type="button" className="btn-icon press" onClick={onClose} aria-label={t('মেনু বন্ধ করুন', 'Close the menu')}><Icon name="cross" size={20} /></button></div>
+        {me && <p className="mb-2 flex items-center gap-3 rounded bg-mist px-3 py-2.5"><Icon name="user" className="text-deep" /><span className="min-w-0 leading-snug"><b className="block truncate">{me.name}</b><span className="block text-[14px] text-soft">{t(ROLE_LABEL[me.role].bn, ROLE_LABEL[me.role].en)}</span></span></p>}
+        {children}
+      </div>}
+    </dialog>
+  )
+}
+/** The menu on the left of a wide screen: symbols on a tablet, words on a computer. */
+export function SideBar() {
+  const { t } = useLang(), me = useAccount(), first = menuOf(me?.role).all[0].href
+  return (
+    <div className="fixed inset-y-0 left-0 z-40 hidden w-[92px] flex-col border-r border-line bg-white pt-3 md:flex xl:w-[244px]">
+      <Link href={first} aria-label="ResQNet" className="mb-3 flex shrink-0 justify-center xl:justify-start xl:pl-6"><Logo h={58} lazy /></Link>
+      <nav aria-label={t('মূল মেনু', 'Main menu')} className="thin min-h-0 flex-1 overflow-y-auto px-1.5 pb-4 xl:px-3"><Menu small /></nav>
+    </div>
+  )
+}
+/** Five places at the bottom of a phone. */
+export function BottomBar() {
+  const { t } = useLang(), path = usePathname(), at = usePlace(path), me = useAccount(), { bar, all, kind } = menuOf(me?.role), here = PARENT[at] ?? PARENT[path] ?? (all.some((x) => x.href === at) ? at : path), [mode] = useMode(), q = mode === 'drill' && kind === 'user' ? '?mode=drill' : ''
+  return (
+    <nav aria-label={t('নিচের মেনু', 'Quick menu')} className="fixed inset-x-0 bottom-0 z-40 border-t border-line bg-white pb-[env(safe-area-inset-bottom)] md:hidden">
+      <ul className="mx-auto grid h-16 max-w-[520px] grid-cols-5">
+        {bar.map((l) => { const cur = here === l.href, sos = kind === 'user' && l.href === '/sos', [bn, en] = l.short ?? [l.bn, l.en]; return (
+          <li key={l.href}><Link href={l.href + (l.href.includes('?') ? '' : q)} aria-current={cur ? 'page' : undefined} onClick={(e) => hop(e, l.href)} className={`press flex h-full flex-col items-center justify-center gap-1 text-[12.5px] leading-none ${cur ? 'font-bold text-deep' : 'font-medium text-soft'} ${sos ? 'font-bold !text-sosdark' : ''}`}>
+            <span className={`grid h-8 w-14 place-items-center rounded-full ${sos ? 'bg-sos text-white' : cur ? 'bg-pale' : ''}`}><Icon name={l.icon} size={22} /></span>{t(bn, en)}
+          </Link></li>) })}
+      </ul>
+    </nav>
+  )
+}
+/** The frame of the app: top bar, one page, and the menu. Five places are at the bottom of a phone, and all of them behind the button at the top. */
+export function Shell({ children, title, back, wide = false, full = false, actions }: ShellProps) {
+  const { t } = useLang(), path = usePathname(), at = usePlace(path), on = useOnline(), go = useRouter(), me = useAccount(), { all } = menuOf(me?.role), first = all[0].href, top = all.some((x) => x.href.split('?')[0] === path), [menu, setMenu] = useState(false)
   useEffect(() => { keepSending() }, [])
   return (
-    <div className={`md:pl-[92px] xl:pl-[228px] ${full ? 'flex h-dvh flex-col overflow-hidden' : 'flex min-h-dvh flex-col'}`}>
+    <div className={`md:pl-[92px] xl:pl-[244px] ${full ? 'flex h-dvh flex-col overflow-hidden' : 'flex min-h-dvh flex-col'}`}>
       <a href="#main" className="sr-only focus:not-sr-only focus:absolute focus:z-50 focus:bg-white focus:p-3">{t('মূল অংশে যান', 'Skip to content')}</a>
       <header className="sticky top-0 z-40 shrink-0 border-b border-line bg-white pt-[env(safe-area-inset-top)]">
-        <div className={`mx-auto flex h-14 w-full items-center gap-1 px-2 ${full ? '' : wide ? 'max-w-[1144px]' : 'max-w-[704px]'}`}>
+        <div className={`mx-auto flex h-14 w-full items-center gap-0.5 px-1.5 ${full ? '' : wide ? 'max-w-[1144px]' : 'max-w-[704px]'}`}>
+          <button type="button" className={`btn-icon press md:!hidden ${title && !top ? 'max-[339px]:!hidden' : ''}`} aria-label={t('মেনু', 'Menu')} aria-expanded={menu} onClick={() => setMenu(true)}><Icon name="menu" /></button>
           {title ? <>
-            {!top && <button className="btn-icon press" aria-label={t('পেছনে', 'Back')} onClick={() => { if (history.length > 1 && document.referrer.startsWith(location.origin)) go.back(); else go.push(back) }}><Icon name="back" /></button>}
-            <h1 className={`min-w-0 flex-1 truncate text-[19px] font-semibold [text-wrap:nowrap] ${top ? 'pl-2' : ''}`}>{title}</h1>
-          </> : <div className="flex-1 pl-2"><Link href="/" aria-label="ResQNet" className="inline-block md:hidden"><Logo h={42} /></Link></div>}
-          {actions}{title && <a href="tel:999" aria-label={t('জাতীয় জরুরি সেবা ৯৯৯ এ ফোন করুন', 'Call 999, the national emergency service')} className="press flex min-h-11 shrink-0 items-center gap-1.5 rounded-sm px-2.5 text-[16px] font-bold text-sosdark"><Icon name="phone" size={18} />{t('৯৯৯', '999')}</a>}<span className={title ? 'max-sm:hidden' : ''}><LangSwitch /></span>{path !== '/alerts' && <Bell />}
+            {!top && <button className="btn-icon press max-md:!w-10" aria-label={t('পেছনে', 'Back')} onClick={() => { if (history.length > 1 && document.referrer.startsWith(location.origin)) go.back(); else go.push(back ?? first) }}><Icon name="back" /></button>}
+            <h1 className={`min-w-0 flex-1 truncate text-[19px] font-semibold [text-wrap:nowrap] max-[339px]:text-[16px] max-[339px]:leading-tight max-[339px]:!whitespace-normal ${top ? 'md:pl-2' : ''}`}>{title}</h1>
+          </> : <div className="flex-1"><Link href={first} aria-label="ResQNet" className="inline-block md:hidden"><Logo h={42} /></Link></div>}
+          {actions}{title && <a href="tel:999" aria-label={t('জাতীয় জরুরি সেবা ৯৯৯ এ ফোন করুন', 'Call 999, the national emergency service')} className="press flex min-h-11 shrink-0 items-center gap-1.5 rounded-sm px-2 text-[16px] font-bold text-sosdark"><Icon name="phone" size={18} />{t('৯৯৯', '999')}</a>}<span className={title ? 'max-sm:hidden' : ''}><LangSwitch /></span>{path !== '/alerts' && <Bell />}
         </div>
         {!on && <p role="status" className="flex items-center justify-center gap-2 bg-ink px-4 py-1.5 text-center text-[14px] font-medium text-white"><Icon name="nowifi" size={17} />{t('ইন্টারনেট নেই। সব কিছু এই ফোনে জমা থাকবে।', 'No internet. Everything stays saved on this phone.')}</p>}
         <OutsideBar />
       </header>
       {full ? <main id="main" className="relative min-h-0 flex-1 max-md:mb-[var(--nav)]">{children}</main>
         : <main id="main" key={path} className={`rise mx-auto w-full flex-1 px-4 pt-4 pb-10 max-md:pb-[calc(var(--nav)+24px)] ${wide ? 'max-w-[1144px]' : 'max-w-[704px]'}`}>{children}</main>}
-      <nav aria-label={t('মূল মেনু', 'Main menu')} className="fixed inset-x-0 bottom-0 z-40 border-t border-line bg-white pb-[env(safe-area-inset-bottom)] md:inset-y-0 md:right-auto md:w-[92px] md:border-t-0 md:border-r md:pt-3 xl:w-[228px]">
-        <Link href="/" aria-label="ResQNet" className="mb-4 hidden justify-center md:flex xl:justify-start xl:pl-6"><Logo h={58} lazy /></Link>
-        <ul className="mx-auto grid h-16 max-w-[520px] grid-cols-5 md:h-auto md:grid-cols-1 md:gap-1 xl:px-3">
-          {NAV.map((l) => { const cur = here === l.href, sos = l.href === '/sos'; return (
-            <li key={l.href}><Link href={l.href + q} aria-current={cur ? 'page' : undefined} className={`press flex h-full flex-col items-center justify-center gap-1 text-[12.5px] leading-none md:min-h-[62px] md:rounded xl:min-h-[52px] xl:flex-row xl:justify-start xl:gap-3 xl:px-3 xl:text-[16px] ${cur ? 'font-bold text-deep' : 'font-medium text-soft'} ${cur && !sos ? 'xl:bg-pale' : ''} ${sos ? 'font-bold !text-sosdark' : ''}`}>
-              <span className={`grid h-8 w-14 place-items-center rounded-full xl:h-auto xl:w-auto ${sos ? 'bg-sos text-white xl:h-8 xl:w-10' : cur ? 'bg-pale xl:bg-transparent' : ''}`}><Icon name={l.icon} size={22} /></span>{t(l.bn, l.en)}
-            </Link></li>) })}
-        </ul>
-        <div className="absolute inset-x-3 bottom-4 hidden flex-col text-[15px] text-soft xl:flex"><FootLinks /></div>
-      </nav>
+      <SideBar />
+      <BottomBar />
+      <Drawer open={menu} onClose={() => setMenu(false)}><Menu onGo={() => setMenu(false)} /></Drawer>
     </div>
   )
 }
@@ -87,10 +132,6 @@ export const FOOT = [
   { href: '/results', icon: 'chart', bn: 'পরীক্ষার ফল', en: 'Test results' },
   { href: '/about', icon: 'info', bn: 'সীমাবদ্ধতা ও উৎস', en: 'Limits and sources' },
 ]
-export function FootLinks() {
-  const { t } = useLang()
-  return <>{FOOT.map((l) => <Link key={l.href} className="press rounded-sm px-3 py-1.5 hover:text-ink" href={l.href}>{t(l.bn, l.en)}</Link>)}</>
-}
 /** A titled group of things that belong together. */
 export function Section({ title, note, action, children, className = '' }: { title: string; note?: string; action?: ReactNode; children: ReactNode; className?: string }) {
   return <section className={className}><div className="mb-2 flex min-h-8 items-end gap-3"><div className="flex-1"><h2 className="text-[17px] font-bold">{title}</h2>{note && <p className="text-[14.5px] text-soft">{note}</p>}</div>{action}</div>{children}</section>

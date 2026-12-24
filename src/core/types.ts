@@ -45,6 +45,8 @@ export type Report = {
   org_id: string | null
   /** Where the photo lies in the private store. */
   photo_path: string | null
+  /** The account that sent it. The server fills this in from the sign-in and never from the form. */
+  user_id?: string | null
 }
 
 export type IncidentStatus = 'open' | 'assigned' | 'rescued' | 'merged' | 'false'
@@ -142,6 +144,11 @@ export type Team = {
   phone: string | null
   can_treat: boolean
   org_id?: string | null
+  /** An approved volunteer: a team of one, with the choice to share a place or not. */
+  person?: boolean | null
+  share?: boolean | null
+  /** When the phone last told us where it is. */
+  seen_at?: string | null
   version: number
 }
 export type Resource = {
@@ -275,7 +282,9 @@ export type Audit = {
 
 export type Organization = { id: string; mode: Mode; name: string; kind: 'government' | 'ngo' | 'volunteer' | 'fire' | 'medical' | 'other'; phone: string | null; verified: boolean; created_at: string }
 /** A message from the control room to everybody. No unions means the whole area. */
-export type PublicAlert = { id: string; mode: Mode; level: 'info' | 'watch' | 'danger'; bn: string; en: string | null; union_ids: string[]; source: string | null; created_by: string; created_at: string; ends_at: string }
+export type PublicAlert = { id: string; mode: Mode; level: 'info' | 'watch' | 'danger'; bn: string; en: string | null; union_ids: string[]; source: string | null; created_by: string; created_at: string; ends_at: string; title_bn?: string | null; title_en?: string | null; verified?: boolean | null; source_url?: string | null; steps_bn?: string | null; steps_en?: string | null }
+/** An area under water. It is red on the map only when `verified` is true, and it always names its source. */
+export type FloodMark = { id: string; mode: Mode; level: 'flooded' | 'watch'; verified: boolean; name: string; lat: number; lng: number; radius_m: number; union_id: string | null; source: string; source_url: string | null; note: string | null; marked_by: string; marked_at: string; ended_at: string | null }
 export type Offer = { id: string; mode: Mode; incident_id: string; team_id: string; by_name: string; at: string; state: 'open' | 'used' | 'gone' }
 export type Verification = { id: string; mode: Mode; incident_id: string; result: 'confirmed' | 'no_answer' | 'disputed' | 'false'; by_name: string; at: string; note: string | null }
 
@@ -301,6 +310,7 @@ export type World = {
   public_alerts: PublicAlert[]
   offers: Offer[]
   verifications: Verification[]
+  flood_marks: FloodMark[]
 }
 export type Table = Exclude<keyof World, 'mode'>
 /** Whole rows to write. Applying a patch twice gives the same result. */
@@ -327,4 +337,5 @@ export const emptyWorld = (mode: Mode): World => ({
   public_alerts: [],
   offers: [],
   verifications: [],
+  flood_marks: [],
 })

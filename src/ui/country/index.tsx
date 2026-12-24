@@ -121,10 +121,10 @@ export default function CountryMap({ own, staff = false, onHome, onCase, classNa
     <div className={`@container min-h-0 ${className}`}>
       <div className="flex h-full min-h-0 flex-col @3xl:flex-row">
         <div className={`${pick ? '[@media(max-height:480px)]:hidden' : ''} relative z-[1200] shrink-0 border-b border-line bg-white @3xl:flex @3xl:w-[330px] @3xl:flex-col @3xl:border-r @3xl:border-b-0`}>
-          <div className="px-3 pt-2.5 @3xl:px-4 @3xl:pt-4">
+          <div className="px-3 pt-2.5 [@media(max-height:480px)]:pb-2.5 @3xl:px-4 @3xl:pt-4">
             <div className="flex gap-2"><Finder text={text} setText={setText} found={found} sel={sel} onPick={go} />
               <div className="shrink-0 @3xl:hidden"><button type="button" className="btn !px-3" aria-expanded={sheet} onClick={() => { setSheet(!sheet); setSel(null) }}><Icon name="layers" size={20} />{t('স্তর', 'Layers')}</button></div></div>
-            <div className="scroll-x -mx-3 px-3 py-2 @3xl:mx-0 @3xl:flex-wrap @3xl:px-0" role="group" aria-label={t('বিভাগ বেছে নিন', 'Choose a division')}>
+            <div className="scroll-x -mx-3 px-3 py-2 [@media(max-height:480px)]:!hidden @3xl:mx-0 @3xl:flex-wrap @3xl:px-0" role="group" aria-label={t('বিভাগ বেছে নিন', 'Choose a division')}>
               <button type="button" className="chip" aria-pressed={!div} onClick={() => { setDiv(null); setSel(null); look(DISTRICTS, false) }}>{t('সব বিভাগ', 'All divisions')} <span className="tnum text-soft">{n(DISTRICTS.length)}</span></button>
               {DIVISIONS.map((v) => { const list = DISTRICTS.filter((d) => d.div === v.id); return <button type="button" key={v.id} className="chip" aria-pressed={div === v.id} onClick={() => { const next = div === v.id ? null : v.id; setDiv(next); setSel(null); setText(''); look(next ? list : DISTRICTS, false) }}>{bn ? v.bn : v.en} <span className="tnum text-soft">{n(list.length)}</span></button> })}
             </div>
@@ -135,7 +135,7 @@ export default function CountryMap({ own, staff = false, onHome, onCase, classNa
           </div>
         </div>
         <div className="relative flex min-h-0 min-w-0 flex-1 flex-col">
-          <p role="status" className={`${pick ? 'hidden @3xl:block' : ''} shrink-0 border-b border-line bg-white px-3 py-1.5 text-[14px] leading-snug`}>{own.drill && <b className="text-warndark">{t('মহড়া: SOS ও দল বানানো।', 'Drill: SOS and teams are made up.')} </b>}<span className={alerts.list.length ? 'font-semibold text-warndark' : ''}>{alertLine}</span> <a className="font-semibold text-deep underline" href={FFWC} target="_blank" rel="noreferrer">{t('নদীর অবস্থা: FFWC', 'Rivers: FFWC')}</a></p>
+          <p role="status" className={`${pick ? 'hidden @3xl:block' : ''} shrink-0 border-b border-line bg-white px-3 py-1.5 text-[14px] leading-snug [@media(max-height:480px)]:hidden`}>{own.drill && <b className="text-warndark">{t('মহড়া: SOS ও দল বানানো।', 'Drill: SOS and teams are made up.')} </b>}<span className={alerts.list.length ? 'font-semibold text-warndark' : ''}>{alertLine}</span> <a className="font-semibold text-deep underline" href={FFWC} target="_blank" rel="noreferrer">{t('নদীর অবস্থা: FFWC', 'Rivers: FFWC')}</a></p>
         <div className={`relative isolate min-h-0 flex-1 overflow-hidden bg-[#dfe5ec] ${street ? 'paper' : ''}`}>
           <div ref={box} className="absolute inset-0" role="region" aria-label={t('বাংলাদেশের ৬৪ জেলার ম্যাপ', 'Map of the 64 districts of Bangladesh')} />
           {ready && (sel || div || text || Math.abs(zoom - 6) > 1.6) && !pick && <div className="absolute bottom-14 left-2 z-[900] @3xl:bottom-3 @3xl:left-3"><button type="button" className="btn btn-small shadow-1" onClick={reset}><Icon name="globe" size={18} />{t('সারা দেশ', 'Whole country')}</button></div>}

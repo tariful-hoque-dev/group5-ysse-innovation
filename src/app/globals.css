@@ -1,6 +1,9 @@
 @import 'tailwindcss';
 @import 'leaflet/dist/leaflet.css';
 
+/* Two parts beside each other: on wide screens, and on a phone that is turned on its side. */
+@custom-variant pair (@media (min-width: 768px) or ((max-height: 480px) and (min-width: 560px)));
+
 /* One set of values for the whole product. Green comes from the logo, red is kept for danger. */
 @theme {
   --color-deep: #014c2b;
@@ -43,7 +46,7 @@ button:disabled { cursor: not-allowed; opacity: .5; }
 .card { background: #fff; border: 1px solid var(--color-line); border-radius: var(--radius); box-shadow: var(--shadow-1); }
 .rows > * + * { border-top: 1px solid var(--color-line); }
 /* A pressed surface darkens a little, the way Android answers a finger. */
-.press { position: relative; }
+@layer components { .press { position: relative; } }
 .press::after { content: ''; position: absolute; inset: 0; border-radius: inherit; background: currentColor; opacity: 0; transition: opacity .15s; pointer-events: none; }
 @media (hover: hover) { .press:hover:not(:disabled)::after { opacity: .05; } }
 .press:active:not(:disabled)::after { opacity: .12; transition-duration: 0s; }
@@ -84,6 +87,13 @@ button:disabled { cursor: not-allowed; opacity: .5; }
 .sheet[open] { animation: sheet .24s cubic-bezier(.2, .8, .2, 1); }
 .sheet[open]::backdrop { animation: fade .2s; }
 @media (min-width: 768px) { .sheet { inset: 0; margin: auto; height: fit-content; max-width: 480px; border-radius: 20px; padding-bottom: 24px; } .sheet .grip { visibility: hidden; } }
+/* The menu of a phone comes in from the side it is opened from. */
+.drawer { position: fixed; inset: 0 auto 0 0; margin: 0; width: min(320px, 88vw); height: 100dvh; max-height: none; overflow-y: auto; overscroll-behavior: contain; padding: env(safe-area-inset-top) 0 env(safe-area-inset-bottom); border: 0; border-radius: 0 20px 20px 0; background: #fff; color: var(--color-ink); box-shadow: var(--shadow-2); }
+.drawer::backdrop { background: #18243366; }
+.drawer[open] { animation: drawer .22s cubic-bezier(.2, .8, .2, 1); }
+.drawer[open]::backdrop { animation: fade .2s; }
+@keyframes drawer { from { transform: translateX(-40px); opacity: 0 } }
+.thin { scrollbar-width: thin; scrollbar-color: #c3ccd6 transparent; }
 @keyframes sheet { from { transform: translateY(32px); opacity: 0 } }
 @keyframes fade { from { opacity: 0 } }
 
@@ -112,4 +122,5 @@ button:disabled { cursor: not-allowed; opacity: .5; }
 .rise { animation: rise .2s ease-out both; }
 @keyframes swell { 0%, 100% { transform: translateX(0) } 50% { transform: translateX(-12px) } }
 .swell { animation: swell 4.5s ease-in-out infinite; }
-@media (prefers-reduced-motion: reduce) { .rise, .swell, .bone, .sheet[open], .sheet[open]::backdrop { animation: none; } * { scroll-behavior: auto !important; transition: none !important; } }
+@media (prefers-reduced-motion: reduce) { .rise, .swell, .bone, .sheet[open], .sheet[open]::backdrop, .drawer[open], .drawer[open]::backdrop { animation: none; } * { scroll-behavior: auto !important; transition: none !important; } }
+.soft-tiles { filter: saturate(.65) brightness(1.04); }

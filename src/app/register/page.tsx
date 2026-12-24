@@ -61,7 +61,7 @@ export default function Register() {
         <fieldset className="card space-y-4 p-4"><legend className="float-left mb-1 w-full text-[17px] font-bold [&+*]:clear-both">{t('জরুরি যোগাযোগ', 'Emergency contact')}</legend><p className="text-soft">{t('বন্যা এলাকার বাইরের কেউ হলে ভালো।', 'Best if this person lives outside the flood area.')}</p>{input('contact_name', t('নাম', 'Name'))}{input('contact_phone', t('ফোন', 'Phone'), { inputMode: 'tel', placeholder: '01XXX-XXXXXX' })}{input('email', t('ইমেইল', 'E-mail'), { type: 'email', autoComplete: 'email' }, t('না দিলেও চলবে', 'optional'))}</fieldset>
         <label className="flex items-start gap-3 px-1 py-2"><input type="checkbox" className="mt-0.5 size-6 shrink-0 accent-[#014c2b]" checked={consent} onChange={(e) => setConsent(e.target.checked)} /><span>{t('আমি রাজি: এই তথ্য শুধু কন্ট্রোল রুম আর আমাকে উদ্ধার করতে আসা দল দেখতে পারবে।', 'I agree: only the control room and the team sent to rescue me may see these details.')}</span></label>
         {err && <Note tone="bad">{err}</Note>}
-        <button className="btn btn-main min-h-[54px] w-full text-[17px]" disabled={busy}>{busy ? t('নিবন্ধন হচ্ছে…', 'Registering…') : t('নিবন্ধন করুন', 'Register')}</button>
+        <button className="btn btn-main min-h-[54px] w-full text-[17px]" disabled={!ready || busy}>{busy ? t('নিবন্ধন হচ্ছে…', 'Registering…') : t('নিবন্ধন করুন', 'Register')}</button>
       </form>
     </Shell>
   )

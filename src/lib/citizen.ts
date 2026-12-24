@@ -27,7 +27,7 @@ const KEEP_ASKING = 2 * 864e5
 /** Asks about our own SOS reports only. */
 export const refreshMine = () => (asking ??= (async () => {
   await restore()
-  const mine = (await outbox().catch(() => [])).filter((o) => o.own && o.received_at), over = (o: Outgoing) => ['done', 'closed'].includes(sosState(true, s.seen[o.id])),
+  const mine = (await outbox().catch(() => [])).filter((o) => o.own && o.received_at && !o.cancelled_at), over = (o: Outgoing) => ['done', 'closed'].includes(sosState(true, s.seen[o.id])),
     ask = [...mine.filter((o) => !over(o)), ...mine.filter((o) => over(o) && Date.now() - Date.parse(o.received_at!) < KEEP_ASKING)].slice(0, 20)
   if (ask.length && navigator.onLine) try {
     const j = await (await fetch(`/api/report?ids=${ask.map((o) => o.id).join(',')}`, { signal: AbortSignal.timeout(15000) })).json()
@@ -42,7 +42,7 @@ export async function refreshFacts(mode: Mode) {
   try {
     const j = await (await fetch(`/api/public?mode=${mode}`, { signal: AbortSignal.timeout(15000) })).json()
     if (!j.ok) return false
-    const facts = { ...s.facts, [mode]: { at: new Date().toISOString(), data: { shelters: j.shelters, road_blocks: j.road_blocks, water_levels: j.water_levels, areas: j.areas ?? [], alerts: j.alerts ?? [] } } }
+    const facts = { ...s.facts, [mode]: { at: new Date().toISOString(), data: { shelters: j.shelters, road_blocks: j.road_blocks, water_levels: j.water_levels, areas: j.areas ?? [], alerts: j.alerts ?? [], floods: j.floods ?? [], helpers: j.helpers ?? 0 } } }
     put({ facts }); await kvSet('facts', facts).catch(() => {})
     if (mode === 'live') await tell(areaNotices(facts.live!.data, 'live'))
     return true

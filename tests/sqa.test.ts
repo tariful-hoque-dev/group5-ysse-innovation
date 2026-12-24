@@ -289,9 +289,9 @@ describe('many people decide at the same moment', () => {
 describe('fixes on the pages', () => {
   const page = (f: string) => readFileSync(`src/${f}`, 'utf8')
   it('BUG-11 a finished SOS is still asked about, so a case that is opened again is seen', () => expect(page('lib/citizen.ts')).toMatch(/KEEP_ASKING/))
-  it('BUG-22 the page after sending gives way to the steps as soon as a team is chosen', () => expect(page('app/my/page.tsx')).toMatch(/o\.id === fresh && \['saved', 'sent', 'review'\]\.includes/))
+  it('BUG-22 the page after sending gives way to the steps as soon as a team is chosen', () => expect(page('app/my/page.tsx')).toMatch(/o\.id === fresh && !o\.cancelled_at && \['saved', 'sent', 'review'\]\.includes/))
   it('BUG-18 calling a team back asks once more first', () => { expect(page('ui/desk/incidents.tsx')).toMatch(/confirm\([^)]*Call .*back/); expect(page('ui/desk/panels.tsx')).toMatch(/confirm\(/) })
-  it('BUG-13 names and phone numbers leave the phone with the staff member', () => { for (const f of ['app/profile/page.tsx', 'app/team/page.tsx', 'ui/desk/live.tsx']) expect(page(f)).toMatch(/signOut\(\{ scope: 'local' \}\)[\s\S]{0,40}await forgetWork\(/) })
+  it('BUG-13 names and phone numbers leave the phone with the staff member', () => { expect(page('lib/account.ts')).toMatch(/signOut\(\{ scope: 'local' \}\)[\s\S]{0,40}await forgetWork\(/); for (const f of ['app/profile/page.tsx', 'ui/kit.tsx']) expect(page(f)).toMatch(/onYes=\{\(\) => void signOut\(\)\}/); for (const f of ['app/profile/page.tsx', 'app/team/page.tsx', 'ui/desk/live.tsx', 'ui/kit.tsx']) expect(page(f)).not.toMatch(/auth\.signOut\(\{ scope: 'local'/) })
   it('BUG-17 every group of choices listens to the arrow keys', () => { for (const f of ['app/sos/page.tsx', 'ui/kit.tsx', 'ui/desk/alerts.tsx', 'ui/desk/panels.tsx']) expect((page(f).match(/role="radiogroup"/g) ?? []).length).toBe((page(f).match(/role="radiogroup" onKeyDown=/g) ?? []).length) })
 })
 
