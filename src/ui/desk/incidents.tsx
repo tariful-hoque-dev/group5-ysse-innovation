@@ -5,12 +5,15 @@ import { unionById } from '@/core/geo'
 import { sosId } from '@/core/id'
 import { needsCall } from '@/core/pipeline'
 import { peopleAtRisk } from '@/core/risk'
-import { DANGER_LABEL, WATER_LABEL } from '@/core/score'
+import { band, BAND_LABEL, DANGER_LABEL, WATER_LABEL } from '@/core/score'
+import { DECLINE, type DeclineReason } from '@/core/actions'
 import { latinDigits, phoneKey } from '@/core/text'
 import type { Danger, Incident, LatLng, Reason, Water } from '@/core/types'
 import { useAgo, useLang } from '@/lib/lang'
 import { DANGER_ICON, Icon } from '../icons'
-import { Call, Note } from '../kit'
+import { Call, Note, Tag } from '../kit'
+import { ReportPhoto } from '../photo'
+import { Carry } from './supplies'
 import { UnionSelect } from '../place'
 import { useDesk, usePick } from './desk'
 
@@ -58,13 +61,14 @@ export function IncidentList({ selected, onSelect }: { selected: string | null; 
             <li key={i.id}>
               <button onClick={() => onSelect(i.id)} aria-current={selected === i.id} className={`flex w-full items-stretch gap-3 border-b border-line px-3 py-2.5 text-left ${selected === i.id ? 'bg-pale' : 'hover:bg-mist'}`}>
                 <Level v={i.priority} grave={i.danger === 'drowning' || i.danger === 'building' || (i.water_level ?? 0) >= 4} />
-                <span className="tnum w-9 shrink-0 text-[25px] leading-none font-bold" title={t('অগ্রাধিকার', 'Priority')}>{n(i.priority)}<span className="thin mt-1 block text-[12px] leading-tight font-medium text-soft">{t('জরুরি', 'urgent')}</span></span>
+                <span className="tnum w-12 shrink-0 text-[25px] leading-none font-bold" title={t('অগ্রাধিকার', 'Priority')}>{n(i.priority)}<span className="thin mt-1 block text-[12px] leading-tight font-medium text-soft">{say(BAND_LABEL[band(i)])}</span></span>
                 <span className="min-w-0 flex-1 leading-snug">
                   <span className="flex items-center gap-1.5 font-bold"><Icon name={DANGER_ICON[i.danger]} size={18} /><span className="truncate">{placeName(i, lang)}</span><span className="thin ml-auto shrink-0 text-[13px] font-medium text-soft">{n(i.code)}</span></span>
                   <span className="block text-[15px]">{t(`${n(i.people)}${i.people_known ? '' : '?'} জন`, `${i.people}${i.people_known ? '' : '?'} people`)}{i.water_level != null && <> · {t('পানি', 'water')} {say(WATER_LABEL[i.water_level]).toLowerCase()}</>} · {ago(i.first_report_at, Date.parse(now))}</span>
                   <span className="mt-0.5 flex flex-wrap items-center gap-x-2 text-[14px] font-semibold">
+                    {(i.status === 'open' || i.status === 'assigned') && i.verify !== 'none' && <span className={i.verify === 'disputed' ? 'text-warndark' : i.verify === 'confirmed' ? 'text-leafdark' : 'text-soft'}>{say(VERIFY[i.verify])}</span>}
                     {i.status === 'false' ? <span className="text-soft">{t('ভুয়া বা ভুল রিপোর্ট', 'False or mistaken')}</span> : i.status === 'rescued' ? <span className="text-leafdark">{t(`${n(i.rescued_count)} জন উদ্ধার`, `${i.rescued_count} rescued`)}</span>
-                      : job ? <span className="text-leafdark">{jt?.name} · {say(JOB[job.status])}</span>
+                      : job ? <span className={job.status === 'approved' && !job.accepted_at ? 'text-warndark' : 'text-leafdark'}>{jt?.name} · {say(jobWord(job))}</span>
                         : s ? <span className="text-leafdark">{t('পরামর্শ:', 'Suggested:')} {team?.name}, {t(`${n(s.minutes)} মি.`, `${s.minutes} min`)}</span>
                           : w ? <span className={w.why.key === 'call_first' || w.why.key === 'cannot_reach' ? 'text-sosdark' : 'text-soft'}>{say(w.why)}</span> : null}
                   </span>
@@ -80,7 +84,10 @@ export function IncidentList({ selected, onSelect }: { selected: string | null; 
 export const JOB: Record<string, { bn: string; en: string }> = {
   approved: { bn: 'পাঠানো হয়েছে', en: 'Assigned' }, on_way: { bn: 'পথে', en: 'On the way' }, blocked: { bn: 'রাস্তা বন্ধ', en: 'Road blocked' }, arrived: { bn: 'পৌঁছেছে', en: 'Arrived' }, done: { bn: 'উদ্ধার শেষ', en: 'Rescue complete' }, cancelled: { bn: 'বাতিল', en: 'Cancelled' },
 }
-const CHANNEL: Record<string, { bn: string; en: string }> = { app: { bn: 'অ্যাপ', en: 'App' }, sms: { bn: 'SMS', en: 'SMS' }, qr: { bn: 'QR (নৌকা এনেছে)', en: 'QR (carried by boat)' }, call: { bn: 'অপারেটর', en: 'Operator' }, volunteer: { bn: 'স্বেচ্ছাসেবক', en: 'Volunteer' }, social: { bn: 'সোশ্যাল মিডিয়া', en: 'Social media' } }
+/** Sent is not the same as accepted, so the list says which one it is. */
+export const jobWord = (a: { status: string; accepted_at?: string | null }) => (a.status === 'approved' ? (a.accepted_at ? { bn: 'কাজ নিয়েছে', en: 'Accepted' } : { bn: 'উত্তরের অপেক্ষা', en: 'Waiting for the crew' }) : JOB[a.status])
+export const VERIFY = { none: { bn: 'যাচাই হয়নি', en: 'Not verified' }, confirmed: { bn: 'যাচাই করা', en: 'Verified' }, no_answer: { bn: 'ফোন ধরেনি', en: 'No answer' }, disputed: { bn: 'তথ্যে গরমিল', en: 'Disputed' }, false: { bn: 'ভুয়া বা ভুল', en: 'False or mistaken' } }
+export const CHANNEL: Record<string, { bn: string; en: string }> = { app: { bn: 'অ্যাপ', en: 'App' }, sms: { bn: 'SMS', en: 'SMS' }, qr: { bn: 'QR (নৌকা এনেছে)', en: 'QR (carried by boat)' }, call: { bn: 'অপারেটর', en: 'Operator' }, volunteer: { bn: 'স্বেচ্ছাসেবক', en: 'Volunteer' }, social: { bn: 'সোশ্যাল মিডিয়া', en: 'Social media' }, org: { bn: 'সংগঠন', en: 'Organisation' } }
 
 function Why({ title, value, unit, rows, plus }: { title: string; value: number; unit: string; rows: Reason[]; plus?: boolean }) {
   const { say, n } = useLang()
@@ -92,18 +99,20 @@ function Why({ title, value, unit, rows, plus }: { title: string; value: number;
   )
 }
 export function IncidentDetail({ id, onClose }: { id: string; onClose: () => void }) {
-  const { world, plan, act, busy, now } = useDesk(), { t, n, say, lang } = useLang(), ago = useAgo(), [fix, setFix] = useState(false), [pick, setPick] = useState('')
+  const { world, plan, act, busy, now } = useDesk(), { t, n, say, lang } = useLang(), ago = useAgo(), [fix, setFix] = useState(false), [pick, setPick] = useState(''), [note, setNote] = useState('')
   const i = world.incidents.find((x) => x.id === id)
   if (!i) return null
   const reports = world.reports.filter((r) => r.incident_id === id).sort((a, b) => b.created_at.localeCompare(a.created_at))
   const tips = plan.suggestions.filter((s) => s.incident_id === id), wait = plan.waiting.find((w) => w.incident_id === id), jobs = world.assignments.filter((a) => a.incident_id === id).sort((a, b) => b.approved_at.localeCompare(a.approved_at))
   const change = i.priority_change ? (JSON.parse(i.priority_change) as { bn: string; en: string }) : null, open = i.status === 'open' || i.status === 'assigned'
   const phones = [...new Set(reports.map((r) => r.phone).filter((p): p is string => !!p))], home = world.households.find((h) => reports.some((r) => r.household_code === h.code)), free = world.teams.filter((x) => x.status === 'free')
+  const checks = (world.verifications ?? []).filter((v) => v.incident_id === id).sort((a, b) => b.at.localeCompare(a.at)), offers = (world.offers ?? []).filter((o) => o.incident_id === id && o.state === 'open' && free.some((x) => x.id === o.team_id)), lv = band(i)
+  const check = async (result: 'confirmed' | 'no_answer' | 'disputed' | 'false') => { if (await act({ type: 'verify', incident_id: i.id, result, note: note.trim() || undefined })) setNote('') }
   // A team chosen by hand also needs to know where to take people.
-  const byHand = async () => {
-    const people = Math.max(1, i.people - i.rescued_count), team = free.find((x) => x.id === pick)
+  const byHand = async (chosen = pick) => {
+    const people = Math.max(1, i.people - i.rescued_count), team = free.find((x) => x.id === chosen)
     const to = team && i.lat != null && i.lng != null ? pickShelter(world, { lat: i.lat, lng: i.lng }, Math.min(people, team.capacity), i.sick > 0) : null
-    if (await act({ type: 'approve', incident_id: i.id, team_id: pick, shelter_id: to?.id ?? null, people })) setPick('')
+    if (await act({ type: 'approve', incident_id: i.id, team_id: chosen, shelter_id: to?.id ?? null, people })) setPick('')
   }
   return (
     <article className="flex min-h-0 flex-1 flex-col" aria-label={i.code}>
@@ -113,6 +122,7 @@ export function IncidentDetail({ id, onClose }: { id: string; onClose: () => voi
         <button className="grid size-11 place-items-center" onClick={onClose} aria-label={t('বন্ধ করুন', 'Close')}><Icon name="cross" /></button>
       </header>
       <div className="min-h-0 flex-1 space-y-4 overflow-y-auto px-4 py-4">
+        <p className="flex flex-wrap gap-2"><Tag tone={lv === 'critical' ? 'red' : lv === 'high' ? 'amber' : 'grey'}>{t('অগ্রাধিকার', 'Priority')}: {say(BAND_LABEL[lv])}</Tag><Tag tone={i.status === 'false' ? 'grey' : i.verify === 'confirmed' ? 'green' : i.verify === 'disputed' ? 'amber' : 'grey'}>{say(VERIFY[i.status === 'false' ? 'false' : i.verify])}</Tag></p>
         <dl className="grid grid-cols-4 gap-px border border-line bg-line text-center">
           {[[t('মানুষ', 'People'), `${n(i.people)}${i.people_known ? '' : '?'}`], [t('শিশু', 'Children'), n(i.children)], [t('বয়স্ক', 'Elderly'), n(i.elderly)], [t('অসুস্থ', 'Sick'), n(i.sick)]].map(([k, v]) => <div key={k} className="bg-white py-1.5"><dd className="tnum text-[22px] leading-tight font-bold">{v}</dd><dt className="thin text-[14px] text-soft">{k}</dt></div>)}
         </dl>
@@ -128,10 +138,12 @@ export function IncidentDetail({ id, onClose }: { id: string; onClose: () => voi
                 <p className="flex items-center gap-2 text-[20px] font-bold"><Icon name={TEAM_ICON[team.kind]} size={26} />{team.name}{sh && <><Icon name="arrow" size={18} />{sh.name}</>}</p>
                 <ul className="text-[15px]">{s.reasons.map((r) => <li key={r.key} className="flex gap-2"><Icon name="check" size={17} className="mt-0.5 text-leafdark" />{say(r)}</li>)}{s.warnings.map((r) => <li key={r.key} className="flex gap-2 font-semibold text-sosdark"><Icon name="alert" size={17} className="mt-0.5" />{say(r)}</li>)}</ul>
                 <button className="btn btn-main w-full" disabled={busy} onClick={() => act({ type: 'approve', incident_id: i.id, team_id: s.team_id, shelter_id: s.shelter_id, people: s.people })}><Icon name="check" />{t(`${team.name} পাঠান`, `Send ${team.name}`)}</button>
+                <Carry i={i} teamId={s.team_id} people={s.people} />
               </div>
             </section>
           )
         })}
+        {open && offers.map((o) => { const x = free.find((k) => k.id === o.team_id)!; return <div key={o.id} className="flex flex-wrap items-center gap-3 rounded border border-line px-3 py-2.5"><p className="min-w-0 flex-1 text-[15px]"><b>{x.name}</b> {t('বলছে তারা যেতে পারবে', 'says it can go')} <span className="text-soft">· {o.by_name}, {ago(o.at, Date.parse(now))}</span></p><button className="btn btn-small" disabled={busy} onClick={() => byHand(x.id)}>{t('এই দল পাঠান', 'Send this team')}</button></div> })}
         {!tips.length && wait && <Note tone={wait.why.key === 'cannot_reach' ? 'bad' : 'info'}><b>{say(wait.why)}</b>{wait.why.key === 'all_busy' && <> {t('ঘটনাটি তালিকায় থাকবে।', 'It stays on the list.')}</>}</Note>}
 
         {open && (
@@ -140,15 +152,18 @@ export function IncidentDetail({ id, onClose }: { id: string; onClose: () => voi
             {i.verify !== 'confirmed' && (
               <div className={needsCall(i) ? 'rounded border border-sos bg-blush p-3' : ''}>
                 {needsCall(i) && <p className="mb-2 font-bold text-sosdark">{t('আগে ফোন করে নিশ্চিত হোন। বাতিল করবেন না।', 'Call to verify first. Do not reject it.')}</p>}
-                <div className="grid grid-cols-3 gap-2">
-                  <button className="btn btn-small" disabled={busy} onClick={() => act({ type: 'verify', incident_id: i.id, result: 'confirmed' })}>{t('নিশ্চিত', 'Confirmed')}</button>
-                  <button className="btn btn-small" disabled={busy || i.verify === 'no_answer'} onClick={() => act({ type: 'verify', incident_id: i.id, result: 'no_answer' })}>{t('ধরেনি', 'No answer')}</button>
-                  <button className="btn btn-small btn-red" disabled={busy} onClick={() => { if (confirm(t('এটি কি নিশ্চিতভাবে ভুয়া বা ভুল?', 'Are you sure this is false or a mistake?'))) void act({ type: 'verify', incident_id: i.id, result: 'false' }) }}>{t('ভুয়া', 'False')}</button>
+                <input className="field mb-2 !min-h-10 !py-1" maxLength={300} value={note} onChange={(e) => setNote(e.target.value)} aria-label={t('যাচাইয়ের নোট', 'Note about the check')} placeholder={t('নোট: কে কী বললেন (ইচ্ছা হলে)', 'Note: who said what (optional)')} />
+                <div className="grid grid-cols-2 gap-2">
+                  <button className="btn btn-small" disabled={busy} onClick={() => check('confirmed')}>{t('নিশ্চিত', 'Confirmed')}</button>
+                  <button className="btn btn-small" disabled={busy || i.verify === 'no_answer'} onClick={() => check('no_answer')}>{t('ধরেনি', 'No answer')}</button>
+                  <button className="btn btn-small" disabled={busy || i.verify === 'disputed'} onClick={() => check('disputed')}>{t('তথ্যে গরমিল', 'Disputed')}</button>
+                  <button className="btn btn-small btn-red" disabled={busy} onClick={() => { if (confirm(t('এটি কি নিশ্চিতভাবে ভুয়া বা ভুল?', 'Are you sure this is false or a mistake?'))) void check('false') }}>{t('ভুয়া', 'False')}</button>
                 </div>
               </div>
             )}
           </section>
         )}
+        {checks.length > 0 && <details className="border-t border-line"><summary className="flex min-h-11 cursor-pointer items-center font-semibold">{t(`যাচাইয়ের ইতিহাস (${n(checks.length)})`, `History of checks (${checks.length})`)}</summary><ul className="pb-2">{checks.map((v) => <li key={v.id} className="py-1 text-[15px]"><b>{say(VERIFY[v.result])}</b> · {v.by_name} <span className="text-soft">· {ago(v.at, Date.parse(now))}</span>{v.note && <span className="block break-words">“{v.note}”</span>}</li>)}</ul></details>}
         {!open && i.status !== 'merged' && <button className="btn btn-small" onClick={() => act({ type: 'reopen', incident_id: i.id })}>{t('আবার খুলুন', 'Open again')}</button>}
 
         <section>
@@ -162,8 +177,9 @@ export function IncidentDetail({ id, onClose }: { id: string; onClose: () => voi
           <h3 className="border-t border-line pt-3 text-[17px] font-bold">{t(`রিপোর্ট (${n(reports.length)})`, `Reports (${reports.length})`)}</h3>
           <ul>{reports.map((r) => (
             <li key={r.id} className="border-b border-line py-2 text-[15px]">
-              <p className="flex gap-2 font-semibold"><span className="flex-1">{say(CHANNEL[r.channel])} <span className="tnum font-normal select-all">{sosId(r.id)}</span>{r.household_code && ` · ${r.household_code}`}</span><span className="font-normal text-soft">{ago(r.created_at, Date.parse(now))}</span></p>
+              <p className="flex gap-2 font-semibold"><span className="flex-1">{r.org_id ? (world.organizations ?? []).find((o) => o.id === r.org_id)?.name ?? say(CHANNEL.org) : say(CHANNEL[r.channel])} <span className="tnum font-normal select-all">{sosId(r.id)}</span>{r.household_code && ` · ${r.household_code}`}</span><span className="font-normal text-soft">{ago(r.created_at, Date.parse(now))}</span></p>
               {r.raw_text && <p className="break-words">“{r.raw_text}”</p>}
+              {r.photo_path && <ReportPhoto id={r.id} />}
               <p className="text-[14px] text-soft">{[r.people != null && t(`${n(r.people)} জন`, `${r.people} people`), r.water_level != null && say(WATER_LABEL[r.water_level]), r.read_by === 'gemini' && t('Gemini পড়েছে', 'read by Gemini'), r.read_by === 'rules' && t('নিয়ম দিয়ে পড়া', 'read by rules'), r.match_score != null && t(`মিল ${n(Math.round(r.match_score * 100))}%`, `match ${Math.round(r.match_score * 100)}%`), r.flags.includes('copied') && t('কপি করা', 'copied text'), r.flags.includes('location_mismatch') && t('জায়গা মেলে না', 'location mismatch')].filter(Boolean).join(' · ')}</p>
               {open && reports.length > 1 && <button className="min-h-9 text-[14px] font-semibold underline" disabled={busy} onClick={() => act({ type: 'unlink', report_id: r.id })}>{t('এটি আলাদা ঘটনা', 'This is a different incident')}</button>}
             </li>
@@ -173,11 +189,12 @@ export function IncidentDetail({ id, onClose }: { id: string; onClose: () => voi
         {open && (fix ? <Correct i={i} onDone={() => setFix(false)} /> : <button className="btn btn-small" onClick={() => setFix(true)}>{t('ফোনে জেনে তথ্য ঠিক করুন', 'Correct details after a call')}</button>)}
         {open && free.length > 0 && (
           <div className="flex gap-2"><select className="field !min-h-10 !py-1" aria-label={t('নিজে দল বাছুন', 'Choose a team yourself')} value={pick} onChange={(e) => setPick(e.target.value)}><option value="">{t('নিজে দল বাছুন', 'Choose a team yourself')}</option>{free.map((x) => <option key={x.id} value={x.id}>{x.name} ({n(x.capacity)})</option>)}</select>
-            <button className="btn btn-small" disabled={!pick || busy} onClick={byHand}>{t('পাঠান', 'Send')}</button></div>
+            <button className="btn btn-small" disabled={!pick || busy} onClick={() => byHand()}>{t('পাঠান', 'Send')}</button></div>
         )}
         {jobs.length > 0 && <section><h3 className="border-t border-line pt-3 text-[17px] font-bold">{t('দলের কাজ', 'Team tasks')}</h3>{jobs.map((a) => {
           const team = world.teams.find((x) => x.id === a.team_id), sh = world.shelters.find((x) => x.id === a.shelter_id)
-          return <div key={a.id} className="border-b border-line py-2 text-[15px]"><p><b>{team?.name}</b> · {say(JOB[a.status])} · {t(`${n(a.minutes)} মিনিট`, `${a.minutes} min`)}{sh && ` · ${sh.name}`}</p>{a.note === 'new_route' && <p className="font-semibold text-leafdark">{t('রাস্তা বন্ধ হওয়ায় নতুন পথ দেওয়া হয়েছে', 'New route after a road was blocked')}</p>}{a.note === 'blocked' && <p className="font-semibold text-sosdark">{t('রাস্তা বন্ধ, দল ছেড়ে দেওয়া হয়েছে', 'Road blocked, the team was released')}</p>}<p className="text-[14px] text-soft">{t('অনুমোদন', 'Approved by')}: {a.approved_by}</p>
+          return <div key={a.id} className="border-b border-line py-2 text-[15px]"><p><b>{team?.name}</b> · {say(jobWord(a))} · {t(`${n(a.minutes)} মিনিট`, `${a.minutes} min`)}{sh && ` · ${sh.name}`}</p>{a.note === 'new_route' && <p className="font-semibold text-leafdark">{t('রাস্তা বন্ধ হওয়ায় নতুন পথ দেওয়া হয়েছে', 'New route after a road was blocked')}</p>}{a.note?.startsWith('declined:') && <p className="font-semibold text-sosdark">{t('দল যেতে পারেনি', 'The crew could not go')}: {say(DECLINE[a.note.slice(9) as DeclineReason] ?? { bn: '', en: '' })}</p>}{a.note === 'blocked' && <p className="font-semibold text-sosdark">{t('রাস্তা বন্ধ, দল ছেড়ে দেওয়া হয়েছে', 'Road blocked, the team was released')}</p>}<p className="text-[14px] text-soft">{t('অনুমোদন', 'Approved by')}: {a.approved_by}</p>
+            {a.status === 'approved' && <Carry i={i} teamId={a.team_id} people={a.people_planned} />}
             {isActive(a) && <button className="min-h-9 text-[14px] font-semibold underline" disabled={busy} onClick={() => act({ type: 'progress', assignment_id: a.id, status: 'cancelled' })}>{t('দলকে ফিরিয়ে আনুন', 'Call the team back')}</button>}</div>
         })}</section>}
       </div>

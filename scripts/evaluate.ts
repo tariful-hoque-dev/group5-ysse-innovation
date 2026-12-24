@@ -5,7 +5,7 @@
  */
 import { writeFileSync } from 'node:fs'
 import { CONFIG } from '../src/core/config'
-import { duplicates, SETUP, simulate, speed, type Out, type Way } from './flood'
+import { duplicates, judge, SETUP, simulate, speed, type Out, type Way } from './flood'
 
 const final = process.argv.includes('final'), seeds = final ? Array.from({ length: 20 }, (_, k) => 4001 + k) : [1, 2, 3, 4]
 const loads = { busy: { ...SETUP, reports: 90, boats: 14, trucks: 4, ambulances: 3 }, overload: SETUP }, ways: Way[] = ['fcfs_reports', 'fcfs_incidents', 'resqnet']
@@ -20,5 +20,7 @@ for (const [name, setup] of Object.entries(loads)) {
 }
 const d = seeds.slice(0, 10).map((s) => duplicates(s)).reduce((a, b) => { for (const k of Object.keys(a) as (keyof typeof a)[]) a[k] += b[k]; return a })
 const dup = { precision: round((d.tp / (d.tp + d.fp)) * 100), recall: round((d.tp / (d.tp + d.fn)) * 100), ...d }, sp = speed(1000)
-console.log(dup, sp)
-if (final) writeFileSync('src/data/results.json', JSON.stringify({ madeAt: new Date().toISOString(), seeds: seeds.length, ...out, dup, speed: sp, settings: { linkAt: CONFIG.duplicate.linkAt, reviewAt: CONFIG.duplicate.reviewAt } }, null, 1))
+const j = seeds.slice(0, 10).map((s) => judge(s)).reduce((a, b) => { for (const k of Object.keys(a) as (keyof typeof a)[]) a[k] += b[k]; return a }), pct = (a: number, b: number) => round((a / b) * 100)
+const scores = { reliabilityAuc: pct(j.wins, j.pairs), falseAlarms: j.fake, falseCalledFirst: pct(j.fakeCalled, j.fake), realIncidents: j.real, realCalledFirst: pct(j.realCalled, j.real), severe: j.grave, severeNamedHigh: pct(j.graveHigh, j.grave), others: j.rest, othersNamedHigh: pct(j.restHigh, j.rest) }
+console.log(dup, sp, scores)
+if (final) writeFileSync('src/data/results.json', JSON.stringify({ madeAt: new Date().toISOString(), seeds: seeds.length, ...out, dup, scores, speed: sp, settings: { linkAt: CONFIG.duplicate.linkAt, reviewAt: CONFIG.duplicate.reviewAt } }, null, 1))

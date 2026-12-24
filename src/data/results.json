@@ -1,5 +1,5 @@
 {
- "madeAt": "2026-12-23T21:02:29.850Z",
+ "madeAt": "2026-12-24T00:01:13.664Z",
  "seeds": 20,
  "busy": {
   "setup": {
@@ -123,9 +123,20 @@
   "truth": 1845,
   "incidents": 2503
  },
+ "scores": {
+  "reliabilityAuc": 87.2,
+  "falseAlarms": 108,
+  "falseCalledFirst": 100,
+  "realIncidents": 2395,
+  "realCalledFirst": 21,
+  "severe": 1703,
+  "severeNamedHigh": 95.7,
+  "others": 692,
+  "othersNamedHigh": 39.9
+ },
  "speed": {
-  "readMs": 1063,
-  "planMs": 84,
+  "readMs": 792,
+  "planMs": 73,
   "incidents": 584
  },
  "settings": {

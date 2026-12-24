@@ -47,6 +47,16 @@ export default function Results() {
         </ul>
       </section>
       <section className="card mt-5 p-4 sm:p-6">
+        <h2 className="text-[20px] font-bold">{t('দুটি নম্বর কতটা ঠিক', 'How good the two scores are')}</h2>
+        <p className="mt-1 mb-3 max-w-[62ch] text-soft">{t(`১০টি বানানো বন্যা, ${n(R.scores.realIncidents)}টি আসল ঘটনা আর ${n(R.scores.falseAlarms)}টি ভুয়া খবর, উত্তর আগে থেকে জানা।`, `10 made-up floods with ${R.scores.realIncidents} real incidents and ${R.scores.falseAlarms} false alarms, where the answer is known.`)}</p>
+        <ul className="max-w-[70ch] list-disc space-y-2 pl-5 text-[18px]">
+          <li>{t(`আসল ঘটনা ভুয়া খবরের চেয়ে বেশি নির্ভরযোগ্যতার নম্বর পেয়েছে ${n(R.scores.reliabilityAuc)}% বার (এলোমেলো হলে ৫০%)।`, `A real incident got a higher reliability score than a false alarm ${R.scores.reliabilityAuc}% of the time (guessing gives 50%).`)}</li>
+          <li>{t(`ভুয়া খবরের ${n(R.scores.falseCalledFirst)}% আগে ফোন করে যাচাই করতে বলা হয়েছে। আসল ঘটনার ${n(R.scores.realCalledFirst)}%-এও আগে ফোন করতে হয়েছে।`, `For ${R.scores.falseCalledFirst}% of false alarms it asked for a phone call first. It also asked for one in ${R.scores.realCalledFirst}% of real incidents.`)}</li>
+          <li>{t(`মারাত্মক ঘটনার ${n(R.scores.severeNamedHigh)}% “চরম” বা “বেশি” নাম পেয়েছে। কম মারাত্মক ঘটনার ${n(R.scores.othersNamedHigh)}%-ও পেয়েছে, তাই দল বাছতে নাম নয়, পুরো নম্বর দেখা হয়।`, `${R.scores.severeNamedHigh}% of severe incidents were named Critical or High. So were ${R.scores.othersNamedHigh}% of the less severe ones, so teams are matched by the full score, not by the name.`)}</li>
+          <li>{t('বানানো ভুয়া খবরগুলো এক ধরনের (কপি করা পোস্ট)। আসল গুজব আরও নানা রকম, তাই আসল জীবনে ফল খারাপ হতে পারে। আসল চিহ্নিত তথ্য আমাদের কাছে নেই।', 'The made-up false alarms are all of one kind (copied posts). Real rumours vary more, so real results can be worse. We have no real labelled data.')}</li>
+        </ul>
+      </section>
+      <section className="card mt-5 p-4 sm:p-6">
         <h2 className="text-[20px] font-bold">{t('একসাথে ১,০০০ রিপোর্ট', '1,000 reports at once')}</h2>
         {live.reports ? <dl className="mt-4 grid gap-6 sm:grid-cols-4">{([[n(live.lost ?? 0), t('টি রিপোর্ট হারিয়েছে', 'reports lost')], [n(live.saveSeconds ?? 0), t('সেকেন্ডে সব জমা', 'seconds to save all')], [n(live.allReadSeconds ?? 0), t(`সেকেন্ডে ${n(live.onMap ?? 0)}টি ম্যাপে, বাকিগুলো মানুষ দেখবে`, `seconds until ${live.onMap} were on the map; a person sees the rest`)], [n(live.appSeconds ?? 0), t('সেকেন্ডে একটি SOS ম্যাপে', 'seconds from one SOS to the map')]] as const).map(([v, l]) => <div key={l}><dd className="tnum text-[46px] leading-none font-bold text-deep">{v}</dd><dt className="mt-1">{l}</dt></div>)}</dl> : <p className="mt-2">{t('লাইভ সার্ভারের পরীক্ষা এখনো বাকি।', 'The test on the live server is not done yet.')}</p>}
         {live.madeAt && <p className="mt-4 text-soft">{t('লাইভ সার্ভারে মাপা', 'Measured on the live server')}: {n(live.madeAt.slice(0, 10))}</p>}

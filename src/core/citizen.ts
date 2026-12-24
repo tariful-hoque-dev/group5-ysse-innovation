@@ -23,6 +23,7 @@ export type PublicFacts = {
   road_blocks: { id: string; lat: number; lng: number; radius_m: number; affects: 'road' | 'water' | 'both'; label: string; marked_at: string }[]
   water_levels: { station: string; lat: number; lng: number; level_m: number; danger_m: number; measured_at: string; source_url: string | null }[]
   areas: { union_id: string; count: number }[]
+  alerts?: { id: string; level: 'info' | 'watch' | 'danger'; bn: string; en: string | null; union_ids: string[]; source: string | null; created_at: string; ends_at: string }[]
 }
 /** News about one SOS, once for each step that really happened. */
 export function sosNotice(o: { id: string; short: string; mode: Mode; received_at: string | null }, s: Seen | undefined, now: string): Omit<Notice, 'read'> | null {
@@ -38,6 +39,7 @@ export function sosNotice(o: { id: string; short: string; mode: Mode; received_a
 /** Warnings for everybody, made only from facts the control room has entered. */
 export function areaNotices(f: PublicFacts, mode: Mode): Omit<Notice, 'read'>[] {
   return [
+    ...(f.alerts ?? []).map((a) => ({ id: `alert:${a.id}`, kind: 'alert' as const, bad: a.level === 'danger', at: a.created_at, href: '/', mode, bn: a.bn, en: a.en ?? a.bn, ...(a.source ? { subBn: `সূত্র: ${a.source}`, subEn: `Source: ${a.source}` } : {}) })),
     ...f.water_levels.filter((w) => w.level_m >= w.danger_m).map((w) => ({ id: `water:${w.station}:${w.measured_at}`, kind: 'alert' as const, bad: true, at: w.measured_at, href: '/map', mode, bn: `${w.station}: পানি বিপদসীমার উপরে`, en: `${w.station}: the river is above the danger level` })),
     ...f.road_blocks.map((b) => ({ id: `block:${b.id}`, kind: 'alert' as const, at: b.marked_at, href: '/map', mode, bn: b.affects === 'water' ? 'নৌপথ বন্ধ' : 'রাস্তা বন্ধ', en: b.affects === 'water' ? 'A waterway is blocked' : 'A road is blocked', subBn: b.label, subEn: b.label })),
   ]
@@ -47,6 +49,11 @@ export function addNotices(old: Notice[], fresh: (Omit<Notice, 'read'> | null)[]
   const have = new Set(old.map((x) => x.id)), add = fresh.filter((x): x is Omit<Notice, 'read'> => !!x && !have.has(x.id)).map((x) => ({ ...x, read: false }))
   return add.length ? [...add, ...old].sort((a, b) => b.at.localeCompare(a.at)).slice(0, 60) : old
 }
+
+/** Messages that still count here. One without unions is for everybody, and one we cannot place is shown rather than hidden. */
+export const alertsFor = (list: PublicFacts['alerts'], union: string | null | undefined, now: number) =>
+  (list ?? []).filter((a) => Date.parse(a.ends_at) > now && (!a.union_ids.length || !union || a.union_ids.includes(union)))
+    .sort((a, b) => ['danger', 'watch', 'info'].indexOf(a.level) - ['danger', 'watch', 'info'].indexOf(b.level) || b.created_at.localeCompare(a.created_at))
 
 export type FloodState = 'danger' | 'watch' | 'normal' | 'unknown'
 /** The flood line on the home page. An old reading is not a reading. */

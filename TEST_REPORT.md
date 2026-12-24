@@ -7,31 +7,36 @@ Tested on 24 December 2026, before the feature freeze. All SOS reports in these 
 | Kind of test | What it was |
 |---|---|
 | Browser simulation | Real Microsoft Edge (Chromium) on Windows 10, set to an Android user agent, touch, and phone screens. Slow, broken and missing network, GPS answers and permissions were simulated |
-| Automated tests | 143 tests of the engine, SMS reading and database rules (`npm test`), all passing |
+| Automated tests | 193 tests of the engine, SMS reading and database rules (`npm test`), all passing |
 | Direct requests | Calls to the server and the database to compare what the phone sent with what was stored |
 | Code inspection | Where marked below |
 | **Real Android phone** | **NOT TESTED.** No phone was connected. Nothing in this report is a real-device result |
 
 ## Result
 
+Everything below was run on the final code on the **live site**, in Drill mode.
+
 | | Cases |
 |---|---|
-| Cases run on the final code | 231 |
-| PASS | 230 |
-| WARNING | 1 |
+| Cases run | 331 |
+| PASS | 330 |
+| WARNING | 1 (first visit on slow 3G takes 9 to 12 seconds) |
 | FAIL left | 0 |
-| Also repeated on the live site | 203, with the same warning |
 
-| Area | Cases | Repeated on the live site |
-|---|---|---|
-| SOS and backend | 41 | 41 |
-| Location and permissions | 27 | 27 |
-| Mobile screens, Bangla, 320 to 430 px | 30 | 30 |
-| Mobile screens, English, 320 to 430 px | 30 | 30 |
-| Mobile screens, landscape | 9 | 9 |
-| Sign-in and saved data | 38 | 14 |
-| PWA, speed and offline | 20 | 16 |
-| Every screen, regression | 36 | 36 |
+| Area | Cases |
+|---|---|
+| SOS and backend | 41 |
+| Location and permissions | 27 |
+| Mobile screens, Bangla and English, 320 to 430 px | 60 |
+| Mobile screens, landscape | 9 |
+| Sign-in and saved data | 38 |
+| PWA, speed and offline | 20 |
+| Every screen, regression | 36 |
+| Rescue crew, SOS photo, alerts on the home page | 38 |
+| Control room on a desk screen | 36 |
+| Photo store, new tables and new addresses: attacks and rights | 26 |
+
+The rescue crew and control room cases used the real screens and the real rules with a stand-in for the account server and database, because we made no real accounts for testing. The same decisions were tested against the real database rules in the automated tests. The last 26 cases used the real database.
 
 ## Bugs found and fixed
 
@@ -58,6 +63,14 @@ Tested on 24 December 2026, before the feature freeze. All SOS reports in these 
 | 19 | Low | Team, About | Three small touch targets | Height under 40 px | At least 44 px | 320 to 430, case 3 PASS |
 | 20 | Low | Wrong address | An English "404" page with no way back | No page of our own | A Bangla page with SOS and Home, and a crash page with 999 | R30, W07 PASS. The crash page itself: NOT TESTED |
 
+### Found while adding the newest parts
+
+| # | Severity | Screen | What went wrong | Fix |
+|---|---|---|---|---|
+| 21 | Medium | Rescue team, control room | The "Street map" button sat half outside the left edge of the map | It is back in the right corner |
+| 22 | Medium | Rescue team | The main buttons were 48 px high instead of the planned 64 px, too small for wet hands | 64 px |
+| 23 | Low | Control room | The word for "Critical" ran into the next column | A shorter word and a wider column |
+
 ## Speed
 
 | Measure | Result (simulated, 400 kbit/s, 400 ms delay, slow processor) |
@@ -74,6 +87,7 @@ Tested on 24 December 2026, before the feature freeze. All SOS reports in these 
 - A real Android phone: touch, on-screen keyboard, real GPS, installing to the home screen, battery.
 - Scanning a QR with a camera between two phones. The same code was read from a picture file.
 - A notification arriving on a phone. Only the refusal of permission was tested.
+- A crew and an operator with real accounts, each on their own device, at the same time.
 - A real SMS. The control room number is not active yet, and the app says so.
 - Signing in with a real account in this round.
 - iPhone and browsers other than Chromium.
@@ -82,7 +96,8 @@ Tested on 24 December 2026, before the feature freeze. All SOS reports in these 
 
 - With no internet, no SMS and no boat nearby, an SOS cannot leave the phone. The app says so and never shows it as sent.
 - If the phone blocks its storage and the page is closed before sending, the SOS is lost. The page warns about it.
-- The app has no photo upload, so there was none to test.
+- A photo does not travel with an SOS that is handed over by QR. It goes when the phone itself has internet.
+- The photo test used picture files. A photo straight from a phone camera has not been tested.
 
 ## Every case
 
@@ -356,3 +371,118 @@ Tested on 24 December 2026, before the feature freeze. All SOS reports in these 
 | R31 | Registration on a phone that cannot save still shows the household ID | PASS | PASS |
 | R32 | Family member on a phone that cannot save: says it is not saved | PASS | PASS |
 | R33 | A status request that never answers does not stop later ones | PASS | PASS |
+
+### Rescue crew, SOS photo, home page alerts
+
+| ID | Case | Result |
+|---|---|---|
+| R1 | A free crew sees "free" and the duty button | PASS |
+| H1bn | A danger alert is at the top of the home page | PASS |
+| H2bn | An ended alert is not shown, and code in a message is only text | PASS |
+| H3bn | The forecast says it is a model estimate | PASS |
+| R16 | A crew that says no frees the case for others | PASS |
+| R2 | Off duty reaches the server | PASS |
+| R3 | The page offers to come back | PASS |
+| H4bn | Nothing runs off the screen | PASS |
+| H5bn | No error in the console | PASS |
+| R17 | The no is in the past list with its reason | PASS |
+| R4 | Open cases are listed | PASS |
+| P1 | There is a photo field | PASS |
+| P2 | The chosen photo is shown | PASS |
+| P3 | A broken file gets a clear answer and the first photo stays | PASS |
+| R5 | No phone number on the open list | PASS |
+| P4 | The SOS goes first, the photo after it | PASS |
+| P5 | The SOS itself holds no picture data | PASS |
+| P6 | With no signal the photo waits on the phone | PASS |
+| R5b | A crew can report people it sees | PASS |
+| R6 | An offer is stored and sends nobody | PASS |
+| R7 | The crew is told to wait | PASS |
+| H1en | A danger alert is at the top of the home page | PASS |
+| H2en | An ended alert is not shown, and code in a message is only text | PASS |
+| H3en | The forecast says it is a model estimate | PASS |
+| H4en | Nothing runs off the screen | PASS |
+| H5en | No error in the console | PASS |
+| P7 | My SOS says the photo is still waiting | PASS |
+| R8 | A new task asks yes or no first | PASS |
+| P8 | It goes later by itself | PASS |
+| P9 | Only the sending phone can add it | PASS |
+| P10 | No error in the console | PASS |
+| R9 | The photo loads only when asked | PASS |
+| R10 | Four reasons are offered | PASS |
+| R11 | Accept works with no signal and is kept | PASS |
+| R12 | It goes by itself when the signal is back | PASS |
+| R13 | Past tasks page opens | PASS |
+| R14 | Nothing runs off the screen | PASS |
+| R15 | No error in the console | PASS |
+
+### Control room on a desk screen
+
+| ID | Case | Result |
+|---|---|---|
+| A1 | Priority names are in the list | PASS |
+| A2 | Overview opens with counted numbers | PASS |
+| O1 | Priority names are in the list | PASS |
+| O2 | Overview opens with counted numbers | PASS |
+| A3 | Teams that did not answer are named | PASS |
+| A4 | Alerts tab opens | PASS |
+| O3 | Teams that did not answer are named | PASS |
+| O4 | Alerts tab opens | PASS |
+| A5 | A Drill alert is published | PASS |
+| O5 | A Drill alert is published | PASS |
+| A6 | It can be ended | PASS |
+| A7 | Organisations are listed | PASS |
+| O6 | It can be ended | PASS |
+| O7 | Organisations are listed | PASS |
+| O8 | An operator sees no button to add or check one | PASS |
+| A8 | An admin adds an organisation, not yet checked | PASS |
+| O9 | The map filter opens | PASS |
+| A9 | The map filter opens | PASS |
+| O10 | Choosing an upazila changes the map | PASS |
+| O11 | Everything comes back | PASS |
+| A10 | Choosing an upazila changes the map | PASS |
+| A11 | Everything comes back | PASS |
+| Z1 | 300 reports: near cases become groups, a press takes one apart | PASS |
+| O12 | The case shows its priority and verification | PASS |
+| Z2 | No error in the console | PASS |
+| O13 | It can be marked as disputed, with who and when | PASS |
+| A12 | The case shows its priority and verification | PASS |
+| A13 | It can be marked as disputed, with who and when | PASS |
+| O14 | Supplies move from the store to the team | PASS |
+| O15 | The total stays the same | PASS |
+| O16 | Nothing runs off the screen | PASS |
+| O17 | No error in the console | PASS |
+| A14 | Supplies move from the store to the team | PASS |
+| A15 | The total stays the same | PASS |
+| A16 | Nothing runs off the screen | PASS |
+| A17 | No error in the console | PASS |
+
+### Photo store and new addresses
+
+| ID | Case | Result |
+|---|---|---|
+| S1 | The photo store is private, JPEG only, 1 MB | PASS |
+| S2 | A Drill SOS is received | PASS |
+| S3 | No device: refused | PASS |
+| S4 | Another phone: refused | PASS |
+| S5 | Unknown report: the same answer | PASS |
+| S6 | Not a picture: refused | PASS |
+| S7 | PNG called JPEG: refused | PASS |
+| S8 | Over 900 kB: refused | PASS |
+| S9 | Strange report id: refused | PASS |
+| S10 | Nothing was stored by the refused tries | PASS |
+| S11 | The right phone: stored | PASS |
+| S12 | The report knows its photo | PASS |
+| S13 | The hidden place, phone model and glued-on code are gone | PASS |
+| S14 | The photo is one reason for trust | PASS |
+| S15 | Sending it again is harmless | PASS |
+| S16 | Looking without sign-in: refused | PASS |
+| S17 | Looking with a made-up token: refused | PASS |
+| S18 | The store does not open from the outside | PASS |
+| S19 | The public cannot put a file there | PASS |
+| S20 | The public cannot read or write the four new tables | PASS |
+| S21 | The public cannot call the team board | PASS |
+| S22alert | "alert" without sign-in: refused | PASS |
+| S22org | "org" without sign-in: refused | PASS |
+| S22issue | "issue" without sign-in: refused | PASS |
+| S23 | Public facts hold no phone, name or photo | PASS |
+| S24 | The forecast answers with 3 places | PASS |

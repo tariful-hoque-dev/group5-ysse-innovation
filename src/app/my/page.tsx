@@ -33,13 +33,14 @@ export default function MySos() {
     out.push({ label: t('নিরাপদ জায়গায়', 'In a safe place'), note: j?.shelter?.name, state: done ? 'done' : 'next' })
     return out
   }
+  const photoLine = (o: Outgoing) => o.photo_at ? t('পৌঁছেছে', 'Received') : o.photo_no ? t('পাঠানো যায়নি', 'Could not be sent') : o.photo ? t('SOS-এর পরে যাবে', 'Goes after the SOS') : ''
   // What the server answered, when it was reached but did not take the SOS.
   const refusal = (o: Outgoing) => { try { const e = JSON.parse(o.error ?? 'null') as { bn: string; en: string } | null; return e ? t(e.bn, e.en) : '' } catch { return '' } }
   const waiting = (o: Outgoing) => <div className="mt-4 space-y-3 text-left">{o.loose && <Note tone="bad">{t('এই ফোনে জমা রাখা যাচ্ছে না। পাঠানো না হওয়া পর্যন্ত এই পাতা বন্ধ করবেন না।', 'This phone cannot save it. Do not close this page until it is sent.')}</Note>}{(refusal(o) || msg) && <Note tone="bad">{refusal(o) || msg}</Note>}<div className="grid gap-3 sm:grid-cols-2"><button className="btn btn-main" disabled={busy || !online} onClick={send}><Icon name="wifi" />{busy ? t('পাঠানো হচ্ছে…', 'Sending…') : online ? t('আবার পাঠান', 'Try again now') : t('ইন্টারনেটের অপেক্ষায়', 'Waiting for internet')}</button><Link className="btn" href="/carry"><Icon name="qr" />{t('QR দিয়ে নৌকায় দিন', 'Hand to a boat by QR')}</Link></div></div>
   const now = list?.find((o) => o.id === fresh)
   if (now) {
     const got = !!now.received_at, state = sosState(got, seen[now.id])
-    const facts: [string, string][] = [[t('জায়গা', 'Place'), placeOf(now)], [t('সময়', 'Time'), clock(now.saved_at)], [t('অবস্থা', 'Status'), say(STATE_LABEL[state])]]
+    const facts: [string, string][] = [[t('জায়গা', 'Place'), placeOf(now)], [t('সময়', 'Time'), clock(now.saved_at)], [t('অবস্থা', 'Status'), say(STATE_LABEL[state])], ...(photoLine(now) ? [[t('ছবি', 'Photo'), photoLine(now)] as [string, string]] : [])]
     return (
       <Shell title={t('SOS এর অবস্থা', 'SOS status')}>
         {now.report.mode === 'drill' && <p className="mb-3"><Tag tone="solid">{t('মহড়া', 'Drill')}</Tag></p>}
@@ -71,7 +72,7 @@ export default function MySos() {
             </button>
             {show && <div className="px-4 pb-4">
               <dl className="rows mb-5 rounded-sm bg-mist px-3 text-[15px]">
-                {([[t('জায়গা', 'Place'), placeOf(o)], ...(r.water_level != null ? [[t('পানি', 'Water'), say(WATER_LABEL[r.water_level])]] : []), [t('দল', 'Team'), team ?? t('এখনো ঠিক হয়নি', 'Not assigned yet')], ...(r.mode === 'drill' ? [[t('ধরন', 'Kind'), t('মহড়া, আসল নয়', 'Drill, not real')]] : [])] as string[][]).map(([a, b]) => <div key={a} className="flex gap-4 py-2"><dt className="w-20 shrink-0 text-soft">{a}</dt><dd className="flex-1 text-right font-medium">{b}</dd></div>)}
+                {([[t('জায়গা', 'Place'), placeOf(o)], ...(r.water_level != null ? [[t('পানি', 'Water'), say(WATER_LABEL[r.water_level])]] : []), ...(photoLine(o) ? [[t('ছবি', 'Photo'), photoLine(o)]] : []), [t('দল', 'Team'), team ?? t('এখনো ঠিক হয়নি', 'Not assigned yet')], ...(r.mode === 'drill' ? [[t('ধরন', 'Kind'), t('মহড়া, আসল নয়', 'Drill, not real')]] : [])] as string[][]).map(([a, b]) => <div key={a} className="flex gap-4 py-2"><dt className="w-20 shrink-0 text-soft">{a}</dt><dd className="flex-1 text-right font-medium">{b}</dd></div>)}
               </dl>
               <Track stops={stops(o)} />
               {!o.received_at ? waiting(o) : <button className="press -ml-2 mt-4 min-h-11 rounded-sm px-2 text-[15px] font-medium text-soft" onClick={() => setDrop(o.id)}>{t('এই ফোন থেকে মুছুন', 'Remove from this phone')}</button>}

@@ -3,7 +3,7 @@ export type Danger = 'drowning' | 'building' | 'medical' | 'trapped' | 'food' | 
 /** 0 dry, 1 ankle, 2 knee, 3 waist, 4 chest, 5 roof. null means we do not know. */
 export type Water = 0 | 1 | 2 | 3 | 4 | 5 | null
 export type LocSource = 'home' | 'gps' | 'landmark' | 'union' | 'none'
-export type Channel = 'app' | 'sms' | 'qr' | 'call' | 'volunteer' | 'social'
+export type Channel = 'app' | 'sms' | 'qr' | 'call' | 'volunteer' | 'social' | 'org'
 export type Reason = { key: string; points?: number; bn: string; en: string }
 export type LatLng = { lat: number; lng: number }
 
@@ -41,6 +41,10 @@ export type Report = {
   flags: string[]
   text_key: string | null
   device_id: string | null
+  /** The organisation that told us, when a person in the control room wrote it down. */
+  org_id: string | null
+  /** Where the photo lies in the private store. */
+  photo_path: string | null
 }
 
 export type IncidentStatus = 'open' | 'assigned' | 'rescued' | 'merged' | 'false'
@@ -65,7 +69,7 @@ export type Incident = {
   danger: Danger
   reliability: number
   reliability_reasons: Reason[]
-  verify: 'none' | 'confirmed' | 'no_answer'
+  verify: 'none' | 'confirmed' | 'no_answer' | 'disputed'
   verified_by: string | null
   verified_at: string | null
   priority: number
@@ -137,12 +141,13 @@ export type Team = {
   status: 'free' | 'busy' | 'offline'
   phone: string | null
   can_treat: boolean
+  org_id?: string | null
   version: number
 }
 export type Resource = {
   id: string
   mode: Mode
-  kind: 'medkit' | 'ors' | 'lifejacket' | 'water' | 'vehicle'
+  kind: 'medkit' | 'ors' | 'lifejacket' | 'water' | 'food' | 'vehicle'
   name: string
   qty: number
   team_id: string | null
@@ -179,6 +184,8 @@ export type Assignment = {
   route: [number, number][]
   medkits_reserved: number
   reasons: Reason[]
+  /** When the team itself said yes. */
+  accepted_at?: string | null
   approved_by: string
   approved_at: string
   updated_at: string
@@ -266,6 +273,12 @@ export type Audit = {
   detail: string | null
 }
 
+export type Organization = { id: string; mode: Mode; name: string; kind: 'government' | 'ngo' | 'volunteer' | 'fire' | 'medical' | 'other'; phone: string | null; verified: boolean; created_at: string }
+/** A message from the control room to everybody. No unions means the whole area. */
+export type PublicAlert = { id: string; mode: Mode; level: 'info' | 'watch' | 'danger'; bn: string; en: string | null; union_ids: string[]; source: string | null; created_by: string; created_at: string; ends_at: string }
+export type Offer = { id: string; mode: Mode; incident_id: string; team_id: string; by_name: string; at: string; state: 'open' | 'used' | 'gone' }
+export type Verification = { id: string; mode: Mode; incident_id: string; result: 'confirmed' | 'no_answer' | 'disputed' | 'false'; by_name: string; at: string; note: string | null }
+
 /** One complete picture of a mode. Live and Drill each have their own. */
 export type World = {
   mode: Mode
@@ -284,6 +297,10 @@ export type World = {
   sms_messages: Sms[]
   area_status: AreaStatus[]
   audit_log: Audit[]
+  organizations: Organization[]
+  public_alerts: PublicAlert[]
+  offers: Offer[]
+  verifications: Verification[]
 }
 export type Table = Exclude<keyof World, 'mode'>
 /** Whole rows to write. Applying a patch twice gives the same result. */
@@ -306,4 +323,8 @@ export const emptyWorld = (mode: Mode): World => ({
   sms_messages: [],
   area_status: [],
   audit_log: [],
+  organizations: [],
+  public_alerts: [],
+  offers: [],
+  verifications: [],
 })

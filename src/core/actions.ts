@@ -8,7 +8,7 @@ import { readSilence } from './silence'
 import { matchScore } from './score'
 import { smsId } from './smstrail'
 import { phoneKey, readSms } from './text'
-import type { Assignment, Checkin, Household, Incident, LatLng, Patch, Report, Resource, RoadBlock, Shelter, Sms, Team, Water, WaterLevel, World } from './types'
+import type { Assignment, Checkin, Household, Incident, LatLng, Offer, Organization, Patch, PublicAlert, Report, Resource, RoadBlock, Shelter, Sms, Team, Water, WaterLevel, World } from './types'
 
 export type Role = 'admin' | 'operator' | 'responder' | 'volunteer'
 export type Actor = { name: string; role: Role; team_id: string | null }
@@ -17,9 +17,17 @@ export type Action =
   | { type: 'approve'; incident_id: string; team_id: string; shelter_id: string | null; people: number }
   | { type: 'move_team'; assignment_id: string; incident_id: string }
   | { type: 'progress'; assignment_id: string; status: 'on_way' | 'arrived' | 'done' | 'cancelled'; people_rescued?: number; note?: string }
+  | { type: 'accept'; assignment_id: string }
+  | { type: 'decline'; assignment_id: string; reason: DeclineReason }
+  | { type: 'duty'; team_id: string; on: boolean }
+  | { type: 'offer'; incident_id: string; team_id: string }
+  | { type: 'issue'; resource_id: string; team_id: string; qty: number }
+  | { type: 'org'; row: Row<Organization> }
+  | { type: 'alert'; level: PublicAlert['level']; bn: string; en: string | null; union_ids: string[]; hours: number; source: string | null }
+  | { type: 'end_alert'; alert_id: string }
   | { type: 'here'; team_id: string; lat: number; lng: number }
   | { type: 'road_blocked'; block_id?: string; assignment_id: string; lat: number; lng: number; affects: RoadBlock['affects']; label?: string }
-  | { type: 'verify'; incident_id: string; result: 'confirmed' | 'no_answer' | 'false' }
+  | { type: 'verify'; incident_id: string; result: 'confirmed' | 'no_answer' | 'disputed' | 'false'; note?: string }
   | { type: 'correct'; incident_id: string; change: Partial<Pick<Report, 'people' | 'children' | 'elderly' | 'sick' | 'water_level' | 'danger' | 'lat' | 'lng' | 'radius_m' | 'place_text'>> }
   | { type: 'merge'; report_id: string; accept: boolean }
   | { type: 'unlink'; report_id: string }
@@ -38,14 +46,18 @@ export type Action =
   | { type: 'ask_round'; union_ids: string[] }
   | { type: 'step'; checkin_id: string; step: number; note?: string }
 
+export const DECLINE = { broken: { bn: 'নৌকা বা গাড়ি নষ্ট', en: 'Boat or vehicle is broken' }, crew: { bn: 'লোক কম বা অসুস্থ', en: 'Not enough crew, or somebody is ill' }, unsafe: { bn: 'যাওয়া নিরাপদ নয়', en: 'It is not safe to go' }, other_job: { bn: 'আরেকটি উদ্ধারে আছি', en: 'We are on another rescue' } } as const
+export type DeclineReason = keyof typeof DECLINE
 export class Refused extends Error {
   constructor(readonly bn: string, readonly en: string) { super(en) }
 }
 const no = (bn: string, en: string): never => { throw new Refused(bn, en) }
 
-const FIELD: Action['type'][] = ['progress', 'road_blocked', 'block', 'here']
+const FIELD: Action['type'][] = ['progress', 'road_blocked', 'block', 'here', 'accept', 'decline', 'duty', 'offer']
 export function allowed(a: Action, who: Actor): boolean {
-  if (who.role === 'admin' || who.role === 'operator') return true
+  if (who.role === 'admin') return true
+  // Only an admin decides which organisation is trusted.
+  if (who.role === 'operator') return a.type !== 'org'
   if (who.role === 'responder') return FIELD.includes(a.type) || a.type === 'report'
   return a.type === 'report' || a.type === 'step'
 }
@@ -87,9 +99,10 @@ function send(c: Ctx, inc: Incident, team: Team, shelterId: string | null, peopl
   const a: Assignment = {
     id: newId(), mode: d.w.mode, incident_id: inc.id, team_id: team.id, shelter_id: shelter?.id ?? null, people_planned: planned, people_rescued: null,
     status: 'approved', minutes: Math.round(trip.minutes), distance_m: trip.distance_m, route: trip.route, medkits_reserved: kit,
-    reasons: inc.priority_reasons, approved_by: d.actor, approved_at: d.now, updated_at: d.now, note: null, version: 1,
+    reasons: inc.priority_reasons, approved_by: d.actor, approved_at: d.now, updated_at: d.now, note: null, version: 1, accepted_at: null,
   }
   d.put('assignments', a)
+  for (const o of d.all('offers')) if (o.state === 'open' && (o.team_id === team.id || o.incident_id === inc.id)) d.put('offers', { ...o, state: o.team_id === team.id && o.incident_id === inc.id ? 'used' : 'gone' })
   return a
 }
 
@@ -147,10 +160,83 @@ export function act(w: World, a: Action, who: Actor, now: string): Patch {
         d.log('cancelled', i.code, a.note ?? null)
       } else {
         const t = d.get('teams', x.team_id)
-        d.edit('assignments', x.id, { status: a.status, updated_at: now })
+        d.edit('assignments', x.id, { status: a.status, updated_at: now, accepted_at: x.accepted_at ?? now })
         if (a.status === 'arrived' && t && i.lat != null) d.edit('teams', t.id, { lat: i.lat, lng: i.lng! })
         d.log(a.status, i.code, t?.name ?? null)
       }
+      break
+    }
+    case 'accept': {
+      const x = job(a.assignment_id), i = incident(x.incident_id)
+      if (x.accepted_at || x.status === 'on_way' || x.status === 'arrived') return {}
+      if (!isActive(x)) no('এই কাজ আগেই শেষ হয়েছে', 'This task is already finished')
+      d.edit('assignments', x.id, { accepted_at: now })
+      d.log('accept', i.code, d.get('teams', x.team_id)?.name ?? null)
+      break
+    }
+    case 'decline': {
+      const x = job(a.assignment_id), i = incident(x.incident_id), why = DECLINE[a.reason] ?? no('কারণ বেছে নিন', 'Choose a reason')
+      if (x.status === 'cancelled') return {}
+      if (x.status !== 'approved') no('রওনা দেওয়ার পর না বলা যায় না। কন্ট্রোল রুমে ফোন করুন।', 'You have already left. Call the control room.')
+      release(c, x)
+      d.edit('assignments', x.id, { status: 'cancelled', updated_at: now, note: `declined:${a.reason}` })
+      // A broken boat must not be suggested for the next case.
+      if (a.reason === 'broken' || a.reason === 'crew') d.edit('teams', x.team_id, { status: 'offline' })
+      reopenIfNeeded(c, i.id)
+      d.log('decline', i.code, `${d.get('teams', x.team_id)?.name}: ${why.en}`)
+      break
+    }
+    case 'duty': {
+      if (who.role === 'responder' && a.team_id !== who.team_id) no('এটি অন্য দল', 'This is another team')
+      const t = d.get('teams', a.team_id) ?? no('দলটি পাওয়া যায়নি', 'Team not found'), to = a.on ? 'free' as const : 'offline' as const
+      if (t.status === 'busy') no('আগে হাতের কাজ শেষ করুন', 'Finish your task first')
+      if (t.status === to) return {}
+      d.edit('teams', t.id, { status: to })
+      refresh(c, { bn: `${t.name}-এর অবস্থা বদলেছে`, en: `${t.name} changed status` })
+      d.log('duty', t.name, a.on ? 'on duty' : 'off duty')
+      break
+    }
+    case 'offer': {
+      if (who.role === 'responder' && a.team_id !== who.team_id) no('এটি অন্য দল', 'This is another team')
+      const t = d.get('teams', a.team_id) ?? no('দলটি পাওয়া যায়নি', 'Team not found'), i = incident(a.incident_id)
+      if (i.status !== 'open') no('এই ঘটনায় এখন আর দল লাগবে না', 'This case does not need a team any more')
+      if (t.status !== 'free') no('আগে নিজেদের খালি দেখান', 'Show your team as free first')
+      if (d.all('offers').some((o) => o.team_id === t.id && o.incident_id === i.id && o.state === 'open')) return {}
+      d.put('offers', { id: newId(), mode: w.mode, incident_id: i.id, team_id: t.id, by_name: who.name, at: now, state: 'open' } as Offer)
+      d.log('offer', i.code, t.name)
+      break
+    }
+    case 'issue': {
+      const r = d.get('resources', a.resource_id) ?? no('সরঞ্জাম পাওয়া যায়নি', 'Supplies not found'), t = d.get('teams', a.team_id) ?? no('দলটি পাওয়া যায়নি', 'Team not found'), q = Math.floor(a.qty)
+      if (r.team_id) no('এটি গুদামের জিনিস নয়', 'This is not in the store')
+      if (!(q >= 1) || q > r.qty) no(`গুদামে আছে ${r.qty}`, `The store has ${r.qty}`)
+      d.edit('resources', r.id, { qty: r.qty - q, status: r.qty - q > 0 ? 'ready' : 'out' })
+      const own = d.all('resources').find((x) => x.team_id === t.id && x.kind === r.kind)
+      if (own) d.edit('resources', own.id, { qty: own.qty + q, status: 'ready' })
+      else d.put('resources', { ...r, id: newId(), qty: q, team_id: t.id, lat: null, lng: null, status: 'ready', version: 1 })
+      d.log('issue', t.name, `${r.name}: ${q}`)
+      break
+    }
+    case 'org': {
+      const old = d.get('organizations', a.row.id), name = (a.row.name ?? old?.name ?? '').trim().slice(0, 120)
+      if (!name) no('নাম লাগবে', 'A name is needed')
+      if (!old && d.all('organizations').some((o) => o.name.toLowerCase() === name.toLowerCase())) no('এই নামে আগেই একটি সংগঠন আছে', 'An organisation with this name already exists')
+      d.put('organizations', { id: old?.id ?? newId(), mode: w.mode, name, kind: a.row.kind ?? old?.kind ?? 'other', phone: a.row.phone === undefined ? old?.phone ?? null : a.row.phone?.slice(0, 20) || null, verified: a.row.verified ?? old?.verified ?? false, created_at: old?.created_at ?? now })
+      d.log('org', name, a.row.verified === undefined ? null : a.row.verified ? 'verified' : 'not verified')
+      break
+    }
+    case 'alert': {
+      const bn = a.bn.trim().slice(0, 300), hours = Math.max(1, Math.min(72, Math.round(a.hours) || 12))
+      if (bn.length < 5) no('বার্তাটি লিখুন', 'Write the message')
+      d.put('public_alerts', { id: newId(), mode: w.mode, level: ['info', 'watch', 'danger'].includes(a.level) ? a.level : 'info', bn, en: a.en?.trim().slice(0, 300) || null, union_ids: [...new Set(a.union_ids)].filter((u) => unionById(u)).slice(0, 60), source: a.source?.trim().slice(0, 160) || null, created_by: who.name, created_at: now, ends_at: new Date(Date.parse(now) + hours * 3600e3).toISOString() })
+      d.log('alert', a.level, bn.slice(0, 120))
+      break
+    }
+    case 'end_alert': {
+      const x = d.get('public_alerts', a.alert_id) ?? no('সতর্কতাটি পাওয়া যায়নি', 'Alert not found')
+      if (x.ends_at <= now) return {}
+      d.put('public_alerts', { ...x, ends_at: now })
+      d.log('end_alert', x.level, x.bn.slice(0, 120))
       break
     }
     case 'here': {
@@ -192,7 +278,8 @@ export function act(w: World, a: Action, who: Actor, now: string): Patch {
         d.edit('incidents', i.id, { verify: a.result, verified_by: who.name, verified_at: now })
         recalc(c, i.id)
       }
-      d.log(`verify_${a.result}`, i.code)
+      d.put('verifications', { id: newId(), mode: w.mode, incident_id: i.id, result: a.result, by_name: who.name, at: now, note: a.note?.trim().slice(0, 300) || null })
+      d.log(`verify_${a.result}`, i.code, a.note?.trim().slice(0, 120) || null)
       break
     }
     case 'correct': {
@@ -320,7 +407,8 @@ export function act(w: World, a: Action, who: Actor, now: string): Patch {
       break
     }
     case 'report': {
-      const r = blankReport({ ...a.report, mode: w.mode, received_at: now, status: 'saved', incident_id: null, suggested_incident_id: null, device_id: a.report.device_id ?? `staff:${who.name}` })
+      const org = a.report.channel === 'org' ? d.get('organizations', a.report.org_id) ?? no('সংগঠন বেছে নিন', 'Choose the organisation') : null
+      const r = blankReport({ ...a.report, org_id: org?.id ?? null, photo_path: null, flags: org?.verified ? ['org_verified'] : [], mode: w.mode, received_at: now, status: 'saved', incident_id: null, suggested_incident_id: null, device_id: a.report.device_id ?? `staff:${who.name}` })
       if (d.get('reports', r.id)) return {}
       d.put('reports', r); d.put('processing_queue', queueFor(r))
       d.log('report', r.channel)
@@ -390,6 +478,20 @@ function afterRoadChange(c: Ctx, why: { bn: string; en: string }) {
     }
   }
   refresh(c, why)
+}
+
+/** The photo of a report has arrived. The report may already belong to a case. */
+export function photoArrived(w: World, reportId: string, path: string, now: string): Patch {
+  const c = context(w, now, 'photo'), r = c.d.get('reports', reportId)
+  if (!r || r.photo_path) return {}
+  const row: Report = { ...r, photo_path: path }
+  c.d.put('reports', row)
+  const i = c.d.get('incidents', r.incident_id)
+  if (i && (i.status === 'open' || i.status === 'assigned')) {
+    c.byIncident.set(i.id, (c.byIncident.get(i.id) ?? []).map((x) => (x.id === r.id ? row : x)))
+    recalc(c, i.id)
+  }
+  return c.d.patch
 }
 
 export type SmsIn = { sender: string; body: string; received_at: string; via: Sms['via'] }

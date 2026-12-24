@@ -2,7 +2,7 @@
 import dynamic from 'next/dynamic'
 import { useMemo, useState } from 'react'
 import { isActive } from '@/core/allocate'
-import type { Action } from '@/core/actions'
+import { DECLINE, type Action, type DeclineReason } from '@/core/actions'
 import { newId } from '@/core/id'
 import { DANGER_LABEL, WATER_LABEL } from '@/core/score'
 import type { LatLng, World } from '@/core/types'
@@ -10,6 +10,7 @@ import { useAgo, useLang } from '@/lib/lang'
 import { DANGER_ICON, Icon } from './icons'
 import { Call, Note, Stepper } from './kit'
 import type { Line, Pin } from './map'
+import { ReportPhoto } from './photo'
 import { incidentPin, roundPin, squarePin } from './pins'
 import { askGps } from './place'
 import { placeName, TEAM_ICON } from './desk/incidents'
@@ -17,7 +18,7 @@ import { placeName, TEAM_ICON } from './desk/incidents'
 const FeniMap = dynamic(() => import('./map'), { ssr: false, loading: () => <div className="h-full bg-mist" /> })
 /** One task, big buttons, wet hands. Every button works with no signal. */
 export function Field({ world, teamId, act, now }: { world: World; teamId: string; act: (a: Action) => void; now?: string }) {
-  const { t, n, say, lang } = useLang(), ago = useAgo(), [count, setCount] = useState<number | null>(null), [block, setBlock] = useState<'' | 'ask' | 'tap' | 'gps'>('')
+  const { t, n, say, lang } = useLang(), ago = useAgo(), [count, setCount] = useState<number | null>(null), [block, setBlock] = useState<'' | 'ask' | 'tap' | 'gps'>(''), [nope, setNope] = useState(false)
   const team = world.teams.find((x) => x.id === teamId), job = world.assignments.find((a) => a.team_id === teamId && isActive(a)), i = job && world.incidents.find((x) => x.id === job.incident_id), sh = job && world.shelters.find((x) => x.id === job.shelter_id)
   const last = world.assignments.filter((a) => a.team_id === teamId && a.note === 'blocked').sort((a, b) => b.updated_at.localeCompare(a.updated_at))[0]
   const pins = useMemo<Pin[]>(() => [
@@ -34,7 +35,8 @@ export function Field({ world, teamId, act, now }: { world: World; teamId: strin
   if (!job || !i) return (
     <div className="space-y-5">
       {last && Date.now() - Date.parse(last.updated_at) < 3600e3 && <Note tone="info">{t('রাস্তা বন্ধ, অন্য পথ নেই। এই কাজ থেকে আপনাকে ছাড়া হয়েছে, ঘটনাটি আবার তালিকায় গেছে।', 'The way was blocked and there is no other way. You are released, and the incident is back on the list.')}</Note>}
-      <div className="card p-5"><p className="flex items-center gap-3 text-[17px] font-bold text-deep"><Icon name={TEAM_ICON[team.kind]} size={34} />{team.name}</p><p className="mt-2">{t('এখন কোনো কাজ নেই। কন্ট্রোল রুম কাজ দিলে এখানে আসবে।', 'No task now. It will appear here when the control room sends one.')}</p></div>
+      <div className="card p-5"><p className="flex items-center gap-3 text-[17px] font-bold text-deep"><Icon name={TEAM_ICON[team.kind]} size={34} />{team.name}</p><p className="mt-2">{t('এখন কোনো কাজ নেই। কন্ট্রোল রুম কাজ দিলে এখানে আসবে।', 'No task now. It will appear here when the control room sends one.')}</p>
+        <div className="mt-4 border-t border-line pt-3"><p className="mb-2 font-semibold">{team.status === 'offline' ? t('আপনারা এখন ছুটিতে, কাজ দেওয়া হবে না', 'You are off duty, so no task is given') : t('আপনারা এখন খালি, কাজ আসতে পারে', 'You are free, a task may come')}</p><button className={`btn w-full ${team.status === 'offline' ? 'btn-main' : ''}`} onClick={() => act({ type: 'duty', team_id: team.id, on: team.status === 'offline' })}>{team.status === 'offline' ? t('কাজে ফিরলাম', 'We are back on duty') : t('ছুটি নিচ্ছি', 'Go off duty')}</button></div></div>
       <div className="h-[46vh] overflow-hidden rounded border border-line"><FeniMap pins={pins} focus={idle} className="h-full" /></div>
     </div>
   )
@@ -51,13 +53,17 @@ export function Field({ world, teamId, act, now }: { world: World; teamId: strin
       </section>
       <div className="relative h-[42vh] overflow-hidden rounded border border-line"><FeniMap pins={pins} lines={lines} focus={focus} className="h-full" onPick={block === 'tap' ? send : undefined} />{block === 'tap' && <p className="absolute inset-x-3 top-3 z-[600] rounded bg-white p-3 shadow-2 font-bold" role="status">{t('যেখানে পথ বন্ধ, সেখানে চাপ দিন', 'Tap where the way is blocked')}</p>}</div>
       <div className="grid gap-3">
-        {job.status === 'approved' && <button className="btn btn-main min-h-[64px] text-[19px] font-bold" onClick={() => act({ type: 'progress', assignment_id: job.id, status: 'on_way' })}><Icon name="arrow" size={28} />{t('রওনা দিলাম', 'We are leaving')}</button>}
-        {(job.status === 'on_way' || job.status === 'blocked') && <button className="btn btn-main min-h-[64px] text-[19px] font-bold" onClick={() => act({ type: 'progress', assignment_id: job.id, status: 'arrived' })}><Icon name="pin" size={28} />{t('পৌঁছে গেছি', 'We have arrived')}</button>}
-        {job.status === 'arrived' && <div className="card p-4"><Stepper label={t('কতজনকে তুলেছেন?', 'How many are on board?')} icon="people" value={rescued} onChange={setCount} /><button className="btn btn-main mt-3 min-h-[64px] w-full text-[19px] font-bold" onClick={() => { act({ type: 'progress', assignment_id: job.id, status: 'done', people_rescued: rescued }); setCount(null) }}><Icon name="check" size={28} />{sh ? t('নিরাপদে পৌঁছে দিয়েছি', 'They are safe at the shelter') : t('উদ্ধার শেষ', 'Rescue complete')}</button>{rescued === 0 && <p className="mt-2 text-[15px]">{t('শূন্য মানে ওখানে কাউকে পাননি।', 'Zero means nobody was there.')}</p>}</div>}
+        {job.status === 'approved' && !job.accepted_at && (nope
+          ? <div className="card p-4"><p className="mb-2 font-bold">{t('কেন যেতে পারছেন না?', 'Why can you not go?')}</p><div className="grid gap-2">{(Object.keys(DECLINE) as DeclineReason[]).map((k) => <button key={k} className="btn" onClick={() => { setNope(false); act({ type: 'decline', assignment_id: job.id, reason: k }) }}>{say(DECLINE[k])}</button>)}<button className="min-h-11 font-semibold underline" onClick={() => setNope(false)}>{t('ফিরে যান', 'Go back')}</button></div></div>
+          : <><button className="btn btn-main !min-h-[64px] text-[19px] font-bold" onClick={() => act({ type: 'accept', assignment_id: job.id })}><Icon name="check" size={28} />{t('কাজটি নিলাম', 'We accept')}</button><button className="btn !min-h-[54px] text-[17px]" onClick={() => setNope(true)}>{t('যেতে পারব না', 'We cannot go')}</button></>)}
+        {job.status === 'approved' && job.accepted_at && <button className="btn btn-main !min-h-[64px] text-[19px] font-bold" onClick={() => act({ type: 'progress', assignment_id: job.id, status: 'on_way' })}><Icon name="arrow" size={28} />{t('রওনা দিলাম', 'We are leaving')}</button>}
+        {(job.status === 'on_way' || job.status === 'blocked') && <button className="btn btn-main !min-h-[64px] text-[19px] font-bold" onClick={() => act({ type: 'progress', assignment_id: job.id, status: 'arrived' })}><Icon name="pin" size={28} />{t('পৌঁছে গেছি', 'We have arrived')}</button>}
+        {job.status === 'arrived' && <div className="card p-4"><Stepper label={t('কতজনকে তুলেছেন?', 'How many are on board?')} icon="people" value={rescued} onChange={setCount} /><button className="btn btn-main mt-3 !min-h-[64px] w-full text-[19px] font-bold" onClick={() => { act({ type: 'progress', assignment_id: job.id, status: 'done', people_rescued: rescued }); setCount(null) }}><Icon name="check" size={28} />{sh ? t('নিরাপদে পৌঁছে দিয়েছি', 'They are safe at the shelter') : t('উদ্ধার শেষ', 'Rescue complete')}</button>{rescued === 0 && <p className="mt-2 text-[15px]">{t('শূন্য মানে ওখানে কাউকে পাননি।', 'Zero means nobody was there.')}</p>}</div>}
         {job.status !== 'arrived' && (block === 'ask' || block === 'gps' ? <div className="card border-sos p-4"><p className="mb-2 font-bold">{t('কোথায় পথ বন্ধ?', 'Where is the way blocked?')}</p><div className="grid gap-2 sm:grid-cols-2"><button className="btn" disabled={block === 'gps'} onClick={async () => { setBlock('gps'); try { const p = await askGps(9000); send({ lat: p.lat, lng: p.lng }) } catch { setBlock('tap') } }}><Icon name="pin" />{block === 'gps' ? t('খোঁজা হচ্ছে…', 'Finding you…') : t('আমি যেখানে আছি', 'Where I am now')}</button><button className="btn" onClick={() => setBlock('tap')}><Icon name="map" />{t('ম্যাপে দেখাই', 'Show on the map')}</button></div></div>
-          : <button className="btn btn-red min-h-[54px] text-[17px]" onClick={() => setBlock('ask')}><Icon name="block" />{t('পথ বন্ধ', 'The way is blocked')}</button>)}
-        {phones.map((p) => <Call key={p} to={p} mode={i.mode} className="btn min-h-[54px] text-[17px]" />)}
+          : <button className="btn btn-red !min-h-[54px] text-[17px]" onClick={() => setBlock('ask')}><Icon name="block" />{t('পথ বন্ধ', 'The way is blocked')}</button>)}
+        {phones.map((p) => <Call key={p} to={p} mode={i.mode} className="btn !min-h-[54px] text-[17px]" />)}
       </div>
+      {reports.some((r) => r.photo_path) && <section className="card p-4"><h2 className="mb-1 text-[17px] font-bold">{t('ছবি', 'Photo')}</h2><div className="flex flex-wrap gap-x-2">{reports.filter((r) => r.photo_path).slice(0, 4).map((r) => <ReportPhoto key={r.id} id={r.id} />)}</div></section>}
       {reports.some((r) => r.raw_text) && <section className="card p-4"><h2 className="mb-1 text-[17px] font-bold">{t('তারা যা লিখেছেন', 'What they wrote')}</h2>{reports.filter((r) => r.raw_text).slice(0, 4).map((r) => <p key={r.id} className="border-t border-line py-2">“{r.raw_text}” <span className="text-soft">{ago(r.created_at, now ? Date.parse(now) : undefined)}</span></p>)}</section>}
     </div>
   )

@@ -9,7 +9,7 @@ import { isMobile } from '@/core/citizen'
 import { writeSms } from '@/core/text'
 import type { Danger, Mode, Water } from '@/core/types'
 import { useLang } from '@/lib/lang'
-import { mark, myHome, sendNow, writeReport, type MyHome, type Outgoing } from '@/lib/store'
+import { mark, myHome, sendNow, smallPhoto, writeReport, type MyHome, type Outgoing } from '@/lib/store'
 import { Icon } from '@/ui/icons'
 import { DrillBar, Note, Row, Shell, Stepper, WaterGauge, useOnline } from '@/ui/kit'
 import { mePin } from '@/ui/pins'
@@ -29,6 +29,8 @@ export default function Sos() {
   const [people, setPeople] = useState(0), [children, setChildren] = useState(0), [elderly, setElderly] = useState(0), [sick, setSick] = useState(0)
   const [spot, setSpot] = useState<Spot | null>(null), [union, setUnion] = useState(''), [text, setText] = useState(''), [phone, setPhone] = useState('')
   const [home, setHome] = useState<MyHome | null>(null), [mode, setMode] = useState<Mode>('live'), [busy, setBusy] = useState(false), [need, setNeed] = useState<'' | 'outside' | NoGps>('')
+  const [photo, setPhoto] = useState<{ blob: Blob; url: string } | null>(null), [shot, setShot] = useState<'' | 'busy' | 'bad'>('')
+  const take = async (f: File) => { setShot('busy'); try { const blob = await smallPhoto(f); setPhoto((old) => { if (old) URL.revokeObjectURL(old.url); return { blob, url: URL.createObjectURL(blob) } }); setShot('') } catch { setShot('bad') } }
   // One press is one SOS: the lock stays on until the next page is open. The button is grey until the page can really answer it.
   const [up, setUp] = useState(false), lock = useRef(false), late = useRef<ReturnType<typeof setTimeout>>(undefined), words = useGpsWords()
   useEffect(() => {
@@ -65,7 +67,7 @@ export default function Sos() {
       }
       if (!s && !placed) { setNeed(why); document.getElementById('where')?.scrollIntoView({ behavior: 'smooth', block: 'center' }); return }
       try { if (phone) localStorage.setItem(PHONE, phone) } catch { /* private mode */ }
-      const o = await writeReport(build(s), mode)
+      const o = await writeReport(build(s), mode, photo?.blob)
       if (navigator.onLine) await Promise.race([sendNow(), new Promise((ok) => setTimeout(ok, 6000))])
       gone = true; open(o)
     } finally { if (!gone) { lock.current = false; setBusy(false) } }
@@ -74,7 +76,7 @@ export default function Sos() {
     if (lock.current) return
     if (!placed) { setNeed('off'); document.getElementById('where')?.scrollIntoView({ behavior: 'smooth', block: 'center' }); return }
     lock.current = true
-    const o = await writeReport(build(spot), mode)
+    const o = await writeReport(build(spot), mode, photo?.blob)
     await mark(o.id, { sms_opened_at: new Date().toISOString() })
     location.href = `sms:${NUMBER}${/iPhone|iPad/.test(navigator.userAgent) ? '&' : '?'}body=${encodeURIComponent(sms)}`
     setTimeout(() => open(o), 900)
@@ -112,6 +114,11 @@ export default function Sos() {
           <div className="space-y-4">
             <div><label className="label" htmlFor="phone">{t('আপনার ফোন নম্বর', 'Your phone number')}</label><input id="phone" className="field tnum" inputMode="tel" autoComplete="tel" placeholder="01XXX-XXXXXX" value={phone} onChange={(e) => setPhone(e.target.value)} maxLength={20} aria-describedby="phone-hint" /><p id="phone-hint" className={`mt-1 text-[14.5px] ${oddPhone ? 'text-warndark' : 'text-soft'}`}>{oddPhone ? t('নম্বরটি আরেকবার দেখুন। তবু SOS পাঠানো যাবে।', 'Check the number once more. The SOS can still be sent.') : t('দিলে আমরা ফোন করতে পারব', 'So we can call you')}</p></div>
             <div><label className="label" htmlFor="more">{t('আর কিছু বলার আছে?', 'Anything else?')}</label><textarea id="more" className="field" rows={2} maxLength={400} value={text} onChange={(e) => setText(e.target.value)} placeholder={t('যেমন: মসজিদের পাশে টিনের ঘর', 'For example: tin house beside the mosque')} /></div>
+            <div><p className="label">{t('ছবি (না দিলেও চলবে)', 'Photo (optional)')}</p>
+              {photo && <div className="mb-2 flex items-center gap-3">{/* eslint-disable-next-line @next/next/no-img-element */}<img src={photo.url} alt={t('আপনার তোলা ছবি', 'Your photo')} className="h-24 w-32 rounded border border-line object-cover" /><button type="button" className="btn btn-small" onClick={() => { URL.revokeObjectURL(photo.url); setPhoto(null) }}><Icon name="cross" size={18} />{t('ছবি বাদ দিন', 'Remove the photo')}</button></div>}
+              <label className="btn w-full"><Icon name="plus" />{shot === 'busy' ? t('ছবি তৈরি হচ্ছে…', 'Preparing the photo…') : photo ? t('অন্য ছবি দিন', 'Choose another photo') : t('ছবি তুলুন বা বাছুন', 'Take or choose a photo')}<input id="photo" type="file" accept="image/*" className="sr-only" disabled={shot === 'busy'} onChange={(e) => { const f = e.target.files?.[0]; if (f) void take(f); e.target.value = '' }} /></label>
+              <p className={`mt-1 text-[14.5px] ${shot === 'bad' ? 'text-sosdark' : 'text-soft'}`} role={shot === 'bad' ? 'alert' : undefined}>{shot === 'bad' ? t('এই ছবি নেওয়া যায়নি। অন্য ছবি দিন, অথবা ছবি ছাড়াই SOS পাঠান।', 'This photo could not be used. Choose another, or send the SOS without one.') : t('SOS আগে যাবে, ছবি পরে। ছবি শুধু কন্ট্রোল রুম আর আপনার উদ্ধারকারী দল দেখবে।', 'The SOS goes first, the photo after it. Only the control room and your rescue team can see it.')}</p>
+            </div>
           </div>
         </Step>
         <details className="card group">

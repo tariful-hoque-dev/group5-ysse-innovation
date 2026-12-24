@@ -6,7 +6,7 @@ Problem 04, DisasterTech. "Drill" means https://resqnet-bd.vercel.app/drill, whi
 
 | # | Challenge | What we did | See it |
 |---|---|---|---|
-| 1 | Many sources | App, SMS, QR, operator (calls, social posts) and volunteers all become one kind of report | Drill: press "Next report". Code: `src/core/pipeline.ts` |
+| 1 | Many sources | App (with a photo), SMS, QR, operator (calls, social posts), organisations, volunteers and rescue crews all become one kind of report | Drill: press "Next report". Code: `src/core/pipeline.ts` |
 | 2 | Duplicates | Distance 40%, time 15%, danger 15%, words 15%, people 15%. Sure: joined. Unsure: a person is asked | Drill > Inbox. 93.4% of joined pairs right, 61.1% of true pairs found by themselves |
 | 3 | Reliability | A score from 5 to 99 with reasons: registered ID, separate sources, GPS, river level, copied text, contradictions | Open any incident. Tests: "reliability and priority stay separate" |
 | 4 | Map | 48 areas of Feni, roads and rivers inside the app. A circle shows how unsure a place is | Drill map, also offline |
@@ -52,7 +52,7 @@ Problem 04, DisasterTech. "Drill" means https://resqnet-bd.vercel.app/drill, whi
 | 4 | Working product | The live link and the Drill |
 | 5 | Real intelligent part | `src/core`: matching, scoring, optimising, routing. AI only reads text |
 | 6 | Data validation | `/about`, source, date, licence and limit of each dataset. Every input is checked in `src/lib/clean.ts` |
-| 7 | Tests | `npm test`: 143 tests with normal, unusual and failing cases, listed on `/results` |
+| 7 | Tests | `npm test`: 193 tests with normal, unusual and failing cases, listed on `/results` |
 | 8 | Measured results | `/results`, with the weak points; `npm run evaluate -- final` |
 | 9 | Security | Row Level Security on every table, server-only writes, locked log, rate limits; `tests/db.test.ts` |
 | 10 | Future | `/about`, "The way to real use"; slide 10 |

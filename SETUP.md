@@ -4,7 +4,7 @@ Everything here uses free plans. Keys go only in `.env.local` and in Vercel, nev
 
 ## 1. Database (Supabase)
 
-Run `supabase/migrations/0001_schema.sql`, then `0002_schedule.sql`, in the SQL editor. In the second file, change the address to your own site.
+Run `supabase/migrations/0001_schema.sql`, `0002_schedule.sql` and `0003_ecosystem.sql`, in that order, in the SQL editor. In the second file, change the address to your own site. The third makes the private photo store `sos-photos` too. Always run a new file before you deploy the code that needs it.
 
 ## 2. Keys
 
@@ -45,6 +45,10 @@ One Android phone with a SIM stays in the control room, on a charger, with inter
 
 The phone should be used for nothing else, because every SMS it gets is forwarded. If it is quiet for 15 minutes, the control room shows a warning, and an operator can paste an SMS by hand.
 
-## 5. Check
+## 5. Copies of the data
+
+The free plan has no daily backups. Before a real operation, make a copy with `npx supabase db dump --db-url "..." -f copy.sql --data-only`, keep it somewhere safe, and delete it when it is no longer needed: it holds names and phone numbers.
+
+## 6. Check
 
 Open `/about`. "What is on right now" shows which parts work.

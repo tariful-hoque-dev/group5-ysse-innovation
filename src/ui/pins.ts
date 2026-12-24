@@ -9,4 +9,7 @@ export const squarePin = (icon: string, tone: string) =>
 /** Filled marker for the public map: one shape, one colour for each kind of place. */
 export const placePin = (icon: string, tone: string, selected = false) =>
   `<div style="position:absolute;transform:translate(-50%,-50%) ${selected ? 'scale(1.2)' : ''};width:28px;height:28px;display:grid;place-items:center;background:${tone};color:#fff;border:1.5px solid #fff;border-radius:8px;box-shadow:0 1px 5px #18243359">${svg(icon, 16)}</div>`
+/** Several cases close together. The number is how many, red when one of them is critical. */
+export const groupPin = (count: string, tone: string) =>
+  `<div style="position:absolute;transform:translate(-50%,-50%);min-width:42px;height:42px;padding:0 8px;border-radius:21px;display:grid;place-items:center;background:${tone};color:#fff;border:3px solid #fff;box-shadow:0 0 0 2px ${tone},0 1px 5px #18243359;font-weight:700;font-size:17px;line-height:1">${count}</div>`
 export const mePin = () => '<div style="position:absolute;transform:translate(-50%,-50%);width:20px;height:20px;border-radius:50%;background:#1f6fd1;border:3px solid #fff;box-shadow:0 0 0 1px #1f6fd1,0 1px 5px #18243359"></div>'

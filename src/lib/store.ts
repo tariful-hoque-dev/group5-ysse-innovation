@@ -30,7 +30,7 @@ export const kvSet = (k: string, v: unknown) => run('kv', 'readwrite', (s) => s.
 export const kvDel = (k: string) => run('kv', 'readwrite', (s) => s.delete(k))
 
 /** The true state of a report. 'received' is set only after the server says so. */
-export type Outgoing = { id: string; report: Report; own: boolean; saved_at: string; handed_at: string | null; sms_opened_at: string | null; received_at: string | null; error: string | null; loose?: boolean }
+export type Outgoing = { id: string; report: Report; own: boolean; saved_at: string; handed_at: string | null; sms_opened_at: string | null; received_at: string | null; error: string | null; loose?: boolean; photo?: Blob | null; photo_at?: string | null; photo_no?: string | null }
 
 const bell = typeof window === 'undefined' ? null : new EventTarget()
 export const onOutbox = (fn: () => void) => { bell?.addEventListener('change', fn); return () => bell?.removeEventListener('change', fn) }
@@ -40,7 +40,9 @@ const ring = () => bell?.dispatchEvent(new Event('change'))
 const held = new Map<string, Outgoing>()
 export const outbox = async () => [...(await run<Outgoing[]>('outbox', 'readonly', (s) => s.getAll()).catch(() => [])).filter((o) => !held.has(o.id)), ...held.values()].sort((a, b) => b.saved_at.localeCompare(a.saved_at))
 export async function saveOut(o: Outgoing) {
-  try { await run('outbox', 'readwrite', (s) => s.put({ ...o, loose: false })); held.delete(o.id) } catch { held.set(o.id, { ...o, loose: true }) }
+  const put = (x: Outgoing) => run('outbox', 'readwrite', (s) => s.put({ ...x, loose: false })).then(() => { held.delete(o.id); return true }, () => false)
+  // When the phone is full, the photo gives way so that the SOS itself is kept.
+  if (!(await put(o)) && !(o.photo && (await put({ ...o, photo: null, photo_no: JSON.stringify({ bn: 'এই ফোনে জায়গা নেই, তাই ছবি রাখা যায়নি', en: 'There is no room on this phone, so the photo was not kept' }) })))) held.set(o.id, { ...o, loose: true })
   ring()
 }
 export async function dropOut(id: string) { held.delete(id); await run('outbox', 'readwrite', (s) => s.delete(id)).catch(() => {}); ring() }
@@ -52,9 +54,9 @@ let guest = ''
 export function deviceId() {
   try { let d = localStorage.getItem('rq-device'); if (!d) localStorage.setItem('rq-device', (d = newId())); return d } catch { return (guest ||= newId()) }
 }
-export async function writeReport(r: Partial<Report>, mode: Mode): Promise<Outgoing> {
+export async function writeReport(r: Partial<Report>, mode: Mode, photo: Blob | null = null): Promise<Outgoing> {
   const report = blankReport({ channel: 'app', ...r, mode, device_id: deviceId() })
-  const o: Outgoing = { id: report.id, report, own: true, saved_at: report.created_at, handed_at: null, sms_opened_at: null, received_at: null, error: null }
+  const o: Outgoing = { id: report.id, report, own: true, saved_at: report.created_at, handed_at: null, sms_opened_at: null, received_at: null, error: null, ...(photo ? { photo, photo_at: null } : {}) }
   await saveOut(o)
   return o
 }
@@ -79,16 +81,46 @@ export function sendNow(): Promise<number> {
           } catch { /* no network: everything stays saved and is tried again */ }
         }
       }
-    } finally { busy = null; if (again) { again = false; void sendNow() } }
+    } finally { busy = null; void sendPhotos(); if (again) { again = false; void sendNow() } }
     return sent
   })()
   return busy
+}
+const waitsForPhoto = (o: Outgoing) => !!o.photo && !!o.received_at && !o.photo_at && !o.photo_no
+/** Photos go after the SOS itself, one at a time. A picture the server cannot use is not sent again. */
+let sending = false
+async function sendPhotos() {
+  if (sending) return
+  sending = true
+  try { for (const o of (await outbox()).filter(waitsForPhoto)) {
+    try {
+      const res = await fetch(`/api/photo?report=${o.id}`, { method: 'POST', headers: { 'content-type': 'image/jpeg', 'x-device': o.report.device_id ?? '' }, body: o.photo!, signal: AbortSignal.timeout(30000) })
+      if (res.ok) await mark(o.id, { photo_at: new Date().toISOString() })
+      else if (res.status < 500 && res.status !== 429) await mark(o.id, { photo_no: JSON.stringify((await res.json().catch(() => null))?.error ?? null) })
+      else return
+    } catch { return /* no network: tried again later */ }
+  } } finally { sending = false }
+}
+/** Makes a phone photo small enough for a weak network. Drawing it again also removes the hidden place and phone details. */
+export async function smallPhoto(f: Blob): Promise<Blob> {
+  const url = URL.createObjectURL(f)
+  try {
+    const img = new Image(); img.src = url; await img.decode()
+    for (const [side, q] of [[1280, 0.7], [960, 0.6], [720, 0.5]] as const) {
+      const k = Math.min(1, side / Math.max(img.naturalWidth, img.naturalHeight)), c = document.createElement('canvas')
+      c.width = Math.max(1, Math.round(img.naturalWidth * k)); c.height = Math.max(1, Math.round(img.naturalHeight * k))
+      c.getContext('2d')!.drawImage(img, 0, 0, c.width, c.height)
+      const b = await new Promise<Blob | null>((ok) => c.toBlob(ok, 'image/jpeg', q))
+      if (b && b.size < 600_000) return b
+    }
+    throw new Error('too large')
+  } finally { URL.revokeObjectURL(url) }
 }
 let started = false
 export function keepSending() {
   if (started) return
   started = true
-  const go = async () => { if (navigator.onLine && (await outbox().catch(() => [])).some((o) => !o.received_at)) void sendNow() }
+  const go = async () => { if (navigator.onLine && (await outbox().catch(() => [])).some((o) => !o.received_at || waitsForPhoto(o))) void sendNow() }
   addEventListener('online', go)
   document.addEventListener('visibilitychange', () => { if (!document.hidden) void go() })
   setInterval(go, 20000)

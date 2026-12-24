@@ -39,7 +39,7 @@ export async function refreshFacts(mode: Mode) {
   try {
     const j = await (await fetch(`/api/public?mode=${mode}`, { signal: AbortSignal.timeout(15000) })).json()
     if (!j.ok) return false
-    const facts = { ...s.facts, [mode]: { at: new Date().toISOString(), data: { shelters: j.shelters, road_blocks: j.road_blocks, water_levels: j.water_levels, areas: j.areas ?? [] } } }
+    const facts = { ...s.facts, [mode]: { at: new Date().toISOString(), data: { shelters: j.shelters, road_blocks: j.road_blocks, water_levels: j.water_levels, areas: j.areas ?? [], alerts: j.alerts ?? [] } } }
     put({ facts }); await kvSet('facts', facts).catch(() => {})
     if (mode === 'live') await tell(areaNotices(facts.live!.data, 'live'))
     return true

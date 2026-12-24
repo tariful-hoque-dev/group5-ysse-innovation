@@ -1,7 +1,7 @@
 {
- "madeAt": "2026-12-23T22:43:10.394Z",
- "total": 143,
- "passed": 143,
+ "madeAt": "2026-12-24T00:01:41.884Z",
+ "total": 193,
+ "passed": 193,
  "groups": {
   "SOS number": [
    [
@@ -219,6 +219,22 @@
     1
    ],
    [
+    "the public cannot read organizations",
+    1
+   ],
+   [
+    "the public cannot read public_alerts",
+    1
+   ],
+   [
+    "the public cannot read offers",
+    1
+   ],
+   [
+    "the public cannot read verifications",
+    1
+   ],
+   [
     "every table has RLS on",
     1
    ],
@@ -240,6 +256,212 @@
    ],
    [
     "nobody signed in can write or call the server functions",
+    1
+   ]
+  ],
+  "teams, photos, organisations and alerts on the real tables": [
+   [
+    "the photo store is private and takes only small JPEG files",
+    1
+   ],
+   [
+    "a slower writer cannot wipe out a photo",
+    1
+   ],
+   [
+    "a responder sees the board without a name, phone, words or exact place",
+    1
+   ],
+   [
+    "the board is empty for a vol account",
+    1
+   ],
+   [
+    "the board is empty for a none account",
+    1
+   ],
+   [
+    "the board is empty for a admin account",
+    1
+   ],
+   [
+    "the public cannot call the board",
+    1
+   ],
+   [
+    "a finished task moves to the past list, and the case closes for that phone",
+    1
+   ],
+   [
+    "an offer, a check, an alert and an organisation are saved and read back",
+    1
+   ],
+   [
+    "a check cannot be rewritten, not even by the server",
+    1
+   ],
+   [
+    "an offer cannot join Live and the Drill",
+    1
+   ],
+   [
+    "a new Drill also clears its organisations, alerts, offers and checks",
+    1
+   ],
+   [
+    "two crews that answer at the same moment cannot both change the task",
+    1
+   ]
+  ],
+  "a crew answers for itself": [
+   [
+    "accepts, then leaves; the time of the yes is kept",
+    1
+   ],
+   [
+    "says no: the case is open again and the same crew is not suggested for it",
+    1
+   ],
+   [
+    "a broken boat goes off duty, so nobody sends it again",
+    1
+   ],
+   [
+    "a no gives back the shelter places and the first aid box",
+    1
+   ],
+   [
+    "cannot answer for another crew, or say no after leaving",
+    1
+   ],
+   [
+    "the same answer sent twice by an offline phone changes nothing",
+    1
+   ],
+   [
+    "goes off duty only without a task",
+    1
+   ],
+   [
+    "an offer never sends anybody; a sent team closes the other offers",
+    1
+   ]
+  ],
+  "a crew reports what it sees": [
+   [
+    "is saved as a field report with its own source, and once even when sent twice",
+    1
+   ]
+  ],
+  "who may do what": [
+   [
+    "a crew cannot do this (0)",
+    1
+   ],
+   [
+    "a crew cannot do this (1)",
+    1
+   ],
+   [
+    "a crew cannot do this (2)",
+    1
+   ],
+   [
+    "a crew cannot do this (3)",
+    1
+   ],
+   [
+    "a volunteer cannot do this (4)",
+    1
+   ],
+   [
+    "a volunteer cannot do this (5)",
+    1
+   ],
+   [
+    "an operator cannot do this (6)",
+    1
+   ]
+  ],
+  "checking a report": [
+   [
+    "disputed lowers the trust, keeps the case on the list and stays in the history",
+    1
+   ],
+   [
+    "a photo adds a little trust, with the reason, and only once",
+    1
+   ],
+   [
+    "an organisation counts as trusted only after an admin has checked it",
+    1
+   ],
+   [
+    "a report cannot claim an organisation that does not exist",
+    1
+   ]
+  ],
+  "priority names": [
+   [
+    "follow the number",
+    1
+   ],
+   [
+    "danger to life is never below high",
+    1
+   ]
+  ],
+  "supplies": [
+   [
+    "works out what a crew should carry and what the store lacks",
+    1
+   ],
+   [
+    "hands out from the store without losing or inventing anything",
+    1
+   ]
+  ],
+  "public alerts": [
+   [
+    "reach the right unions, end by themselves and can be ended early",
+    1
+   ],
+   [
+    "become a notification with the source, and never run longer than 3 days",
+    1
+   ],
+   [
+    "an empty message is refused",
+    1
+   ]
+  ],
+  "the overview": [
+   [
+    "counts every case once, from the records",
+    1
+   ]
+  ],
+  "outside forecast": [
+   [
+    "uses today and later only, with the words of the weather office",
+    1
+   ],
+   [
+    "an empty or broken answer gives nothing instead of made-up numbers",
+    1
+   ]
+  ],
+  "photo files": [
+   [
+    "the hidden place and phone details are taken out",
+    1
+   ],
+   [
+    "anything glued on after the picture is cut off",
+    1
+   ],
+   [
+    "other files are refused",
     1
    ]
   ],

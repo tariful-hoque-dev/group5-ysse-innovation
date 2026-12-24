@@ -1,5 +1,6 @@
 import 'server-only'
 import { createHash, timingSafeEqual } from 'node:crypto'
+import { createClient } from '@supabase/supabase-js'
 import { Refused } from '@/core/actions'
 
 export const json = (body: unknown, status = 200) => Response.json(body, { status, headers: { 'cache-control': 'no-store' } })
@@ -8,6 +9,13 @@ export const sha = (s: string) => createHash('sha256').update(s).digest('hex')
 export const sameSecret = (a: string, b: string | undefined) => !!b && timingSafeEqual(Buffer.from(sha(a)), Buffer.from(sha(b)))
 /** We never store an address, only a short fingerprint of it for counting. */
 export const caller = (req: Request) => sha(`rq|${(req.headers.get('x-forwarded-for') ?? 'local').split(',')[0].trim()}`).slice(0, 16)
+
+/** A connection with the rights of the person who asks, never with ours. */
+export function asCaller(req: Request) {
+  const key = req.headers.get('authorization')?.replace(/^Bearer /, ''), url = process.env.NEXT_PUBLIC_SUPABASE_URL, pub = process.env.NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY
+  if (!key || !url || !pub) return null
+  return createClient(url, pub, { auth: { persistSession: false, autoRefreshToken: false }, global: { headers: { authorization: `Bearer ${key}` } } })
+}
 
 export function route(fn: (req: Request) => Promise<Response>) {
   return async (req: Request) => {

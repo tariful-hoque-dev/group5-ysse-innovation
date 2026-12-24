@@ -1,7 +1,7 @@
 'use client'
 import Link from 'next/link'
 import { useEffect, useMemo, useState } from 'react'
-import { floodState, sosState, STATE_LABEL } from '@/core/citizen'
+import { alertsFor, floodState, sosState, STATE_LABEL } from '@/core/citizen'
 import { unionAt } from '@/core/geo'
 import { sosId } from '@/core/id'
 import { HOSPITALS } from '@/data/hospitals'
@@ -10,6 +10,7 @@ import { nearest, useHere, wayTo } from '@/lib/here'
 import { useAgo, useLang } from '@/lib/lang'
 import { kvGet, myHome, type LastSay, type MyHome } from '@/lib/store'
 import { useMode } from '@/lib/usemode'
+import { ForecastCard } from '@/ui/forecast'
 import { Icon } from '@/ui/icons'
 import { Bones, DrillBar, Row, Section, Shell, Tag } from '@/ui/kit'
 
@@ -32,6 +33,11 @@ export default function Home() {
   return (
     <Shell wide>
       {mode === 'drill' && <DrillBar text={t('এটি মহড়া। এখানকার আশ্রয়কেন্দ্র, রাস্তা আর নদীর মাপ বানানো।', 'This is a Drill. The shelters, roads and river levels here are made up.')} />}
+      {alertsFor(data?.alerts, u?.id ?? home?.union_id, at ? Date.parse(at) : 0).slice(0, 3).map((a) => (
+        <section key={a.id} role={a.level === 'danger' ? 'alert' : 'status'} className={`mb-4 flex items-start gap-3 rounded border p-4 ${a.level === 'danger' ? 'border-sos bg-blush' : a.level === 'watch' ? 'border-[#e0b15d] bg-sand' : 'border-line bg-white'}`}>
+          <Icon name={a.level === 'info' ? 'info' : 'alert'} size={24} className={`mt-0.5 ${a.level === 'danger' ? 'text-sos' : a.level === 'watch' ? 'text-warndark' : 'text-deep'}`} />
+          <div className="min-w-0 flex-1"><p className="leading-snug font-semibold break-words">{t(a.bn, a.en ?? a.bn)}</p><p className="mt-1 text-[14.5px] text-soft">{t('কন্ট্রোল রুম', 'Control room')} · {ago(a.created_at)}{a.source && ` · ${t('সূত্র', 'Source')}: ${a.source}`}</p></div>
+        </section>))}
       <div className="grid grid-cols-1 items-start gap-x-6 gap-y-5 lg:grid-cols-[minmax(0,1fr)_minmax(0,1fr)]">
         <div className="space-y-5">
           <button className="press flex min-h-11 w-full items-center gap-2 rounded text-left" onClick={() => void ask()}>
@@ -75,6 +81,7 @@ export default function Home() {
                 {data.road_blocks.slice(0, 3).map((b) => <Row key={b.id} icon="block" tone="text-sosdark" title={b.affects === 'water' ? t('নৌপথ বন্ধ', 'Waterway blocked') : t('রাস্তা বন্ধ', 'Road blocked')} text={`${b.label ? `${b.label} · ` : ''}${ago(b.marked_at)}`} href={`/map${q}`} />)}
                 {!data.road_blocks.length && <Row icon="check" tone="text-leaf" title={t('কোনো বন্ধ রাস্তার খবর নেই', 'No closed road is reported')} />}
               </div>)}
+            <ForecastCard className="card mt-3 p-4" />
           </Section>
           <Section title={t('কাছের জায়গা', 'Places nearby')} note={here ? undefined : t('জায়গা চালু করলে সবচেয়ে কাছেরটা আগে আসবে', 'Turn on your location to see the closest first')} action={<Link href={`/map${q}`} className="press grid min-h-11 place-items-center rounded-sm px-2 text-[15px] font-semibold text-deep">{t('ম্যাপে দেখুন', 'Open map')}</Link>}>
             <div role="tablist" className="seg mb-2">{(['hospital', 'shelter'] as const).map((k) => <button key={k} role="tab" aria-selected={tab === k} onClick={() => setTab(k)}>{k === 'hospital' ? t('হাসপাতাল', 'Hospitals') : t('আশ্রয়কেন্দ্র', 'Shelters')}</button>)}</div>

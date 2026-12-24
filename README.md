@@ -17,30 +17,32 @@ Built by Group 5 for YSSE INNOVATION 1.0, Problem 04 (DisasterTech). It covers a
 
 | Step | What happens |
 |---|---|
-| **Ask for help** | Tap where the water is on your body, then SOS. No login. Works in Bangla and English. |
+| **Ask for help** | Tap where the water is on your body, then SOS. Add a photo if you like: it goes after the SOS, so it never holds it up. No login. Bangla and English. |
 | **No internet** | Send an SMS such as `SOS RQ4821 6P 2C ROOF`. With no signal, a boat's phone scans your QR code and carries the SOS until it finds internet. |
 | **One incident, not five** | Reports of the same event are joined by distance, time, danger, words and number of people. When it is not sure, it asks a person. |
-| **Who first** | Priority = chance that help is needed × people × severity ÷ travel time, more for long waits. Every score shows its reasons. |
+| **Who first** | Priority = chance that help is needed × people × severity ÷ travel time, more for long waits. Every score shows its reasons and a name: Critical, High, Medium or Low. |
 | **Who goes** | A suggestion of team, route and shelter that fits water depth, boat size, first aid and free places. **A person approves every team.** |
-| **On the boat** | One big button at a time. The responder page keeps working with no internet and sends its updates later. |
+| **On the boat** | The crew accepts, or says why it cannot go and the plan is made again. One big button at a time. The responder page keeps working with no internet and sends its updates later. |
 | **Blocked way** | One tap, and the plan is made again for everybody it touches. |
 | **Silence** | Asks registered homes "Are you safe?" and shows areas that are unusually quiet. Silence alone never sends a boat. |
 | **Where to look first** | Every area gets a risk score with its reasons: people waiting, children, elderly and sick, the river, and quiet homes. |
+| **What to carry** | Water, food, ORS, first aid and life jackets for each case, and what the store lacks for one day. |
+| **Alerts for everybody** | The control room publishes a warning with its source and end time. It shows on the home page. |
 | **Every SMS followed** | Arrived, read, on the map, team, safe. The reply is written for the operator and says only what is true. |
 
 ## Screens
 
 | Screen | Address | What is on it |
 |---|---|---|
-| Home | `/` | Your place, SOS button, 999, flood status, closed roads, nearest hospitals and open shelters, family status |
-| SOS | `/sos` | Danger, water level, people, place with a small map, contact |
+| Home | `/` | Alerts, your place, SOS button, 999, flood status, closed roads, nearest hospitals and open shelters, family status |
+| SOS | `/sos` | Danger, water level, people, place with a small map, contact, photo |
 | My SOS | `/my` | SOS number, status and every step |
 | Map | `/map` | Shelters, hospitals, closed roads, river levels, your own SOS, and a count of open SOS for each union |
 | Family | `/family` | Family ID, QR for a second phone, members kept on the phone, emergency contacts |
 | Notifications | `/alerts` | SOS steps, warnings, family check-in |
 | Profile | `/profile` | Phone number, language, notifications, privacy, staff sign-in |
-| Rescue team | `/team` | One task, the route, big buttons, works offline |
-| Control room | `/control`, `/drill` | The full desk. The Drill needs no login |
+| Rescue team | `/team` | Accept or refuse, one task, the route, open cases, past tasks, on or off duty, works offline |
+| Control room | `/control`, `/drill` | Overview, cases, map with filters, inbox, teams, organisations, supplies, alerts, log. The Drill needs no login |
 
 Add `?mode=drill` to a citizen page to use it with made-up data.
 
@@ -96,11 +98,13 @@ ResQNet was better in 20 of 20 floods. These are computer tests, not results fro
 
 ```bash
 npm install
-npm test                      # 143 tests: engine, SMS reading, database rules, and what happens when Gemini, SMS or the internet fails
+npm test                      # 193 tests: engine, SMS reading, database rules, and what happens when Gemini, SMS or the internet fails
 npm run evaluate -- final     # makes the table above again, about one minute
 npm run livecheck -- https://your-site 1000   # the live server test, Drill data only
 npm run dev                   # http://localhost:3210/drill needs no keys
 ```
+
+How good are the scores? In 10 made-up floods all 108 false alarms were sent to a phone check first, and 95.7% of severe incidents were named Critical or High. So were 39.9% of the less severe ones. Reports that were joined were right 93.4% of the time. We have no real labelled data. More on [Test results](https://resqnet-bd.vercel.app/results).
 
 Full setup with database, SMS phone and e-mail: [SETUP.md](SETUP.md).
 
@@ -109,12 +113,13 @@ Full setup with database, SMS phone and e-mail: [SETUP.md](SETUP.md).
 - Every table has Row Level Security. The browser can never write to a table; it asks the server.
 - Responders see only the case they were sent to. The public never sees names, phone numbers or places.
 - Names and phone numbers are removed before any text goes to Gemini.
+- Photos are in a private store. Only the phone that sent the SOS can add one, only staff on that case can see it, and hidden place and phone details are removed.
 - The log of decisions has a database lock: rows cannot be edited or deleted, not even by an admin in the app.
 - Drill data and real data can never mix, and phone numbers in the Drill cannot be dialled.
 
 ## What it cannot do yet
 
-It has not been tested with a real rescue team, has no agreement with 999, and has not been tested over satellite. River levels are typed in by an operator. In the Drill, calls to 999 and Facebook posts are simulated. The full list is on the [Limits and sources](https://resqnet-bd.vercel.app/about) page.
+It has not been tested with a real rescue team, has no agreement with 999, and has not been tested over satellite. River levels are typed in by an operator. The rain and river forecast is an estimate by a computer model. In the Drill, calls to 999 and Facebook posts are simulated. The full list is on the [Limits and sources](https://resqnet-bd.vercel.app/about) page.
 
 ## Team
 
@@ -128,8 +133,8 @@ It has not been tested with a real rescue team, has no agreement with 999, and h
 
 Instructor: Chowdhury Jameul Azim, Junior Associate.
 
-More: [every point of the question, with proof](ANSWERS.md) · [80-point checklist](CHECKLIST.md) · [phone test report](TEST_REPORT.md) · [setup guide](SETUP.md) · [how we work together](CONTRIBUTING.md)
+More: [the 18 points and their status](docs/STATUS_18.md) · [architecture and tables](docs/ARCHITECTURE.md) · [API](docs/API.md) · [every point of the question, with proof](ANSWERS.md) · [80-point checklist](CHECKLIST.md) · [phone test report](TEST_REPORT.md) · [setup guide](SETUP.md) · [how we work together](CONTRIBUTING.md)
 
 ## Credits
 
-Data: OpenStreetMap contributors (ODbL), BBS / OCHA through geoBoundaries (CC BY 3.0 IGO). Built with Next.js, React, Tailwind CSS, Supabase, Leaflet, Gemini API, qrcode, jsQR, web-push and the Roboto and Noto Sans Bengali fonts. AI coding tools were used while building.
+Data: OpenStreetMap contributors (ODbL), BBS / OCHA through geoBoundaries (CC BY 3.0 IGO), forecast by Open-Meteo (CC BY 4.0, free for non-commercial use). Built with Next.js, React, Tailwind CSS, Supabase, Leaflet, Gemini API, qrcode, jsQR, web-push and the Roboto and Noto Sans Bengali fonts. AI coding tools were used while building.
