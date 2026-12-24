@@ -7,6 +7,7 @@ import { sosState, type Seen } from '@/core/citizen'
 import type { Mode, Report, World } from '@/core/types'
 import { band, needsCall, severity } from '@/core/score'
 import { readSms, readText } from '@/core/text'
+import { oneAtATime } from '@/lib/turns'
 import { gps, Lab, near, U } from './helpers'
 import { client, newDatabase, USERS, type Who } from './support/pgclient'
 
@@ -292,4 +293,26 @@ describe('fixes on the pages', () => {
   it('BUG-18 calling a team back asks once more first', () => { expect(page('ui/desk/incidents.tsx')).toMatch(/confirm\([^)]*Call .*back/); expect(page('ui/desk/panels.tsx')).toMatch(/confirm\(/) })
   it('BUG-13 names and phone numbers leave the phone with the staff member', () => { for (const f of ['app/profile/page.tsx', 'app/team/page.tsx', 'ui/desk/live.tsx']) expect(page(f)).toMatch(/signOut\(\{ scope: 'local' \}\)[\s\S]{0,40}await forgetWork\(/) })
   it('BUG-17 every group of choices listens to the arrow keys', () => { for (const f of ['app/sos/page.tsx', 'ui/kit.tsx', 'ui/desk/alerts.tsx', 'ui/desk/panels.tsx']) expect((page(f).match(/role="radiogroup"/g) ?? []).length).toBe((page(f).match(/role="radiogroup" onKeyDown=/g) ?? []).length) })
+})
+
+describe('BUG-29: a slow database is not asked again before it has answered', () => {
+  /** A database that needs 30 ms for each picture. */
+  const slow = () => { const x = { now: 0, most: 0, runs: 0, value: 0, seen: -1 }; return { x, job: async () => { x.runs++; x.most = Math.max(x.most, ++x.now); const v = x.value; await new Promise((r) => setTimeout(r, 30)); x.seen = v; x.now-- } } }
+  it('twenty calls at once give one question at a time, and only one more afterwards', async () => {
+    const { x, job } = slow(), load = oneAtATime(job)
+    await Promise.all(Array.from({ length: 20 }, () => load()))
+    expect(x.most).toBe(1); expect(x.runs).toBe(2)
+  })
+  it('a change made while a picture is loading is in the next picture', async () => {
+    const { x, job } = slow(), load = oneAtATime(job), first = load()
+    x.value = 7; const after = load()
+    await first; expect(x.seen).toBe(0)
+    await after; expect(x.seen).toBe(7)
+  })
+  it('one failed question does not stop the later ones', async () => {
+    let n = 0; const load = oneAtATime(async () => { if (++n === 1) throw new Error('timeout') })
+    const a = load(), b = load()
+    await expect(a).rejects.toThrow('timeout'); await b; await load()
+    expect(n).toBe(3)
+  })
 })

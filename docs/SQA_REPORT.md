@@ -6,14 +6,14 @@ The whole app was tested once more before the final: pages, server, database rul
 
 | | |
 |---|---|
-| Test cases designed | 887 |
-| Executed | 874: 565 on pages, server and database, 309 automated (`npm test`) |
-| Passed | 873 |
+| Test cases designed | 910 |
+| Executed | 898: 586 on pages, server and database, 312 automated (`npm test`) |
+| Passed | 897 |
 | Failed | 1 (BUG-27, low) |
 | Blocked | 3 |
-| Not tested | 10 |
+| Not tested | 9 |
 | Passed of the executed cases | 99.9% |
-| Defects found in this round | 27: 5 high, 12 medium, 10 low |
+| Defects found in this round | 29: 6 high, 12 medium, 11 low |
 | Defects open | 1 low |
 
 Everything ran in **Drill mode**, or on a copy of the app on our own computer with the real database rules. No SOS was sent to the real list. All people, places and messages are made up. Phones were simulated in Edge and Chrome.
@@ -51,6 +51,8 @@ Each one was confirmed on the old code by a test, a measurement or by reading it
 | BUG-26 | Low | The page jumps while it loads. Layout shift 0.196 in four of four visits. The card "Flood status" became taller when its data came, and the cards below it moved. | The waiting boxes were lower than what came after them. | The waiting boxes have the final height. |
 | BUG-27 **open** | Low | The database itself accepts a shelter with more people than places. Accepted. The app refuses the same thing with HTTP 409, so no user can cause it. | There is a check in the app, but no rule in the table. | A small change of the database is needed. We do not change the database one night before the final for a fault that no user can reach. |
 | BUG-28 | Low | The waiting time looks wrong beside the age of the report. The report was "12 minutes ago", but the reasons said "Waiting time so far: 0 minutes". | The reasons keep the numbers of the moment of counting, so that anybody can calculate the score again. A case is counted again only when that moves it by 3 points or more. The words did not say so. | The line now says "Minutes waited when this was last counted". The calculation is the same as before. |
+| BUG-29 | High | With many cases the screens stand still and an update takes a minute. The task needed 15 seconds to reach the crew. One update was answered with HTTP 500 after 15 seconds, another one ran into the limit of 25 seconds. The control room showed an older state and did not say so. Nothing was lost: the phone kept each update and sent it again. | Both pages asked for the whole picture again before the last answer had come. With a slow answer several questions ran at once, and that made the database slower still. The control room also threw away every answer that was not the newest question. | Each page asks one question at a time and then once more if something changed. A slow database gets longer pauses. After 20 seconds the page says that there is no connection. The crew page asks only for Live or only for the Drill, not for both. |
+| BUG-30 | Low | After the rescue the page says "The team arrives" instead of "has arrived". The step was right while the team was there, and went back to "The team arrives" when the case was closed. | The text was chosen only by the state "arrived", not by the state "finished". | Both states now use the same text. |
 
 BUG-19 is not in the list. We suspected that two operators who decide at the same moment could disturb each other, but it could not be shown, not even on the old code.
 
@@ -65,7 +67,6 @@ BUG-19 is not in the list. We suspected that two operators who decide at the sam
 | MAN-05 | GPS outside and inside a house | A real phone in Feni, or the Drill elsewhere | NOT TESTED |
 | MAN-06 | A notification while the browser is closed | A phone where notifications are allowed | NOT TESTED |
 | MAN-07 | SOS with a screen reader | TalkBack on Android | NOT TESTED |
-| MAN-08 | A rescue account on the live site finishes a Drill task | An account made by the admin | NOT TESTED |
 | MAN-09 | Battery and mobile data over several hours | A phone with a crew account | NOT TESTED |
 | MAN-10 | Bringing back a lost database | A backup. The free plan makes none | NOT TESTED |
 | BLK-01 | SOS by SMS through a SIM card | A SIM phone in the control room. None is connected | BLOCKED |

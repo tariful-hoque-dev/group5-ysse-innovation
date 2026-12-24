@@ -4,6 +4,7 @@ import type { Action } from '@/core/actions'
 import type { Mode, World } from '@/core/types'
 import { supa } from '@/lib/auth'
 import { useAgo, useLang } from '@/lib/lang'
+import { LOAD_MS, oneAtATime } from '@/lib/turns'
 import { forgetWork, post, useStaff, type Me } from '@/lib/usestaff'
 import { Icon } from '../icons'
 import { DeskProvider, type Desk } from './desk'
@@ -20,21 +21,23 @@ export function LiveDesk() {
 }
 function Connected({ me }: { me: Me }) {
   const { t, say } = useLang(), ago = useAgo(), [mode, setMode] = useState<Mode>('live'), [world, setWorld] = useState<World | null>(null), [busy, setBusy] = useState(false), [forwarder, setF] = useState<string | null>(null), [loadedAt, setAt] = useState<string | null>(null), [down, setDown] = useState(false), [clock, setClock] = useState(() => new Date().toISOString()), [toast, tell] = useToast()
-  const timer = useRef<ReturnType<typeof setTimeout> | undefined>(undefined), run = useRef(0)
-  const load = useCallback(async () => {
-    const s = supa()!, k = ++run.current
-    const [w, f] = await Promise.all([s.rpc('load_world', { p_mode: mode }), s.from('app_state').select('value').eq('key', 'forwarder').maybeSingle()])
-    if (k !== run.current) return
+  const timer = useRef<ReturnType<typeof setTimeout> | undefined>(undefined), shown = useRef<Mode>(mode), took = useRef(0)
+  const load = useMemo(() => oneAtATime(async () => {
+    const s = supa()!, from = Date.now()
+    const [w, f] = await Promise.all([s.rpc('load_world', { p_mode: mode }).abortSignal(AbortSignal.timeout(LOAD_MS)), s.from('app_state').select('value').eq('key', 'forwarder').abortSignal(AbortSignal.timeout(LOAD_MS)).maybeSingle()])
+    took.current = Date.now() - from
+    if (shown.current !== mode) return
     if (w.error) { setDown(true); return }
     setWorld(w.data as World); setF((f.data?.value as { at?: string } | undefined)?.at ?? null); setAt(new Date().toISOString()); setDown(false)
-  }, [mode])
+  }), [mode])
   useEffect(() => {
     const url = new URLSearchParams(location.search).get('mode')
     if (url === 'drill') setMode('drill')
   }, [])
   useEffect(() => {
-    setWorld(null); void load()
-    const s = supa()!, soon = () => { clearTimeout(timer.current); timer.current = setTimeout(load, 350) }
+    shown.current = mode; setWorld(null); void load()
+    // A slow database gets a longer pause between two questions.
+    const s = supa()!, soon = () => { clearTimeout(timer.current); timer.current = setTimeout(load, Math.min(3000, Math.max(350, took.current))) }
     let ch = s.channel(`desk-${mode}`)
     for (const table of TABLES) ch = ch.on('postgres_changes', { event: '*', schema: 'public', table, filter: `mode=eq.${mode}` }, soon)
     ch.subscribe()

@@ -29,7 +29,7 @@ export default function MySos() {
     if (s?.incident === 'false') return [...out, { label: t('কন্ট্রোল রুম এটি বন্ধ করেছে', 'Closed by the control room'), note: t('এখনো বিপদে থাকলে আবার SOS পাঠান বা 999 নম্বরে ফোন করুন।', 'If you are still in danger, send a new SOS or call 999.'), state: 'bad' }]
     const go = !!j, done = s?.incident === 'rescued', here = j?.status === 'arrived'
     out.push({ label: go ? t(`${j!.team?.name ?? 'দল'} পাঠানো হয়েছে`, `${j!.team?.name ?? 'A team'} is assigned`) : t('দল ঠিক করা হচ্ছে', 'Finding a team'), note: go && !done && !here ? t(`প্রায় ${n(j!.minutes)} মিনিটের পথ`, `The way takes about ${j!.minutes} minutes`) : undefined, state: go ? 'done' : got ? 'now' : 'next' })
-    out.push({ label: here && !done ? t('দল পৌঁছে গেছে', 'The team has arrived') : t('দল পৌঁছাবে', 'The team arrives'), state: done || here ? 'done' : go ? 'now' : 'next' })
+    out.push({ label: here || (done && go) ? t('দল পৌঁছে গেছে', 'The team has arrived') : t('দল পৌঁছাবে', 'The team arrives'), state: done || here ? 'done' : go ? 'now' : 'next' })
     out.push({ label: t('নিরাপদ জায়গায়', 'In a safe place'), note: j?.shelter?.name, state: done ? 'done' : 'next' })
     return out
   }
