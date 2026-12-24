@@ -24,10 +24,13 @@ type Tab = 'incidents' | 'inbox' | 'assets' | 'risk' | 'silence' | 'log' | 'peop
 const SHADE = { urgent: '#f3c4c0', check: '#fbe6e3', calm: '#d8f0e2', too_few: '#fff' }
 const HEAT = { high: '#f3c4c0', medium: '#fbe6e3', low: '#e6f4ec' }
 
-export function Room({ top, right, extra }: { top?: ReactNode; right?: ReactNode; extra?: ReactNode }) {
+export type RoomState = { sel: string | null; tab: Tab; open: (id: string) => void; go: (t: Tab) => void }
+/** The four tabs that matter on a first visit. The Drill keeps the others behind one button. */
+const FIRST: Tab[] = ['incidents', 'inbox', 'assets', 'silence']
+export function Room({ top, right, extra, guide }: { top?: ReactNode; right?: ReactNode; extra?: ReactNode; guide?: (s: RoomState) => ReactNode }) {
   const { world, plan, now, act, busy, mode, who } = useDesk(), { t, n, say, lang } = useLang(), ago = useAgo()
   const control = who.role === 'admin' || who.role === 'operator'
-  const [tab, setTab] = useState<Tab>(control ? 'incidents' : 'write'), [sel, setSel] = useState<string | null>(null), [focus, setFocus] = useState<LatLng | null>(null), [asMap, setAsMap] = useState(false)
+  const [tab, setTab] = useState<Tab>(control ? 'incidents' : 'write'), [sel, setSel] = useState<string | null>(null), [focus, setFocus] = useState<LatLng | null>(null), [asMap, setAsMap] = useState(false), [all, setAll] = useState(!guide)
   const cb = useRef<((p: LatLng) => void) | null>(null), [picking, setPicking] = useState(false)
   const pick = useCallback((f: (p: LatLng) => void) => { cb.current = f; setPicking(true); setAsMap(true) }, [])
   const open = useCallback((id: string) => { setSel(id); setTab('incidents'); const i = world.incidents.find((x) => x.id === id); if (i?.lat != null) setFocus({ lat: i.lat, lng: i.lng! }) }, [world.incidents])
@@ -56,23 +59,27 @@ export function Room({ top, right, extra }: { top?: ReactNode; right?: ReactNode
     ['incidents', 'map', t('ঘটনা', 'Incidents'), live.length], ['overview', 'chart', t('সারাংশ', 'Overview'), 0], ['inbox', 'sms', t('ইনবক্স', 'Inbox'), inbox], ['assets', 'boat', t('দল ও ত্রাণ', 'Teams & supplies'), 0], ['risk', 'alert', t('এলাকার ঝুঁকি', 'Area risk'), areas.filter((a) => a.level === 'high').length], ['silence', 'quiet', t('নীরব এলাকা', 'Quiet areas'), quiet], ['alerts', 'bell', t('সতর্কতা', 'Alerts'), (world.public_alerts ?? []).filter((a) => a.ends_at > now).length], ['log', 'list', t('খাতা', 'Log'), 0],
     ...(who.role === 'admin' && extra ? [['people', 'user', t('কর্মী', 'Staff'), 0] as [Tab, string, string, number]] : []),
   ]
+  const go = (k: Tab) => { setTab(k); setAsMap(false); if (k !== 'incidents') setSel(null) }
   return (
     <PickContext.Provider value={pick}>
       <div className="flex h-dvh flex-col overflow-hidden bg-white">
         {top}
         <header className="flex items-center gap-x-4 border-b border-line px-3 py-1.5 max-md:gap-x-2">
-          <Link href="/" aria-label="ResQNet" className={`shrink-0 ${right ? 'max-[400px]:hidden' : ''}`}><Logo h={46} /></Link>
+          <Link href="/" aria-label="ResQNet" className={`shrink-0 ${right ? 'max-md:hidden' : ''}`}><Logo h={46} /></Link>
+          <Link href="/" className="btn btn-small shrink-0 max-md:!px-2.5" aria-label={t('হোম পাতায় ফিরুন', 'Back to the home page')}><Icon name="home" size={18} /><span className={right ? 'max-md:hidden' : ''}>{t('হোম', 'Home')}</span></Link>
           <p className={`${right ? 'max-md:hidden' : ''} shrink-0 rounded-sm px-2.5 py-0.5 font-bold ${mode === 'live' ? 'bg-deep text-white' : 'border border-deep'}`}>{mode === 'live' ? t('আসল', 'Live') : t('মহড়া', 'Drill')}</p>
           <dl className="thin hidden flex-1 items-center gap-6 lg:flex">
             {([[t('জন অপেক্ষায়', 'people waiting'), n(wait), wait > 0], [t('জনের খবর যাচাই বাকি', 'people not yet checked'), n(unsure), false], [t('জন উদ্ধার', 'rescued'), n(saved), false], [t('দল খালি', 'teams free'), n(world.teams.filter((x) => x.status === 'free').length), false]] as const).map(([k, v, hot]) => <div key={k} className="flex items-baseline gap-1.5"><dd className={`tnum text-[27px] leading-none font-bold ${hot ? 'text-sosdark' : 'text-deep'}`}>{v}</dd><dt className="text-[15px]">{k}</dt></div>)}
             {oldest && <p className="text-[15px]">{t('সবচেয়ে বেশি অপেক্ষা:', 'Longest wait:')} <b>{ago(oldest, Date.parse(now))}</b></p>}
           </dl>
-          <div className={`flex items-center gap-1 ${right ? 'max-md:flex-1 max-md:justify-between' : ''} md:ml-auto`}>{right}<LangSwitch /></div>
+          <div className={`flex items-center gap-1 ${right ? 'max-md:flex-1 max-md:justify-between' : ''} md:ml-auto`}>{right}<LangSwitch short={!!right} /></div>
         </header>
         <nav aria-label={t('কন্ট্রোল রুম মেনু', 'Control room menu')} className="flex shrink-0 overflow-x-auto border-b border-line">
-          {tabs.map(([k, icon, l, c]) => <button key={k} aria-current={tab === k ? 'page' : undefined} onClick={() => { setTab(k); setAsMap(false); if (k !== 'incidents') setSel(null) }} className={`flex min-h-11 shrink-0 items-center gap-2 px-4 font-semibold border-b-[3px] ${tab === k ? 'border-deep text-deep' : 'border-transparent text-soft hover:bg-mist hover:text-ink'}`}><Icon name={icon} size={19} />{l}{c > 0 && <span className={`tnum rounded-sm px-1.5 text-[14px] leading-5 ${tab === k ? 'bg-pale text-deep' : k === 'inbox' || k === 'silence' ? 'bg-sos text-white' : 'bg-pale'}`}>{n(c)}</span>}</button>)}
+          {tabs.filter(([k]) => all || FIRST.includes(k) || k === tab).map(([k, icon, l, c]) => <button key={k} aria-current={tab === k ? 'page' : undefined} onClick={() => go(k)} className={`flex min-h-11 shrink-0 items-center gap-2 px-4 font-semibold border-b-[3px] ${tab === k ? 'border-deep text-deep' : 'border-transparent text-soft hover:bg-mist hover:text-ink'}`}><Icon name={icon} size={19} />{l}{c > 0 && <span className={`tnum rounded-sm px-1.5 text-[14px] leading-5 ${tab === k ? 'bg-pale text-deep' : k === 'inbox' || k === 'silence' ? 'bg-sos text-white' : 'bg-pale'}`}>{n(c)}</span>}</button>)}
+          {!all && <button className="flex min-h-11 shrink-0 items-center gap-1.5 px-4 font-semibold text-soft hover:text-ink" onClick={() => setAll(true)}><Icon name="plus" size={17} />{t('আরও', 'More')}</button>}
           <button className="ml-auto flex min-h-11 shrink-0 items-center gap-2 px-4 font-semibold text-deep lg:hidden" aria-pressed={asMap} onClick={() => setAsMap(!asMap)}><Icon name={asMap ? 'list' : 'map'} size={19} />{asMap ? t('তালিকা', 'List') : t('ম্যাপ', 'Map')}</button>
         </nav>
+        {guide?.({ sel, tab, open: (id) => { setAsMap(false); open(id) }, go })}
         <div className="relative flex min-h-0 flex-1">
           <section className={`${asMap ? 'hidden lg:flex' : 'flex'} ${sel && tab === 'incidents' ? 'max-lg:hidden' : ''} min-h-0 w-full shrink-0 flex-col border-line lg:w-[390px] lg:border-r`}>
             {tab === 'incidents' && plan.moves.length > 0 && <div className="border-b-2 border-deep bg-pale px-3 py-2.5">{plan.moves.slice(0, 2).map((m) => { const team = world.teams.find((x) => x.id === m.team_id), to = world.incidents.find((x) => x.id === m.to); return <div key={m.assignment_id} className="py-1"><p className="leading-snug"><b>{t(`${team?.name}-কে সরাবেন?`, `Move ${team?.name}?`)}</b> {n(say(m.reason))}</p><div className="mt-1.5 flex gap-2"><button className="btn btn-main btn-small" disabled={busy} onClick={() => act({ type: 'move_team', assignment_id: m.assignment_id, incident_id: m.to })}><Icon name="swap" size={18} />{t('সরান', 'Move')}</button><button className="btn btn-small" onClick={() => open(m.to)}>{to && placeName(to, lang)}</button></div></div> })}</div>}

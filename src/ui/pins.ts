@@ -12,4 +12,7 @@ export const placePin = (icon: string, tone: string, selected = false) =>
 /** Several cases close together. The number is how many, red when one of them is critical. */
 export const groupPin = (count: string, tone: string) =>
   `<div style="position:absolute;transform:translate(-50%,-50%);min-width:42px;height:42px;padding:0 8px;border-radius:21px;display:grid;place-items:center;background:${tone};color:#fff;border:3px solid #fff;box-shadow:0 0 0 2px ${tone},0 1px 5px #18243359;font-weight:700;font-size:17px;line-height:1">${count}</div>`
+/** How many SOS a union has. It stands in the middle of the union and says nothing about a home. */
+export const areaPin = (count: string, selected = false) =>
+  `<div style="position:absolute;transform:translate(-50%,-135%) ${selected ? 'scale(1.2)' : ''};min-width:30px;height:30px;padding:0 8px;border-radius:15px;display:grid;place-items:center;background:#d93636;color:#fff;border:2px solid #fff;box-shadow:0 0 0 1.5px #d93636,0 1px 5px #18243359;font-weight:700;font-size:15px;line-height:1">${count}</div>`
 export const mePin = () => '<div style="position:absolute;transform:translate(-50%,-50%);width:20px;height:20px;border-radius:50%;background:#1f6fd1;border:3px solid #fff;box-shadow:0 0 0 1px #1f6fd1,0 1px 5px #18243359"></div>'
