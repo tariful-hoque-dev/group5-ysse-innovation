@@ -6,6 +6,7 @@ import type { LatLng } from '@/core/types'
 import { useLang } from '@/lib/lang'
 import { Icon } from './icons'
 import { groupPin } from './pins'
+import { Sketch } from './sketch'
 
 type River = { n: string; b: string; k: 'r' | 'c'; p: [number, number][] }
 // Asked for as soon as this file is read, side by side, so nothing waits for anything else.
@@ -103,6 +104,7 @@ export default function FeniMap({ pins, lines = [], shade, focus, onPick, classN
   return (
     <div className={`relative isolate ${street ? 'paper' : ''} ${className}`}>
       <div ref={box} className="absolute inset-0" />
+      {!ready && !still && <div className="absolute inset-0 bg-[#dfe5ec]"><Sketch /></div>}
       {over === undefined && !still && <div className="absolute top-3 right-3 z-[500]"><button type="button" className="btn btn-small shadow-1" aria-pressed={street} onClick={() => setStreet(!street)}><Icon name="layers" size={18} />{street ? t('সহজ ম্যাপ', 'Simple map') : t('রাস্তার ম্যাপ', 'Street map')}</button></div>}
     </div>
   )

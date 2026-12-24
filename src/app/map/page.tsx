@@ -20,8 +20,9 @@ import { Note, Shell } from '@/ui/kit'
 import type { Line, Pin } from '@/ui/map'
 import { areaPin, incidentPin, mePin, placePin, roundPin } from '@/ui/pins'
 import { Sheet } from '@/ui/sheet'
+import { Sketch } from '@/ui/sketch'
 
-const Coming = () => { const { t } = useLang(); return <div className="grid h-full place-items-center bg-[#dfe5ec] font-medium text-soft" role="status">{t('ম্যাপ আসছে…', 'The map is opening…')}</div> }
+const Coming = () => { const { t } = useLang(); return <div className="relative h-full bg-[#dfe5ec]"><Sketch /><p role="status" className="absolute inset-x-0 bottom-24 mx-auto w-fit rounded-full bg-white px-4 py-2 text-[15px] font-medium shadow-sm">{t('ম্যাপ আসছে…', 'The map is opening…')}</p></div> }
 const FeniMap = dynamic(() => import('@/ui/map'), { ssr: false, loading: Coming })
 // The map file is asked for before the page itself is ready.
 if (typeof window !== 'undefined') void import('@/ui/map').catch(() => {})
