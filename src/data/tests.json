@@ -1,7 +1,7 @@
 {
- "madeAt": "2026-12-24T01:19:44.969Z",
- "total": 224,
- "passed": 224,
+ "madeAt": "2026-12-24T10:28:20.437Z",
+ "total": 228,
+ "passed": 228,
  "groups": {
   "SOS number": [
    [
@@ -988,6 +988,26 @@
    ],
    [
     "hides names in Bangla",
+    1
+   ]
+  ],
+  "the way to a hospital": [
+   [
+    "finds a road route from the middle of every union to every hospital",
+    1
+   ],
+   [
+    "does not use a road that is marked closed",
+    1
+   ]
+  ],
+  "the address of a point": [
+   [
+    "knows the upazila and union with no internet, and a known place nearby",
+    1
+   ],
+   [
+    "says nothing about a point far from everything",
     1
    ]
   ]

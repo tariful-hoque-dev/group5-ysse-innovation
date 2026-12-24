@@ -1,7 +1,7 @@
 'use client'
 import Link from 'next/link'
 import { usePathname, useRouter } from 'next/navigation'
-import { useEffect, useState, type ReactNode } from 'react'
+import { useEffect, useId, useState, type ReactNode } from 'react'
 import { WATER_LABEL } from '@/core/score'
 import type { Water } from '@/core/types'
 import { useLang } from '@/lib/lang'
@@ -23,11 +23,12 @@ export const Logo = ({ h = 44, lazy = false }: { h?: number; lazy?: boolean }) =
   // eslint-disable-next-line @next/next/no-img-element
   <img src="/logo.webp" loading={lazy ? 'lazy' : undefined} alt="ResQNet" width={Math.round(h * 1.281)} height={h} style={{ height: h, width: 'auto' }} />
 )
-export function LangSwitch() {
+/** `short` is for a full header: on a narrow phone only the sign is shown, the name stays for screen readers. */
+export function LangSwitch({ short }: { short?: boolean }) {
   const { lang, setLang } = useLang()
   return (
-    <button className="press flex min-h-11 items-center gap-1.5 rounded-full px-3 text-[15px] font-semibold text-deep" onClick={() => setLang(lang === 'bn' ? 'en' : 'bn')} lang={lang === 'bn' ? 'en' : 'bn'}>
-      <Icon name="globe" size={19} />{lang === 'bn' ? 'English' : 'বাংলা'}
+    <button className="press flex min-h-11 items-center gap-1.5 rounded-full px-3 text-[15px] font-semibold text-deep max-md:shrink-0" onClick={() => setLang(lang === 'bn' ? 'en' : 'bn')} lang={lang === 'bn' ? 'en' : 'bn'}>
+      <Icon name="globe" size={19} /><span className={short ? 'max-[480px]:sr-only' : ''}>{lang === 'bn' ? 'English' : 'বাংলা'}</span>
     </button>
   )
 }
@@ -92,6 +93,10 @@ export function FootLinks() {
 export function Section({ title, note, action, children, className = '' }: { title: string; note?: string; action?: ReactNode; children: ReactNode; className?: string }) {
   return <section className={className}><div className="mb-2 flex min-h-8 items-end gap-3"><div className="flex-1"><h2 className="text-[17px] font-bold">{title}</h2>{note && <p className="text-[14.5px] text-soft">{note}</p>}</div>{action}</div>{children}</section>
 }
+/** A card with its title inside, so cards that stand side by side start and end on the same line. */
+export function Panel({ title, note, action, children, className = '' }: { title: string; note?: string; action?: ReactNode; children: ReactNode; className?: string }) {
+  return <section className={`card ${className}`}><div className="flex min-h-[52px] items-center gap-3 px-4 pt-2.5 pb-1.5"><div className="min-w-0 flex-1"><h2 className="text-[17px] font-bold">{title}</h2>{note && <p className="text-[14px] leading-snug text-soft">{note}</p>}</div>{action}</div>{children}</section>
+}
 /** One line of a list: icon, text, and something on the right. */
 export function Row({ icon, title, text, end, href, onClick, tone = 'text-deep' }: { icon: string; title: ReactNode; text?: ReactNode; end?: ReactNode; href?: string; onClick?: () => void; tone?: string }) {
   const c = 'press flex min-h-[60px] w-full items-center gap-3 px-4 py-2.5 text-left first:rounded-t last:rounded-b'
@@ -147,13 +152,16 @@ export function WaterGauge({ value, onChange, compact = false }: { value: Water;
     </div>
   )
 }
-export function Stepper({ label, icon, value, onChange, max = 99 }: { label: string; icon: string; value: number; onChange: (n: number) => void; max?: number }) {
-  const { n, t } = useLang()
+const BN = '০১২৩৪৫৬৭৮৯'
+/** A number you can type, in Bangla or English digits, with minus and plus beside it for small changes. */
+export function Stepper({ label, icon, value, onChange, max = 500 }: { label: string; icon: string; value: number; onChange: (n: number) => void; max?: number }) {
+  const { n, t } = useLang(), id = useId(), [typing, setTyping] = useState<string | null>(null)
   return (
-    <div className="flex min-h-[60px] items-center gap-3 border-b border-line py-1.5 last:border-0">
-      <Icon name={icon} className="text-deep" /><span className="flex-1 font-medium">{label}</span>
+    <div className="flex min-h-[60px] items-center gap-2.5 border-b border-line py-1.5 last:border-0">
+      <Icon name={icon} className="text-deep" /><label htmlFor={id} className="flex-1 font-medium">{label}</label>
       <button type="button" className="btn-icon press !size-11 border border-[#b9c5d1] text-deep" aria-label={`${label}: ${t('কমান', 'less')}`} disabled={value <= 0} onClick={() => onChange(Math.max(0, value - 1))}><Icon name="minus" /></button>
-      <output className="tnum w-8 text-center text-[20px] font-bold" aria-live="polite">{n(value)}</output>
+      <input id={id} inputMode="numeric" autoComplete="off" className="field tnum !min-h-11 !w-[68px] shrink-0 !px-1 text-center !text-[20px] font-bold" value={typing ?? n(value)} onFocus={(e) => { setTyping(value ? n(value) : ''); e.target.select() }} onBlur={() => setTyping(null)}
+        onChange={(e) => { const d = e.target.value.replace(/[০-৯]/g, (c) => String(BN.indexOf(c))).replace(/\D/g, '').slice(0, 3), v = Math.min(max, Number(d)); setTyping(d ? n(v) : ''); onChange(v) }} />
       <button type="button" className="btn-icon press !size-11 bg-pale text-deep" aria-label={`${label}: ${t('বাড়ান', 'more')}`} disabled={value >= max} onClick={() => onChange(Math.min(max, value + 1))}><Icon name="plus" /></button>
     </div>
   )

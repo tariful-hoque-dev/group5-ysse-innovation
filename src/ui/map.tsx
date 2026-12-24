@@ -2,14 +2,15 @@
 import { useEffect, useRef, useState } from 'react'
 import type * as LT from 'leaflet'
 import { UNIONS } from '@/core/geo'
-import { EDGES } from '@/core/roads'
 import type { LatLng } from '@/core/types'
-import riversJson from '@/data/rivers.json'
 import { useLang } from '@/lib/lang'
 import { Icon } from './icons'
 import { groupPin } from './pins'
 
-const RIVERS = riversJson as unknown as { n: string; b: string; k: 'r' | 'c'; p: [number, number][] }[]
+type River = { n: string; b: string; k: 'r' | 'c'; p: [number, number][] }
+// Asked for as soon as this file is read, side by side, so nothing waits for anything else.
+const leaflet = () => import('leaflet'), rivers = () => import('@/data/rivers.json'), roads = () => import('@/core/roads')
+if (typeof window !== 'undefined') for (const f of [leaflet, rivers, roads]) f().catch(() => {})
 export type Pin = LatLng & { id: string; kind: 'incident' | 'team' | 'shelter' | 'block' | 'river' | 'me'; html: string; label: string; radius?: number; tone?: string; selected?: boolean; onClick?: () => void }
 export type Line = { id: string; pts: [number, number][]; tone: 'plan' | 'active' }
 
@@ -19,8 +20,8 @@ const safeCanvas = (r: LT.Renderer) => { const x = r as unknown as Inside, draw 
 const takeDown = (m: LT.Map) => { const x = m as unknown as Inside; m.stop(); x._animatingZoom = false; m.remove(); x._moveStart = () => x; x._animateZoom = x._onZoomTransitionEnd = () => {} }
 
 /** Our own drawing of Feni. It is part of the app, so the map is there with no internet. */
-export default function FeniMap({ pins, lines = [], shade, focus, onPick, className = '', street: over, still = false, group = false }: {
-  pins: Pin[]; lines?: Line[]; shade?: Record<string, string>; focus?: LatLng | null; onPick?: (p: LatLng) => void; className?: string; street?: boolean; still?: boolean; group?: boolean
+export default function FeniMap({ pins, lines = [], shade, focus, onPick, className = '', street: over, still = false, group = false, fit }: {
+  pins: Pin[]; lines?: Line[]; shade?: Record<string, string>; focus?: LatLng | null; onPick?: (p: LatLng) => void; className?: string; street?: boolean; still?: boolean; group?: boolean; fit?: [number, number][] | null
 }) {
   const box = useRef<HTMLDivElement>(null), L = useRef<typeof LT | null>(null), map = useRef<LT.Map | null>(null)
   const layer = useRef<LT.LayerGroup | null>(null), areas = useRef(new Map<string, LT.Polygon>()), names = useRef(new Map<string, LT.Tooltip>()), tiles = useRef<LT.TileLayer | null>(null)
@@ -29,7 +30,7 @@ export default function FeniMap({ pins, lines = [], shade, focus, onPick, classN
   useEffect(() => { pick.current = onPick }, [onPick])
   useEffect(() => {
     let dead = false
-    void import('leaflet').then((mod) => {
+    void leaflet().then((mod) => {
       const l = (mod as unknown as { default?: typeof LT }).default ?? mod
       if (dead || !box.current || map.current) return
       L.current = l
@@ -41,8 +42,12 @@ export default function FeniMap({ pins, lines = [], shade, focus, onPick, classN
       const land = m.createPane('land'); land.style.zIndex = '210'
       const paint = safeCanvas(l.canvas({ pane: 'land', padding: 0.4 }))
       for (const u of UNIONS) areas.current.set(u.id, l.polygon(u.poly, { renderer: paint, pane: 'land', color: '#b4bfcb', weight: 1, fillColor: '#fff', fillOpacity: 1, interactive: false }).addTo(m))
-      for (const r of RIVERS) l.polyline(r.p, { renderer: paint, pane: 'land', color: '#85bfe0', weight: r.k === 'r' ? 4 : 1.2, opacity: r.k === 'r' ? 1 : 0.7, interactive: false }).addTo(m)
-      for (const e of EDGES) l.polyline(e.pts, { renderer: paint, pane: 'land', color: e.cls < 2 ? '#98a4b1' : '#d0d7df', weight: e.cls === 0 ? 3 : e.cls < 3 ? 1.8 : 0.9, interactive: false }).addTo(m)
+      // The unions and the markers come first. Rivers and roads are drawn a moment later, so a slow phone shows the map sooner.
+      void Promise.all([rivers(), roads()]).then(([r, road]) => setTimeout(() => {
+        if (dead) return
+        for (const x of r.default as unknown as River[]) l.polyline(x.p, { renderer: paint, pane: 'land', color: '#85bfe0', weight: x.k === 'r' ? 4 : 1.2, opacity: x.k === 'r' ? 1 : 0.7, interactive: false }).addTo(m)
+        for (const e of road.EDGES) l.polyline(e.pts, { renderer: paint, pane: 'land', color: e.cls < 2 ? '#98a4b1' : '#d0d7df', weight: e.cls === 0 ? 3 : e.cls < 3 ? 1.8 : 0.9, interactive: false }).addTo(m)
+      }, 30)).catch(() => { /* offline before the first full visit: the unions are still there */ })
       for (const u of UNIONS) names.current.set(u.id, l.tooltip({ permanent: true, direction: 'center', className: 'union-name', interactive: false }).setLatLng([u.lat, u.lng]))
       const label = () => { const show = m.getZoom() >= 11; for (const n of names.current.values()) { if (show) n.addTo(m); else n.remove() } }
       m.on('zoomend', label); m.on('zoomend', () => setZoom(m.getZoom())); label(); setZoom(m.getZoom())
@@ -93,6 +98,7 @@ export default function FeniMap({ pins, lines = [], shade, focus, onPick, classN
       if (p.onClick) mk.on('click', p.onClick)
     }
   }, [pins, lines, ready, group, zoom, n, t])
+  useEffect(() => { if (ready && fit && fit.length > 1) map.current?.fitBounds(fit, { paddingTopLeft: [40, 90], paddingBottomRight: [40, matchMedia('(min-width: 768px)').matches ? 60 : 300], maxZoom: 15, animate: false }) }, [fit, ready])
   useEffect(() => { if (ready && focus) map.current?.setView([focus.lat, focus.lng], Math.max(map.current.getZoom(), still ? 14 : 13), { animate: !matchMedia('(prefers-reduced-motion: reduce)').matches }) }, [focus, ready])
   return (
     <div className={`relative isolate ${street ? 'paper' : ''} ${className}`}>
