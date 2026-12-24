@@ -19,9 +19,9 @@ export function useOnline() {
   }, [])
   return on
 }
-export const Logo = ({ h = 44 }: { h?: number }) => (
+export const Logo = ({ h = 44, lazy = false }: { h?: number; lazy?: boolean }) => (
   // eslint-disable-next-line @next/next/no-img-element
-  <img src="/logo.webp" alt="ResQNet" width={Math.round(h * 1.281)} height={h} style={{ height: h, width: 'auto' }} />
+  <img src="/logo.webp" loading={lazy ? 'lazy' : undefined} alt="ResQNet" width={Math.round(h * 1.281)} height={h} style={{ height: h, width: 'auto' }} />
 )
 export function LangSwitch() {
   const { lang, setLang } = useLang()
@@ -58,14 +58,14 @@ export function Shell({ children, title, back = '/', wide = false, full = false,
             {!top && <button className="btn-icon press" aria-label={t('পেছনে', 'Back')} onClick={() => { if (history.length > 1 && document.referrer.startsWith(location.origin)) go.back(); else go.push(back) }}><Icon name="back" /></button>}
             <h1 className={`min-w-0 flex-1 truncate text-[19px] font-semibold [text-wrap:nowrap] ${top ? 'pl-2' : ''}`}>{title}</h1>
           </> : <div className="flex-1 pl-2"><Link href="/" aria-label="ResQNet" className="inline-block md:hidden"><Logo h={42} /></Link></div>}
-          {actions}{title && <a href="tel:999" aria-label={t('জাতীয় জরুরি সেবা ৯৯৯ এ ফোন করুন', 'Call 999, the national emergency service')} className="press flex min-h-11 shrink-0 items-center gap-1.5 rounded-sm px-2.5 text-[16px] font-bold text-sosdark"><Icon name="phone" size={18} />{t('৯৯৯', '999')}</a>}<span className={title ? 'max-sm:hidden' : ''}><LangSwitch /></span><Bell />
+          {actions}{title && <a href="tel:999" aria-label={t('জাতীয় জরুরি সেবা ৯৯৯ এ ফোন করুন', 'Call 999, the national emergency service')} className="press flex min-h-11 shrink-0 items-center gap-1.5 rounded-sm px-2.5 text-[16px] font-bold text-sosdark"><Icon name="phone" size={18} />{t('৯৯৯', '999')}</a>}<span className={title ? 'max-sm:hidden' : ''}><LangSwitch /></span>{path !== '/alerts' && <Bell />}
         </div>
         {!on && <p role="status" className="flex items-center justify-center gap-2 bg-ink px-4 py-1.5 text-center text-[14px] font-medium text-white"><Icon name="nowifi" size={17} />{t('ইন্টারনেট নেই। সব কিছু এই ফোনে জমা থাকবে।', 'No internet. Everything stays saved on this phone.')}</p>}
       </header>
       {full ? <main id="main" className="relative min-h-0 flex-1 max-md:mb-[var(--nav)]">{children}</main>
         : <main id="main" key={path} className={`rise mx-auto w-full flex-1 px-4 pt-4 pb-10 max-md:pb-[calc(var(--nav)+24px)] ${wide ? 'max-w-[1144px]' : 'max-w-[704px]'}`}>{children}</main>}
       <nav aria-label={t('মূল মেনু', 'Main menu')} className="fixed inset-x-0 bottom-0 z-40 border-t border-line bg-white pb-[env(safe-area-inset-bottom)] md:inset-y-0 md:right-auto md:w-[92px] md:border-t-0 md:border-r md:pt-3 xl:w-[228px]">
-        <Link href="/" aria-label="ResQNet" className="mb-4 hidden justify-center md:flex xl:justify-start xl:pl-6"><Logo h={58} /></Link>
+        <Link href="/" aria-label="ResQNet" className="mb-4 hidden justify-center md:flex xl:justify-start xl:pl-6"><Logo h={58} lazy /></Link>
         <ul className="mx-auto grid h-16 max-w-[520px] grid-cols-5 md:h-auto md:grid-cols-1 md:gap-1 xl:px-3">
           {NAV.map((l) => { const cur = here === l.href, sos = l.href === '/sos'; return (
             <li key={l.href}><Link href={l.href + q} aria-current={cur ? 'page' : undefined} className={`press flex h-full flex-col items-center justify-center gap-1 text-[12.5px] leading-none md:min-h-[62px] md:rounded xl:min-h-[52px] xl:flex-row xl:justify-start xl:gap-3 xl:px-3 xl:text-[16px] ${cur ? 'font-bold text-deep' : 'font-medium text-soft'} ${cur && !sos ? 'xl:bg-pale' : ''} ${sos ? 'font-bold !text-sosdark' : ''}`}>

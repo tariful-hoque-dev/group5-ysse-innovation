@@ -10,7 +10,7 @@ import type { LatLng } from '@/core/types'
 import { HOSPITALS } from '@/data/hospitals'
 import { useFacts, useMine } from '@/lib/citizen'
 import { nearest, useHere, wayTo } from '@/lib/here'
-import { useGpsWords } from '@/ui/place'
+import { ROUGH_M, useGpsWords } from '@/ui/place'
 import { useAgo, useLang } from '@/lib/lang'
 import { myHome, type MyHome } from '@/lib/store'
 import { useMode } from '@/lib/usemode'
@@ -27,8 +27,9 @@ const TONE: Record<Kind, string> = { shelter: '#014c2b', hospital: '#2b7ba6', bl
 export default function LiveMap() {
   const { t, n, say, lang } = useLang(), ago = useAgo(), [mode, ready] = useMode(), { data, at, loading, again } = useFacts(mode, ready), { list, seen } = useMine()
   const [home, setHome] = useState<MyHome | null>(null), { here, state, why, ask } = useHere(home), words = useGpsWords(), [on, setOn] = useState<Record<Kind, boolean>>({ shelter: true, hospital: true, block: true, river: true, area: true })
-  const [sel, setSel] = useState<string | null>(null), [street, setStreet] = useState(false), [focus, setFocus] = useState<LatLng | null>(null), [info, setInfo] = useState(false)
+  const [sel, setSel] = useState<string | null>(null), [street, setStreet] = useState(false), [focus, setFocus] = useState<LatLng | null>(null), [info, setInfo] = useState(false), [told, setTold] = useState(false)
   useEffect(() => { if (ready) void myHome(mode).then((h) => setHome(h ?? null)) }, [mode, ready])
+  const exact = (m: number) => t(`প্রায় ${n(m)} মিটারের মধ্যে`, `within about ${m} m`)
   const items = useMemo<Item[]>(() => [
     ...(on.hospital ? HOSPITALS.map((h) => ({ id: h.id, kind: 'hospital' as const, lat: h.lat, lng: h.lng, way: true, title: lang === 'bn' ? h.bn : h.en, lines: [h.government ? t('সরকারি হাসপাতাল', 'Government hospital') : t('বেসরকারি হাসপাতাল', 'Private hospital'), t('OpenStreetMap-এর তথ্য। এখন খোলা কি না, ফোন করে জেনে নিন।', 'From OpenStreetMap. Call to check that it is open now.')] })) : []),
     ...(on.shelter ? (data?.shelters ?? []).map((s) => ({ id: s.id, kind: 'shelter' as const, lat: s.lat, lng: s.lng, way: true, title: s.name, lines: [t(`${n(s.free)} জনের জায়গা খালি`, `Room for ${s.free} people`), ...(s.has_medical ? [t('চিকিৎসার ব্যবস্থা আছে', 'Medical help is available')] : [])] })) : []),
@@ -39,24 +40,25 @@ export default function LiveMap() {
   const pins = useMemo<Pin[]>(() => [
     ...items.map((x): Pin => ({ id: x.id, kind: x.kind === 'hospital' || x.kind === 'area' ? 'shelter' : x.kind === 'mine' ? 'incident' : x.kind, lat: x.lat, lng: x.lng, radius: x.radius, tone: x.radius ? TONE.block : undefined, label: x.title, selected: sel === x.id,
       html: x.kind === 'mine' ? incidentPin('alert', t('আমি', 'Me'), '#d93636', sel === x.id, false) : x.kind === 'river' ? roundPin('drop', TONE.river, sel === x.id) : x.kind === 'block' ? roundPin('block', TONE.block, true) : placePin(x.kind, TONE[x.kind], sel === x.id), onClick: () => { setSel(x.id); setFocus({ lat: x.lat, lng: x.lng }) } })),
-    ...(here?.from === 'gps' && inServiceArea(here) ? [{ id: 'me', kind: 'me' as const, lat: here.lat, lng: here.lng, html: mePin(), label: t('আপনি এখানে', 'You are here') }] : []),
-  ], [items, sel, here, t])
+    ...(here?.from === 'gps' && inServiceArea(here) ? [{ id: 'me', kind: 'me' as const, lat: here.lat, lng: here.lng, radius: here.m, tone: '#1f6fd1', html: mePin(), label: `${t('আপনি এখানে', 'You are here')}${here.m ? `, ${exact(here.m)}` : ''}` }] : []),
+  ], [items, sel, here, t, n]) // eslint-disable-line react-hooks/exhaustive-deps
   const shade = useMemo(() => (on.area ? Object.fromEntries((data?.areas ?? []).map((a) => [a.union_id, a.count > 4 ? '#f3c98a' : '#fae6c5'])) : {}), [data, on.area])
   const pick = items.find((x) => x.id === sel), total = (data?.areas ?? []).reduce((a, b) => a + b.count, 0)
   const chips: [Kind, string, string, number | null][] = [['shelter', 'shelter', t('আশ্রয়কেন্দ্র', 'Shelters'), data?.shelters.length ?? null], ['hospital', 'hospital', t('হাসপাতাল', 'Hospitals'), HOSPITALS.length], ['area', 'alert', t('SOS এলাকা', 'SOS areas'), data ? total : null], ['block', 'block', t('বন্ধ রাস্তা', 'Closed roads'), data?.road_blocks.length ?? null], ['river', 'drop', t('নদীর পানি', 'River level'), data?.water_levels.length ?? null]]
   return (
     <Shell title={t('ম্যাপ', 'Map')} full>
-      <FeniMap pins={pins} shade={shade} focus={focus} street={street} className="h-full" onPick={() => setSel(null)} />
+      <FeniMap pins={pins} shade={shade} focus={focus} street={street} className="h-full" onPick={() => { setSel(null); setTold(false) }} />
       <div className="pointer-events-none absolute inset-x-0 top-0 z-[500] [&_button]:pointer-events-auto [&_.scroll-x]:pointer-events-auto">
         {mode === 'drill' && <div className="bg-white shadow-1"><div className="tape" /><p className="flex items-center gap-3 px-4 text-[14px] font-semibold"><span className="flex-1">{t('মহড়ার ম্যাপ। হাসপাতাল ছাড়া সব বানানো।', 'Drill map. All but the hospitals is made up.')}</span><a href="?" className="pointer-events-auto grid min-h-11 min-w-11 place-items-center text-deep underline">{t('মহড়া ছাড়ুন', 'Leave')}</a></p></div>}
         <div className="scroll-x px-3 pt-3 pb-1" role="group" aria-label={t('ম্যাপে কী দেখবেন', 'What to show on the map')}>{chips.map(([k, icon, l, c]) => <button key={k} className="chip shadow-1" aria-pressed={on[k]} onClick={() => { setOn({ ...on, [k]: !on[k] }); setSel(null) }}><Icon name={icon} size={18} />{l}{c != null && <span className="tnum text-soft">{n(c)}</span>}</button>)}</div>
         <div className="mt-2 mr-3 ml-auto flex w-12 flex-col gap-2.5 [@media(max-height:480px)]:w-auto [@media(max-height:480px)]:flex-row [@media(max-height:480px)]:mr-16 [@media(max-height:480px)]:justify-end">
         <button className="btn-icon press bg-white shadow-2" aria-label={t('সরল বা রাস্তার ম্যাপ', 'Simple or street map')} aria-pressed={street} onClick={() => setStreet(!street)}><Icon name="layers" className={street ? 'text-leaf' : ''} /></button>
         <button className="btn-icon press bg-white shadow-2" aria-label={t('ম্যাপ সম্পর্কে', 'About this map')} onClick={() => setInfo(true)}><Icon name="info" /></button>
-        <button className="btn-icon press bg-white shadow-2" aria-label={t('আমি কোথায়', 'Where I am')} disabled={state === 'busy'} onClick={async () => { const p = await ask(); if (p) setFocus(p) }}><Icon name="gps" className={here?.from === 'gps' ? 'text-[#1f6fd1]' : ''} /></button>
+        <button className="btn-icon press bg-white shadow-2" aria-label={t('আমি কোথায়', 'Where I am')} disabled={state === 'busy'} onClick={async () => { const p = await ask(); setSel(null); setTold(!!p); if (p) setFocus(p) }}><Icon name="gps" className={here?.from === 'gps' ? 'text-[#1f6fd1]' : ''} /></button>
         </div>
       </div>
       {state === 'fail' && !pick && <p role="alert" className="card absolute inset-x-3 bottom-8 z-[500] mx-auto max-w-[420px] px-4 py-3">{words(why)}</p>}
+      {told && !pick && state === '' && here?.from === 'gps' && here.m != null && <p role="status" className="card absolute inset-x-3 bottom-8 z-[500] mx-auto flex max-w-[420px] items-center gap-3 px-4 py-3"><Icon name="gps" size={20} className="text-[#1f6fd1]" /><span>{!inServiceArea(here) ? t('আপনি ফেনীর বাইরে আছেন।', 'You are outside Feni.') : <>{t('আপনি নীল দাগের', 'You are')} {exact(here.m)}{t(' আছেন।', ' of the blue mark.')}{here.m > ROUGH_M && ` ${t('এটি আনুমানিক জায়গা।', 'This is a rough place.')}`}</>}</span></p>}
       {!data && !loading && !pick && state !== 'fail' && <p role="status" className="card absolute inset-x-3 bottom-8 z-[500] mx-auto max-w-[420px] px-4 py-3">{t('নতুন তথ্য আনা যায়নি। হাসপাতাল দেখা যাচ্ছে।', 'New information could not be fetched. Hospitals are still shown.')} <button className="font-semibold text-deep underline" onClick={() => void again()}>{t('আবার চেষ্টা', 'Try again')}</button></p>}
       {pick && (
         <section key={pick.id} aria-live="polite" className="card rise absolute inset-x-3 bottom-7 z-[600] mx-auto max-w-[460px] p-4 shadow-2 md:right-auto md:left-4 md:w-[380px]">

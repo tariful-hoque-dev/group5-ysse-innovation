@@ -60,14 +60,14 @@ export function Room({ top, right, extra }: { top?: ReactNode; right?: ReactNode
     <PickContext.Provider value={pick}>
       <div className="flex h-dvh flex-col overflow-hidden bg-white">
         {top}
-        <header className="flex items-center gap-x-4 border-b border-line px-3 py-1.5">
-          <Link href="/" aria-label="ResQNet" className="shrink-0"><Logo h={46} /></Link>
-          <p className={`shrink-0 rounded-sm px-2.5 py-0.5 font-bold ${mode === 'live' ? 'bg-deep text-white' : 'border border-deep'}`}>{mode === 'live' ? t('আসল', 'Live') : t('মহড়া', 'Drill')}</p>
+        <header className="flex items-center gap-x-4 border-b border-line px-3 py-1.5 max-md:gap-x-2">
+          <Link href="/" aria-label="ResQNet" className={`shrink-0 ${right ? 'max-[400px]:hidden' : ''}`}><Logo h={46} /></Link>
+          <p className={`${right ? 'max-md:hidden' : ''} shrink-0 rounded-sm px-2.5 py-0.5 font-bold ${mode === 'live' ? 'bg-deep text-white' : 'border border-deep'}`}>{mode === 'live' ? t('আসল', 'Live') : t('মহড়া', 'Drill')}</p>
           <dl className="thin hidden flex-1 items-center gap-6 lg:flex">
             {([[t('জন অপেক্ষায়', 'people waiting'), n(wait), wait > 0], [t('জনের খবর যাচাই বাকি', 'people not yet checked'), n(unsure), false], [t('জন উদ্ধার', 'rescued'), n(saved), false], [t('দল খালি', 'teams free'), n(world.teams.filter((x) => x.status === 'free').length), false]] as const).map(([k, v, hot]) => <div key={k} className="flex items-baseline gap-1.5"><dd className={`tnum text-[27px] leading-none font-bold ${hot ? 'text-sosdark' : 'text-deep'}`}>{v}</dd><dt className="text-[15px]">{k}</dt></div>)}
             {oldest && <p className="text-[15px]">{t('সবচেয়ে বেশি অপেক্ষা:', 'Longest wait:')} <b>{ago(oldest, Date.parse(now))}</b></p>}
           </dl>
-          <div className="ml-auto flex items-center gap-1">{right}<LangSwitch /></div>
+          <div className={`flex items-center gap-1 ${right ? 'max-md:flex-1 max-md:justify-between' : ''} md:ml-auto`}>{right}<LangSwitch /></div>
         </header>
         <nav aria-label={t('কন্ট্রোল রুম মেনু', 'Control room menu')} className="flex shrink-0 overflow-x-auto border-b border-line">
           {tabs.map(([k, icon, l, c]) => <button key={k} aria-current={tab === k ? 'page' : undefined} onClick={() => { setTab(k); setAsMap(false); if (k !== 'incidents') setSel(null) }} className={`flex min-h-11 shrink-0 items-center gap-2 px-4 font-semibold border-b-[3px] ${tab === k ? 'border-deep text-deep' : 'border-transparent text-soft hover:bg-mist hover:text-ink'}`}><Icon name={icon} size={19} />{l}{c > 0 && <span className={`tnum rounded-sm px-1.5 text-[14px] leading-5 ${tab === k ? 'bg-pale text-deep' : k === 'inbox' || k === 'silence' ? 'bg-sos text-white' : 'bg-pale'}`}>{n(c)}</span>}</button>)}

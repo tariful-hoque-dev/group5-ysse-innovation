@@ -4,8 +4,9 @@ import { LangProvider } from '@/lib/lang'
 import { Offline } from '@/ui/offline'
 import './globals.css'
 
-const roboto = Roboto({ subsets: ['latin'], variable: '--font-roboto', display: 'swap' })
-const bengali = Noto_Sans_Bengali({ subsets: ['bengali'], variable: '--font-bengali', display: 'swap' })
+// Not fetched ahead of the code: on a slow line the SOS button must work first. Until then the phone's own Bangla letters are shown.
+const roboto = Roboto({ subsets: ['latin'], variable: '--font-roboto', display: 'swap', preload: false })
+const bengali = Noto_Sans_Bengali({ subsets: ['bengali'], variable: '--font-bengali', display: 'swap', preload: false })
 export const metadata: Metadata = {
   title: { default: 'ResQNet | বন্যায় সাহায্য', template: '%s | ResQNet' },
   description: 'Flood rescue coordination for Bangladesh that keeps working when the network fails.',

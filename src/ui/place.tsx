@@ -35,7 +35,7 @@ export function useGpsWords() {
 export function UnionSelect({ value, onChange, id = 'union' }: { value: string; onChange: (id: string) => void; id?: string }) {
   const { lang, t } = useLang()
   return (
-    <select id={id} className="field" value={value} onChange={(e) => onChange(e.target.value)}>
+    <select id={id} aria-label={t('ইউনিয়ন', 'Union')} className="field" value={value} onChange={(e) => onChange(e.target.value)}>
       <option value="">{t('ইউনিয়ন বেছে নিন', 'Choose your union')}</option>
       {[...new Set(UNIONS.map((u) => u.upazila))].map((z) => (
         <optgroup key={z} label={lang === 'bn' ? UNIONS.find((u) => u.upazila === z)!.upazila_bn : z}>

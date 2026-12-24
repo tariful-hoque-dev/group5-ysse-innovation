@@ -13,6 +13,11 @@ const RIVERS = riversJson as unknown as { n: string; b: string; k: 'r' | 'c'; p:
 export type Pin = LatLng & { id: string; kind: 'incident' | 'team' | 'shelter' | 'block' | 'river' | 'me'; html: string; label: string; radius?: number; tone?: string; selected?: boolean; onClick?: () => void }
 export type Line = { id: string; pts: [number, number][]; tone: 'plan' | 'active' }
 
+type Inside = { _animatingZoom?: boolean; _animateZoom?: () => void; _onZoomTransitionEnd?: () => void; _moveStart?: () => unknown; _redraw?: () => void; _ctx?: unknown }
+/** Leaflet still finishes a zoom or a drawing after its map is gone, for example when somebody leaves the page in the middle of it. These two stop that. */
+const safeCanvas = (r: LT.Renderer) => { const x = r as unknown as Inside, draw = x._redraw; x._redraw = function (this: Inside) { if (this._ctx) draw?.call(this) }; return r }
+const takeDown = (m: LT.Map) => { const x = m as unknown as Inside; m.stop(); x._animatingZoom = false; m.remove(); x._moveStart = () => x; x._animateZoom = x._onZoomTransitionEnd = () => {} }
+
 /** Our own drawing of Feni. It is part of the app, so the map is there with no internet. */
 export default function FeniMap({ pins, lines = [], shade, focus, onPick, className = '', street: over, still = false, group = false }: {
   pins: Pin[]; lines?: Line[]; shade?: Record<string, string>; focus?: LatLng | null; onPick?: (p: LatLng) => void; className?: string; street?: boolean; still?: boolean; group?: boolean
@@ -28,13 +33,13 @@ export default function FeniMap({ pins, lines = [], shade, focus, onPick, classN
       const l = (mod as unknown as { default?: typeof LT }).default ?? mod
       if (dead || !box.current || map.current) return
       L.current = l
-      const m = l.map(box.current, { preferCanvas: true, zoomControl: false, minZoom: 9, ...(still ? { dragging: false, scrollWheelZoom: false, doubleClickZoom: false, touchZoom: false, boxZoom: false, keyboard: false } : {}), zoomSnap: 0.25, maxZoom: 18, maxBounds: [[22.45, 90.9], [23.6, 91.95]] })
+      const m = l.map(box.current, { preferCanvas: true, renderer: safeCanvas(l.canvas()), zoomControl: false, minZoom: 9, ...(still ? { dragging: false, scrollWheelZoom: false, doubleClickZoom: false, touchZoom: false, boxZoom: false, keyboard: false } : {}), zoomSnap: 0.25, maxZoom: 18, maxBounds: [[22.45, 90.9], [23.6, 91.95]] })
       map.current = m
       if (!still) l.control.zoom({ position: 'bottomright' }).addTo(m)
       m.attributionControl.setPrefix(false).addAttribution('© <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a> · Unions: BBS/OCHA')
       m.fitBounds([[22.76, 91.28], [23.27, 91.54]])
       const land = m.createPane('land'); land.style.zIndex = '210'
-      const paint = l.canvas({ pane: 'land', padding: 0.4 })
+      const paint = safeCanvas(l.canvas({ pane: 'land', padding: 0.4 }))
       for (const u of UNIONS) areas.current.set(u.id, l.polygon(u.poly, { renderer: paint, pane: 'land', color: '#b4bfcb', weight: 1, fillColor: '#fff', fillOpacity: 1, interactive: false }).addTo(m))
       for (const r of RIVERS) l.polyline(r.p, { renderer: paint, pane: 'land', color: '#85bfe0', weight: r.k === 'r' ? 4 : 1.2, opacity: r.k === 'r' ? 1 : 0.7, interactive: false }).addTo(m)
       for (const e of EDGES) l.polyline(e.pts, { renderer: paint, pane: 'land', color: e.cls < 2 ? '#98a4b1' : '#d0d7df', weight: e.cls === 0 ? 3 : e.cls < 3 ? 1.8 : 0.9, interactive: false }).addTo(m)
@@ -48,7 +53,7 @@ export default function FeniMap({ pins, lines = [], shade, focus, onPick, classN
       setReady(true)
     })
     const a = areas.current, nm = names.current
-    return () => { dead = true; map.current?.remove(); map.current = null; a.clear(); nm.clear() }
+    return () => { dead = true; if (map.current) takeDown(map.current); map.current = null; a.clear(); nm.clear() }
   }, []) // eslint-disable-line react-hooks/exhaustive-deps
   useEffect(() => { for (const u of UNIONS) names.current.get(u.id)?.setContent(lang === 'bn' ? u.bn : u.en) }, [lang, ready])
   useEffect(() => { for (const u of UNIONS) areas.current.get(u.id)?.setStyle({ fillColor: shade?.[u.id] ?? '#fff', fillOpacity: street ? (shade?.[u.id] ? 0.45 : 0) : 1 }) }, [shade, street, ready])

@@ -23,6 +23,14 @@ const Step = ({ k, title, note, id, children }: { k: string; title: string; note
 )
 const FeniMap = dynamic(() => import('@/ui/map'), { ssr: false, loading: () => <div className="h-full bg-[#dfe5ec]" /> })
 const PHONE = 'rq-phone'
+/** What was typed so far. Android may close the page while the camera is open, and nobody in a flood should have to type it all again. */
+type Draft = { at: number; water: Water; danger: Danger; people: number; children: number; elderly: number; sick: number; union: string; text: string; phone: string; spot: Spot | null }
+const DRAFT_KEPT = 2 * 3600e3, PLACE_KEPT = 10 * 60e3
+const draftKey = (m: Mode) => `rq-draft:${m}`
+function readDraft(m: Mode): Draft | null {
+  try { const d = JSON.parse(localStorage.getItem(draftKey(m)) ?? 'null') as Draft | null, age = d ? Date.now() - d.at : -1; return d && age >= 0 && age < DRAFT_KEPT ? { ...d, spot: age < PLACE_KEPT ? d.spot : null } : null } catch { return null }
+}
+const dropDraft = (m: Mode) => { try { localStorage.removeItem(draftKey(m)) } catch { /* private mode */ } }
 export default function Sos() {
   const { t, n, say } = useLang(), go = useRouter(), online = useOnline()
   const [water, setWater] = useState<Water>(null), [danger, setDanger] = useState<Danger>('trapped')
@@ -32,16 +40,25 @@ export default function Sos() {
   const [photo, setPhoto] = useState<{ blob: Blob; url: string } | null>(null), [shot, setShot] = useState<'' | 'busy' | 'bad'>('')
   const take = async (f: File) => { setShot('busy'); try { const blob = await smallPhoto(f); setPhoto((old) => { if (old) URL.revokeObjectURL(old.url); return { blob, url: URL.createObjectURL(blob) } }); setShot('') } catch { setShot('bad') } }
   // One press is one SOS: the lock stays on until the next page is open. The button is grey until the page can really answer it.
-  const [up, setUp] = useState(false), lock = useRef(false), late = useRef<ReturnType<typeof setTimeout>>(undefined), words = useGpsWords()
+  const [up, setUp] = useState(false), lock = useRef(false), late = useRef<ReturnType<typeof setTimeout>>(undefined), words = useGpsWords(), [back, setBack] = useState(false), sent = useRef(false)
   useEffect(() => {
     const m: Mode = new URLSearchParams(location.search).get('mode') === 'drill' ? 'drill' : 'live'
     setMode(m); setUp(true)
+    const d = readDraft(m)
+    if (d) { setWater(d.water); setDanger(d.danger); setPeople(d.people); setChildren(d.children); setElderly(d.elderly); setSick(d.sick); setUnion(d.union); setText(d.text); setSpot(d.spot); setBack(true) }
     void myHome(m).then((h) => { if (h) { setHome(h); setPeople((p) => p || h.people) } })
-    try { setPhone(localStorage.getItem(PHONE) ?? '') } catch { /* private mode */ }
+    try { setPhone(d?.phone || (localStorage.getItem(PHONE) ?? '')) } catch { /* private mode */ }
     // The status page must open even if the network goes away right now.
     go.prefetch('/my'); go.prefetch('/carry')
     return () => clearTimeout(late.current)
   }, [go])
+  useEffect(() => {
+    if (!up || sent.current) return
+    const typed = water != null || children || elderly || sick || union || text || spot || danger !== 'trapped' || people !== (home?.people ?? 0)
+    if (!typed) { if (!back) dropDraft(mode); return }
+    try { localStorage.setItem(draftKey(mode), JSON.stringify({ at: Date.now(), water, danger, people, children, elderly, sick, union, text, phone, spot } satisfies Draft)) } catch { /* private mode or a full phone */ }
+  }, [up, back, mode, home, water, danger, people, children, elderly, sick, union, text, phone, spot])
+  const startEmpty = () => { dropDraft(mode); setBack(false); setWater(null); setDanger('trapped'); setPeople(home?.people ?? 0); setChildren(0); setElderly(0); setSick(0); setUnion(''); setText(''); setSpot(null) }
   const sms = useMemo(() => writeSms({ code: home?.code, people, children, elderly, sick, water, danger, gps: spot, union: unionById(union)?.en, drill: mode === 'drill' }), [home, people, children, elderly, sick, water, danger, spot, union, mode])
   const placed = !!(home || spot || union)
   const build = (s: Spot | null) => ({
@@ -68,6 +85,7 @@ export default function Sos() {
       if (!s && !placed) { setNeed(why); document.getElementById('where')?.scrollIntoView({ behavior: 'smooth', block: 'center' }); return }
       try { if (phone) localStorage.setItem(PHONE, phone) } catch { /* private mode */ }
       const o = await writeReport(build(s), mode, photo?.blob)
+      sent.current = true; dropDraft(mode)
       if (navigator.onLine) await Promise.race([sendNow(), new Promise((ok) => setTimeout(ok, 6000))])
       gone = true; open(o)
     } finally { if (!gone) { lock.current = false; setBusy(false) } }
@@ -77,6 +95,7 @@ export default function Sos() {
     if (!placed) { setNeed('off'); document.getElementById('where')?.scrollIntoView({ behavior: 'smooth', block: 'center' }); return }
     lock.current = true
     const o = await writeReport(build(spot), mode, photo?.blob)
+    sent.current = true; dropDraft(mode)
     await mark(o.id, { sms_opened_at: new Date().toISOString() })
     location.href = `sms:${NUMBER}${/iPhone|iPad/.test(navigator.userAgent) ? '&' : '?'}body=${encodeURIComponent(sms)}`
     setTimeout(() => open(o), 900)
@@ -90,6 +109,7 @@ export default function Sos() {
       <p className="mb-4 text-soft">{t('যেটুকু জানেন দিন। শুধু জায়গা জানলেই SOS যাবে।', 'Give what you know. A place is all that is needed.')}</p>
       <div className="space-y-4">
         {!online && <Note>{NUMBER ? t('এখন ইন্টারনেট নেই। SMS সবচেয়ে দ্রুত। সিগন্যালও না থাকলে QR দিয়ে নৌকার ফোনে দিন।', 'There is no internet now. SMS is fastest. With no signal at all, hand it to a boat by QR.') : t('এখন ইন্টারনেট নেই। SOS এই ফোনে জমা থাকবে, ইন্টারনেট এলে নিজে যাবে। নৌকা এলে QR দেখান।', 'There is no internet now. Your SOS stays on this phone and goes when internet is back. Show the QR if a boat comes.')}</Note>}
+        {back && <div className="card flex items-center gap-3 px-4 py-2" role="status"><Icon name="check" size={20} className="text-leaf" /><p className="flex-1 text-[15px]">{t('আগে যা লিখেছিলেন, ফিরিয়ে আনা হয়েছে। দেখে নিন।', 'What you typed before is back. Please check it.')}</p><button type="button" className="min-h-11 px-1 text-[15px] font-semibold text-deep underline" onClick={startEmpty}>{t('নতুন করে', 'Start empty')}</button></div>}
         <Step k={n(1)} title={t('কী বিপদ?', 'What is wrong?')}>
           <div role="radiogroup" aria-label={t('কী বিপদ?', 'What is wrong?')} className="grid grid-cols-2 gap-2.5 sm:grid-cols-3">
             {DANGERS.map(({ d, icon }) => (
