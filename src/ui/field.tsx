@@ -50,6 +50,8 @@ export function Field({ world, teamId, act, now }: { world: World; teamId: strin
         {sh && <p className="mt-1 flex items-center gap-2 text-[16px]"><Icon name="shelter" />{t('নিয়ে যাবেন:', 'Take them to:')} <b>{sh.name}</b></p>}
         {job.medkits_reserved > 0 && <p className="mt-1 flex items-center gap-2 text-[16px]"><Icon name="kit" />{t('ফার্স্ট এইড বাক্স সাথে নিন', 'Take the first aid box')}</p>}
         {job.note === 'new_route' && <div className="mt-3"><Note tone="good">{t('নতুন পথ দেওয়া হয়েছে।', 'You have a new route.')}</Note></div>}
+        {job.note === 'new_shelter' && <div className="mt-3"><Note tone="info">{t('আগের আশ্রয়কেন্দ্র বন্ধ হয়েছে। উপরের নতুন আশ্রয়কেন্দ্রে নিয়ে যান।', 'The first shelter has closed. Take them to the new one above.')}</Note></div>}
+        {job.note === 'no_shelter' && <div className="mt-3"><Note tone="bad">{t('আশ্রয়কেন্দ্র বন্ধ হয়েছে, আর কোথাও জায়গা নেই। কোথায় নেবেন, কন্ট্রোল রুমে ফোন করে জেনে নিন।', 'The shelter has closed and no other one has room. Call the control room and ask where to go.')}</Note></div>}
       </section>
       <div className="relative h-[42vh] overflow-hidden rounded border border-line"><FeniMap pins={pins} lines={lines} focus={focus} className="h-full" onPick={block === 'tap' ? send : undefined} />{block === 'tap' && <p className="absolute inset-x-3 top-3 z-[600] rounded bg-white p-3 shadow-2 font-bold" role="status">{t('যেখানে পথ বন্ধ, সেখানে চাপ দিন', 'Tap where the way is blocked')}</p>}</div>
       <div className="grid gap-3">

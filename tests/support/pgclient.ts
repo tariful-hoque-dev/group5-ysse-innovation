@@ -31,6 +31,15 @@ export function client(db: PGlite) {
     const where: string[] = [], args: unknown[] = []
     let cols = '*', tail = ''
     const run = () => safe(async () => (await db.query('select ' + cols + ' from ' + t + (where.length ? ' where ' + where.join(' and ') : '') + tail, args)).rows)
+    const write = (sql: (where: string) => [string, unknown[]]) => {
+      let back = ''
+      const x = {
+        eq(c: string, v: unknown) { args.push(v); where.push(c + ' = $' + args.length); return x },
+        select(c = '*') { back = ' returning ' + c; return x },
+        then<T>(ok: (o: Out) => T) { return safe(async () => { const [text, more] = sql(' where ' + where.join(' and ')); return (await db.query(text + back, [...args, ...more])).rows }).then(ok) },
+      }
+      return x
+    }
     const q = {
       // "teams(name, kind)" is the Supabase way to ask for the row a foreign key points at.
       select(s = '*') {
@@ -40,6 +49,14 @@ export function client(db: PGlite) {
       eq(c: string, v: unknown) { args.push(v); where.push(c + ' = $' + args.length); return q },
       neq(c: string, v: unknown) { args.push(v); where.push(c + ' <> $' + args.length); return q },
       in(c: string, v: unknown[]) { args.push(v.map(String)); where.push(c + '::text = any($' + args.length + ')'); return q },
+      is(c: string, v: null) { where.push(c + ' is ' + v); return q },
+      not(c: string, _: 'is', v: null) { where.push(c + ' is not ' + v); return q },
+      gt(c: string, v: unknown) { args.push(v); where.push(c + ' > $' + args.length); return q },
+      limit(n: number) { tail += ' limit ' + n; return q },
+      // Writing answers with an error object, never with an exception, exactly like the real client.
+      update(v: object) { return write((w) => { const k = Object.keys(v); return ['update ' + t + ' set ' + k.map((c, i) => c + ' = $' + (args.length + i + 1)).join(', ') + w, Object.values(v)] }) },
+      delete() { return write((w) => ['delete from ' + t + w, []]) },
+      insert(v: object) { const k = Object.keys(v); return safe(async () => { await db.query('insert into ' + t + ' (' + k.join(', ') + ') values (' + k.map((_, i) => '$' + (i + 1)).join(', ') + ')', Object.values(v)); return null }) },
       order(c: string, o?: { ascending: boolean }) { tail += ' order by ' + c + (o?.ascending === false ? ' desc' : ''); return q },
       async maybeSingle() { const r = await run(); return { ...r, data: (r.data as unknown[] | null)?.[0] ?? null } },
       upsert(v: object | object[], o: { onConflict?: string; ignoreDuplicates?: boolean } = {}) {

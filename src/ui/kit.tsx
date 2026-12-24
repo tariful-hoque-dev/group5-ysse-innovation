@@ -143,7 +143,7 @@ export function WaterGauge({ value, onChange, compact = false }: { value: Water;
         </g>
         <path d="M0 302h220" stroke="#25405a" strokeWidth="5" />
       </svg>
-      <div role="radiogroup" aria-label={t('পানি কোথায় উঠেছে?', 'Where is the water?')} className="flex flex-1 flex-col-reverse">
+      <div role="radiogroup" onKeyDown={(e) => radioKeys(e, true)} aria-label={t('পানি কোথায় উঠেছে?', 'Where is the water?')} className="flex flex-1 flex-col-reverse">
         {WATER_LABEL.map((w, k) => (
           <button key={k} type="button" role="radio" aria-checked={value === k} onClick={() => onChange(value === k ? null : (k as Water))}
             className={`press flex min-h-[44px] flex-1 items-center gap-2 rounded-sm px-3 text-left text-[16.5px] ${value === k ? (k >= 4 ? 'bg-sos font-bold text-white' : 'bg-deep font-bold text-white') : 'bg-mist font-medium'} ${k ? 'mb-1' : ''}`}>
@@ -153,6 +153,14 @@ export function WaterGauge({ value, onChange, compact = false }: { value: Water;
       </div>
     </div>
   )
+}
+/** Arrow keys move between the choices of a group, as people who use a keyboard or a screen reader expect. */
+export function radioKeys(e: React.KeyboardEvent<HTMLElement>, upIsMore = false) {
+  const step = { ArrowRight: 1, ArrowLeft: -1, ArrowDown: upIsMore ? -1 : 1, ArrowUp: upIsMore ? 1 : -1 }[e.key]
+  if (!step) return
+  const all = [...e.currentTarget.querySelectorAll<HTMLElement>('[role=radio]')], k = all.indexOf(document.activeElement as HTMLElement), next = all[(k + step + all.length) % all.length]
+  if (k < 0 || !next) return
+  e.preventDefault(); next.focus(); if (next.getAttribute('aria-checked') !== 'true') next.click()
 }
 const BN = '০১২৩৪৫৬৭৮৯'
 /** A number you can type, in Bangla or English digits, with minus and plus beside it for small changes. */

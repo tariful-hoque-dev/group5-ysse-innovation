@@ -22,14 +22,22 @@ export const releaseWorker = (token: string) => rpc<null>('release_worker', { p_
 export const failQueue = (ids: string[], error: string) => rpc<null>('fail_queue', { p_ids: ids, p_error: error })
 export const withinLimit = (key: string, max: number, seconds: number) => rpc<boolean>('hit_limit', { p_key: key, p_max: max, p_seconds: seconds })
 
+/** The rows of an answer. An error is never read as "there are none". */
+export function rows<T>(r: { data: T; error: { message: string } | null }): T {
+  if (r.error) throw new Error(r.error.message)
+  return r.data
+}
+
 /** Load, decide, write. If somebody else changed a row first, look again and retry. */
-export async function change(mode: Mode, decide: (w: World) => Patch | Promise<Patch>, tries = 3): Promise<Patch> {
+export async function change(mode: Mode, decide: (w: World) => Patch | Promise<Patch>, tries = 6): Promise<Patch> {
   for (let k = 1; ; k++) {
     const p = await decide(await loadWorld(mode))
     if (!Object.keys(p).length) return p
     try { await commit(p); return p } catch (e) {
       const code = (e as { code?: string }).code
       if ((code !== '40001' && code !== '23505') || k >= tries) throw e
+      // Somebody else was faster. A short wait of a different length for each one, and then with the new picture.
+      await new Promise((r) => setTimeout(r, Math.random() * 60 * k))
     }
   }
 }
@@ -37,11 +45,13 @@ export async function change(mode: Mode, decide: (w: World) => Patch | Promise<P
 export async function whoIs(req: Request): Promise<(Actor & { user_id: string }) | null> {
   const token = req.headers.get('authorization')?.replace(/^Bearer /, '')
   if (!token) return null
-  const { data } = await db().auth.getUser(token)
+  const { data, error } = await db().auth.getUser(token)
+  // "This sign-in is not valid" is an answer. Anything else is a fault on our side, and nobody is signed out for that.
+  if (error && !(error.status && error.status >= 400 && error.status < 500 && error.status !== 429)) throw new Error(error.message)
   if (!data.user) return null
-  const { data: p } = await db().from('profiles').select('name, role, team_id, active').eq('user_id', data.user.id).maybeSingle()
+  const p = rows(await db().from('profiles').select('name, role, team_id, active').eq('user_id', data.user.id).maybeSingle())
   return p?.active ? { user_id: data.user.id, name: p.name, role: p.role as Role, team_id: p.team_id } : null
 }
 export async function setState(key: string, value: unknown) {
-  await db().from('app_state').upsert({ key, value, updated_at: new Date().toISOString() })
+  rows(await db().from('app_state').upsert({ key, value, updated_at: new Date().toISOString() }))
 }

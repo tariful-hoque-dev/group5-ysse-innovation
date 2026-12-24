@@ -15,7 +15,7 @@ export default function Register() {
   const { t, n } = useLang(), [mode, ready] = useMode(), q = mode === 'drill' ? '?mode=drill' : ''
   const [home, setHome] = useState<MyHome | null>(null), [more, setMore] = useState(false), [busy, setBusy] = useState(false), [err, setErr] = useState('')
   const [f, setF] = useState({ head_name: '', phone: '', contact_name: '', contact_phone: '', email: '', address: '' }), [spot, setSpot] = useState<Spot | null>(null), [union, setUnion] = useState('')
-  const [people, setPeople] = useState(4), [children, setChildren] = useState(0), [elderly, setElderly] = useState(0), [sick, setSick] = useState(0), [consent, setConsent] = useState(false)
+  const [people, setPeople] = useState(4), [children, setChildren] = useState(0), [elderly, setElderly] = useState(0), [sick, setSick] = useState(0), [consent, setConsent] = useState(false), total = Math.max(people, children + elderly, sick)
   useEffect(() => { if (ready) void myHome(mode).then((h) => h && setHome(h)) }, [mode, ready])
   const input = (k: keyof typeof f, label: string, x: React.InputHTMLAttributes<HTMLInputElement> = {}, hint = '') => (
     <div><label className="label" htmlFor={k}>{label} {hint && <span className="font-normal text-soft">({hint})</span>}</label><input id={k} className="field" maxLength={120} value={f[k]} onChange={(e) => setF({ ...f, [k]: e.target.value })} {...x} /></div>
@@ -24,10 +24,10 @@ export default function Register() {
     e.preventDefault(); setBusy(true); setErr('')
     try {
       const auth = await token()
-      const res = await fetch('/api/household', { method: 'POST', headers: { 'content-type': 'application/json', ...(auth ? { authorization: `Bearer ${auth}` } : {}) }, body: JSON.stringify({ ...f, ...(spot ?? {}), union_id: union, people, children, elderly, sick, consent, mode }) })
+      const res = await fetch('/api/household', { method: 'POST', headers: { 'content-type': 'application/json', ...(auth ? { authorization: `Bearer ${auth}` } : {}) }, body: JSON.stringify({ ...f, ...(spot ?? {}), union_id: union, people: total, children, elderly, sick, consent, mode }) })
       const j = await res.json()
       if (!j.ok) { setErr(t(j.error.bn, j.error.en)); return }
-      const h: MyHome = { code: j.code, token: j.token, mode, people, name: f.head_name, union_id: j.union_id, lat: spot?.lat ?? null, lng: spot?.lng ?? null, phone: f.phone, address: f.address, children, elderly, sick, contact_name: f.contact_name, contact_phone: f.contact_phone }
+      const h: MyHome = { code: j.code, token: j.token, mode, people: total, name: f.head_name, union_id: j.union_id, lat: spot?.lat ?? null, lng: spot?.lng ?? null, phone: f.phone, address: f.address, children, elderly, sick, contact_name: f.contact_name, contact_phone: f.contact_phone }
       // The home is registered already: a phone that cannot save must still show its ID.
       await kvSet(`home:${mode}`, h).catch(() => {}); setHome(h); scrollTo({ top: 0 })
     } catch { setErr(t('ইন্টারনেট পাওয়া যায়নি। নিবন্ধনের জন্য ইন্টারনেট লাগে।', 'No internet. Registration needs a connection.')) } finally { setBusy(false) }
@@ -55,7 +55,7 @@ export default function Register() {
         <fieldset className="card space-y-4 p-4"><legend className="float-left mb-3 w-full text-[17px] font-bold [&+*]:clear-both">{t('পরিবার', 'Household')}</legend>
           {input('head_name', t('পরিবারের প্রধানের নাম', 'Name of the head of the household'), { autoComplete: 'name', required: true })}
           {input('phone', t('ফোন নম্বর', 'Phone number'), { inputMode: 'tel', autoComplete: 'tel', required: true, placeholder: '01XXX-XXXXXX' })}
-          <div><Stepper label={t('মোট মানুষ', 'People in total')} icon="people" value={people} onChange={setPeople} /><Stepper label={t('শিশু', 'Children')} icon="child" value={children} onChange={setChildren} /><Stepper label={t('বয়স্ক', 'Elderly')} icon="elder" value={elderly} onChange={setElderly} /><Stepper label={t('অসুস্থ বা গর্ভবতী', 'Sick or pregnant')} icon="sick" value={sick} onChange={setSick} /></div>
+          <div><Stepper label={t('মোট মানুষ', 'People in total')} icon="people" value={total} onChange={setPeople} /><Stepper label={t('শিশু', 'Children')} icon="child" value={children} onChange={setChildren} /><Stepper label={t('বয়স্ক', 'Elderly')} icon="elder" value={elderly} onChange={setElderly} /><Stepper label={t('অসুস্থ বা গর্ভবতী', 'Sick or pregnant')} icon="sick" value={sick} onChange={setSick} /></div>
         </fieldset>
         <fieldset className="card space-y-3 p-4"><legend className="float-left mb-1 w-full text-[17px] font-bold [&+*]:clear-both">{t('বাড়ি কোথায়?', 'Where is the home?')}</legend><p className="text-soft">{t('সম্ভব হলে বাড়িতে দাঁড়িয়ে GPS চাপুন।', 'If you can, press GPS while standing at home.')}</p><PlaceInput spot={spot} setSpot={setSpot} union={union} setUnion={setUnion} />{input('address', t('চেনার উপায়', 'How to find it'), {}, t('যেমন: স্কুলের পেছনে', 'e.g. behind the school'))}</fieldset>
         <fieldset className="card space-y-4 p-4"><legend className="float-left mb-1 w-full text-[17px] font-bold [&+*]:clear-both">{t('জরুরি যোগাযোগ', 'Emergency contact')}</legend><p className="text-soft">{t('বন্যা এলাকার বাইরের কেউ হলে ভালো।', 'Best if this person lives outside the flood area.')}</p>{input('contact_name', t('নাম', 'Name'))}{input('contact_phone', t('ফোন', 'Phone'), { inputMode: 'tel', placeholder: '01XXX-XXXXXX' })}{input('email', t('ইমেইল', 'E-mail'), { type: 'email', autoComplete: 'email' }, t('না দিলেও চলবে', 'optional'))}</fieldset>

@@ -1,7 +1,7 @@
 {
- "madeAt": "2026-12-24T11:12:30.972Z",
- "total": 237,
- "passed": 237,
+ "madeAt": "2026-12-24T12:00:31.665Z",
+ "total": 309,
+ "passed": 309,
  "groups": {
   "SOS number": [
    [
@@ -934,6 +934,330 @@
    ],
    [
     "S10 data integrity",
+    1
+   ]
+  ],
+  "BUG-01 a family that is only partly rescued": [
+   [
+    "is not told that the rescue is complete",
+    1
+   ],
+   [
+    "sees the second team, from the phone to the database",
+    1
+   ]
+  ],
+  "BUG-02 the database does not answer": [
+   [
+    "no shelters: the phone is told about the fault, not \"there are none\"",
+    1
+   ],
+   [
+    "no road_blocks: the phone is told about the fault, not \"there are none\"",
+    1
+   ],
+   [
+    "no water_levels: the phone is told about the fault, not \"there are none\"",
+    1
+   ],
+   [
+    "no incidents: the phone is told about the fault, not \"there are none\"",
+    1
+   ],
+   [
+    "no public_alerts: the phone is told about the fault, not \"there are none\"",
+    1
+   ],
+   [
+    "the status of an SOS is not answered as \"unknown\"",
+    1
+   ],
+   [
+    "a photo is tried again later instead of being thrown away",
+    1
+   ],
+   [
+    "a family is not told that its ID is wrong",
+    1
+   ],
+   [
+    "staff are not told to sign in again",
+    1
+   ]
+  ],
+  "BUG-03 a registered family that has moved": [
+   [
+    "the boat goes to the exact GPS of the phone, not to the empty house 1.5 km away",
+    1
+   ],
+   [
+    "a rough GPS near the house still means the house",
+    1
+   ],
+   [
+    "an exact GPS beside the house also means the house",
+    1
+   ]
+  ],
+  "BUG-04 decisions about a case that is already closed": [
+   [
+    "a team cannot be moved to a case that was closed as false",
+    1
+   ],
+   [
+    "a closed case is not checked or corrected any more",
+    1
+   ],
+   [
+    "two operators who place the same SMS make one report, not two",
+    1
+   ],
+   [
+    "an offer of a crew ends when the case closes",
+    1
+   ]
+  ],
+  "BUG-05 staff requests with impossible values": [
+   [
+    "team status that does not exist is refused with 400 and nothing is written",
+    1
+   ],
+   [
+    "team of a kind that does not exist is refused with 400 and nothing is written",
+    1
+   ],
+   [
+    "team at latitude 999 is refused with 400 and nothing is written",
+    1
+   ],
+   [
+    "2.5 seats is refused with 400 and nothing is written",
+    1
+   ],
+   [
+    "a name that is a number is refused with 400 and nothing is written",
+    1
+   ],
+   [
+    "approve without a number of people is refused with 400 and nothing is written",
+    1
+   ],
+   [
+    "approve with text as people is refused with 400 and nothing is written",
+    1
+   ],
+   [
+    "an ID that is not an ID is refused with 400 and nothing is written",
+    1
+   ],
+   [
+    "a step that does not exist is refused with 400 and nothing is written",
+    1
+   ],
+   [
+    "minus five rescued is refused with 400 and nothing is written",
+    1
+   ],
+   [
+    "a river level of 400 m is refused with 400 and nothing is written",
+    1
+   ],
+   [
+    "a river level from tomorrow is refused with 400 and nothing is written",
+    1
+   ],
+   [
+    "a river level with no date is refused with 400 and nothing is written",
+    1
+   ],
+   [
+    "a source link that runs a script is refused with 400 and nothing is written",
+    1
+   ],
+   [
+    "a blocked road with no text is refused with 400 and nothing is written",
+    1
+   ],
+   [
+    "a blocked road for planes is refused with 400 and nothing is written",
+    1
+   ],
+   [
+    "a question with no areas is refused with 400 and nothing is written",
+    1
+   ],
+   [
+    "an alert with no text is refused with 400 and nothing is written",
+    1
+   ],
+   [
+    "a correction to water level 9 is refused with 400 and nothing is written",
+    1
+   ],
+   [
+    "a correction to minus 2 people is refused with 400 and nothing is written",
+    1
+   ],
+   [
+    "a verdict that does not exist is refused with 400 and nothing is written",
+    1
+   ],
+   [
+    "minus supplies is refused with 400 and nothing is written",
+    1
+   ],
+   [
+    "a shelter with half a place is refused with 400 and nothing is written",
+    1
+   ],
+   [
+    "an SMS with no text is refused with 400 and nothing is written",
+    1
+   ],
+   [
+    "an action that does not exist is refused with 400 and nothing is written",
+    1
+   ]
+  ],
+  "BUG-06 a shelter closes while a boat is on its way to it": [
+   [
+    "the crew gets the next open shelter with room",
+    1
+   ],
+   [
+    "with no other shelter the crew is told so, and the places are given back",
+    1
+   ]
+  ],
+  "BUG-07 more children and elderly people than people": [
+   [
+    "three children and two elderly are at least five people",
+    1
+   ],
+   [
+    "what a person heard on the phone still counts first",
+    1
+   ]
+  ],
+  "BUG-08 \"No, we need help\" on the safety question": [
+   [
+    "makes one SOS with the number of the phone, so the family can follow it",
+    1
+   ],
+   [
+    "an old page without the number still gets its SOS",
+    1
+   ]
+  ],
+  "BUG-10 somebody else guesses at the ID of a family": [
+   [
+    "45 wrong tries from another phone do not stop the family from answering",
+    1
+   ]
+  ],
+  "BUG-12 numbers in a message": [
+   [
+    "1000 people are not read as nobody",
+    1
+   ],
+   [
+    "a bill of 505 taka is not an SOS",
+    1
+   ]
+  ],
+  "BUG-14 to BUG-16 half-finished work after an error": [
+   [
+    "a registration that fails half way leaves nothing behind",
+    1
+   ],
+   [
+    "changing a person who does not exist is not answered with \"done\"",
+    1
+   ],
+   [
+    "the Drill does not start again from the beginning when the database is slow",
+    1
+   ]
+  ],
+  "BUG-21 letters that the database refuses": [
+   [
+    "half an emoji at the 1,000 letter limit does not hold up the SOS, nor the others that travel with it",
+    1
+   ],
+   [
+    "half an emoji in the name does not hold up the SOS, nor the others that travel with it",
+    1
+   ],
+   [
+    "a zero character does not hold up the SOS, nor the others that travel with it",
+    1
+   ],
+   [
+    "an SMS and a note of the control room too",
+    1
+   ]
+  ],
+  "BUG-24 the first moment after the internet is back": [
+   [
+    "when the first try fails, the SOS goes 2 seconds later and not 20, and only once",
+    1
+   ]
+  ],
+  "BUG-25 a message that nobody understood": [
+   [
+    "without Gemini it is not put at the bottom as \"other\": a person is asked to read it",
+    1
+   ],
+   [
+    "after a person has read it, their word counts",
+    1
+   ],
+   [
+    "the word rules know more ways to say it, and a broken road is not a falling house",
+    1
+   ]
+  ],
+  "BUG-20 a case that is open for more than three days": [
+   [
+    "correcting one fact does not wipe out what the first reports said",
+    1
+   ]
+  ],
+  "BUG-09 a safety question to a whole upazila": [
+   [
+    "250 families are asked in parts, so no address is too long",
+    1
+   ]
+  ],
+  "many people decide at the same moment": [
+   [
+    "twelve operators close twelve different cases at once and every one of them gets through",
+    1
+   ],
+   [
+    "two operators send the same boat to two families: one gets it, the other hears why not",
+    1
+   ]
+  ],
+  "fixes on the pages": [
+   [
+    "BUG-11 a finished SOS is still asked about, so a case that is opened again is seen",
+    1
+   ],
+   [
+    "BUG-22 the page after sending gives way to the steps as soon as a team is chosen",
+    1
+   ],
+   [
+    "BUG-18 calling a team back asks once more first",
+    1
+   ],
+   [
+    "BUG-13 names and phone numbers leave the phone with the staff member",
+    1
+   ],
+   [
+    "BUG-17 every group of choices listens to the arrow keys",
     1
    ]
   ],

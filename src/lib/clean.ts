@@ -4,7 +4,9 @@ import type { Channel, Danger, Mode, Report, Water } from '@/core/types'
 
 const DANGERS = ['drowning', 'building', 'medical', 'trapped', 'food', 'other']
 export const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i
-export const text = (v: unknown, max: number): string | null => (typeof v === 'string' && v.trim() ? v.trim().slice(0, max) : null)
+/** Postgres refuses a zero character and half an emoji (what a cut at the limit can leave), and the whole SOS with it. So they go. */
+export const plain = (s: string) => s.replace(/[\p{Cs}\0]/gu, '')
+export const text = (v: unknown, max: number): string | null => (typeof v === 'string' ? plain(plain(v).trim().slice(0, max)) || null : null)
 export const whole = (v: unknown, max: number): number | null => {
   const n = typeof v === 'number' ? v : typeof v === 'string' && v.trim() ? Number(v) : NaN
   return Number.isFinite(n) && n >= 0 ? Math.min(max, Math.round(n)) : null

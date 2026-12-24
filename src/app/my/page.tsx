@@ -22,13 +22,13 @@ export default function MySos() {
   const send = async () => { setBusy(true); const k = await sendNow(); setBusy(false); setMsg(k ? '' : t('এখনো পাঠানো যায়নি। এটি এই ফোনে জমা আছে, আবার চেষ্টা হবে।', 'Not sent yet. It is saved on this phone and will be tried again.')) }
 
   const stops = (o: Outgoing): Stop[] => {
-    const s = seen[o.id], j = s?.job, got = !!o.received_at, out: Stop[] = [{ label: o.loose ? t('এই পাতায় লেখা আছে', 'Written on this page') : t('এই ফোনে জমা আছে', 'Saved on this phone'), note: ago(o.saved_at), state: 'done' }]
+    const s = seen[o.id], j = s?.job && (s.job.status !== 'done' || s.incident === 'rescued') ? s.job : null, got = !!o.received_at, out: Stop[] = [{ label: o.loose ? t('এই পাতায় লেখা আছে', 'Written on this page') : t('এই ফোনে জমা আছে', 'Saved on this phone'), note: ago(o.saved_at), state: 'done' }]
     if (o.sms_opened_at && !got) out.push({ label: t('SMS অ্যাপ খোলা হয়েছে', 'SMS app was opened'), note: t('SMS সত্যিই গেছে কি না, এই পাতা জানতে পারে না। আপনার SMS অ্যাপে দেখুন।', 'This page cannot know if the SMS was really sent. Check your SMS app.'), state: 'now' })
     if (o.handed_at && !got) out.push({ label: t('একটি নৌকার ফোনে দেওয়া হয়েছে', 'Handed to a boat’s phone'), note: t('নেটওয়ার্ক পেলে ওই ফোন এটি পাঠিয়ে দেবে।', 'That phone will send it when it finds a network.'), state: 'now' })
     out.push({ label: t('কন্ট্রোল রুম পেয়েছে', 'Received by the control room'), note: got ? `${ago(o.received_at!)}${s?.code ? ` · ${t('নম্বর', 'Number')} ${n(s.code)}` : ''}` : online ? t('পাঠানোর চেষ্টা চলছে', 'Still trying to send') : t('ইন্টারনেট এলে নিজে থেকেই যাবে', 'Goes by itself when internet returns'), state: got ? 'done' : 'next' })
     if (s?.incident === 'false') return [...out, { label: t('কন্ট্রোল রুম এটি বন্ধ করেছে', 'Closed by the control room'), note: t('এখনো বিপদে থাকলে আবার SOS পাঠান বা 999 নম্বরে ফোন করুন।', 'If you are still in danger, send a new SOS or call 999.'), state: 'bad' }]
-    const go = !!j, done = s?.incident === 'rescued' || j?.status === 'done', here = j?.status === 'arrived'
-    out.push({ label: go ? t(`${j!.team?.name ?? 'দল'} পাঠানো হয়েছে`, `${j!.team?.name ?? 'A team'} is assigned`) : t('দল ঠিক করা হচ্ছে', 'Finding a team'), note: go && !done && !here ? t(`প্রায় ${n(j!.minutes)} মিনিটের পথ`, `About ${j!.minutes} minutes away when it left`) : undefined, state: go ? 'done' : got ? 'now' : 'next' })
+    const go = !!j, done = s?.incident === 'rescued', here = j?.status === 'arrived'
+    out.push({ label: go ? t(`${j!.team?.name ?? 'দল'} পাঠানো হয়েছে`, `${j!.team?.name ?? 'A team'} is assigned`) : t('দল ঠিক করা হচ্ছে', 'Finding a team'), note: go && !done && !here ? t(`প্রায় ${n(j!.minutes)} মিনিটের পথ`, `The way takes about ${j!.minutes} minutes`) : undefined, state: go ? 'done' : got ? 'now' : 'next' })
     out.push({ label: here && !done ? t('দল পৌঁছে গেছে', 'The team has arrived') : t('দল পৌঁছাবে', 'The team arrives'), state: done || here ? 'done' : go ? 'now' : 'next' })
     out.push({ label: t('নিরাপদ জায়গায়', 'In a safe place'), note: j?.shelter?.name, state: done ? 'done' : 'next' })
     return out
@@ -37,7 +37,8 @@ export default function MySos() {
   // What the server answered, when it was reached but did not take the SOS.
   const refusal = (o: Outgoing) => { try { const e = JSON.parse(o.error ?? 'null') as { bn: string; en: string } | null; return e ? t(e.bn, e.en) : '' } catch { return '' } }
   const waiting = (o: Outgoing) => <div className="mt-4 space-y-3 text-left">{o.loose && <Note tone="bad">{t('এই ফোনে জমা রাখা যাচ্ছে না। পাঠানো না হওয়া পর্যন্ত এই পাতা বন্ধ করবেন না।', 'This phone cannot save it. Do not close this page until it is sent.')}</Note>}{(refusal(o) || msg) && <Note tone="bad">{refusal(o) || msg}</Note>}<div className="grid gap-3 sm:grid-cols-2"><button className="btn btn-main" disabled={busy || !online} onClick={send}><Icon name="wifi" />{busy ? t('পাঠানো হচ্ছে…', 'Sending…') : online ? t('আবার পাঠান', 'Try again now') : t('ইন্টারনেটের অপেক্ষায়', 'Waiting for internet')}</button><Link className="btn" href="/carry"><Icon name="qr" />{t('QR দিয়ে নৌকায় দিন', 'Hand to a boat by QR')}</Link></div></div>
-  const now = list?.find((o) => o.id === fresh)
+  // The "it is with the control room" page is right only while nothing has happened yet. After that, the steps with the name of the team.
+  const now = list?.find((o) => o.id === fresh && ['saved', 'sent', 'review'].includes(sosState(!!o.received_at, seen[o.id])))
   if (now) {
     const got = !!now.received_at, state = sosState(got, seen[now.id])
     const facts: [string, string][] = [[t('জায়গা', 'Place'), placeOf(now)], [t('সময়', 'Time'), clock(now.saved_at)], [t('অবস্থা', 'Status'), say(STATE_LABEL[state])], ...(photoLine(now) ? [[t('ছবি', 'Photo'), photoLine(now)] as [string, string]] : [])]
@@ -64,7 +65,7 @@ export default function MySos() {
       {!list && <Bones />}
       {list && !list.length && <Empty icon="list" title={t('এই ফোন থেকে কোনো SOS পাঠানো হয়নি', 'No SOS was sent from this phone')} text={t('পাঠালে তার নম্বর আর প্রতিটি ধাপ এখানে দেখবেন।', 'When you send one, its number and every step appear here.')}><Link href="/sos" className="btn btn-sos w-full"><Icon name="alert" />{t('সাহায্য চাই', 'Get help')}</Link></Empty>}
       <div className="space-y-4">{list?.map((o, k) => {
-        const r = o.report, state = sosState(!!o.received_at, seen[o.id]), show = open ? open === o.id : k === 0, team = seen[o.id]?.job?.team?.name
+        const r = o.report, state = sosState(!!o.received_at, seen[o.id]), show = open ? open === o.id : fresh && list.some((x) => x.id === fresh) ? o.id === fresh : k === 0, job = seen[o.id]?.job, team = job && (job.status !== 'done' || state === 'done') ? job.team?.name : undefined
         return (
           <article key={o.id} className="card">
             <button className="press block w-full rounded p-4 text-left" aria-expanded={show} onClick={() => setOpen(show ? 'none' : o.id)}>

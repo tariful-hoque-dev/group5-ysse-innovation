@@ -11,7 +11,7 @@ import type { Danger, Mode, Water } from '@/core/types'
 import { useLang } from '@/lib/lang'
 import { mark, myHome, sendNow, smallPhoto, writeReport, type MyHome, type Outgoing } from '@/lib/store'
 import { Icon } from '@/ui/icons'
-import { DrillBar, Note, Row, Shell, Stepper, WaterGauge, useOnline } from '@/ui/kit'
+import { DrillBar, Note, Row, Shell, Stepper, WaterGauge, radioKeys, useOnline } from '@/ui/kit'
 import { mePin } from '@/ui/pins'
 import { askGps, PlaceInput, ROUGH_M, useGpsWords, whyNot, type NoGps, type Spot } from '@/ui/place'
 
@@ -36,8 +36,8 @@ export default function Sos() {
   const [water, setWater] = useState<Water>(null), [danger, setDanger] = useState<Danger>('trapped')
   const [people, setPeople] = useState(0), [children, setChildren] = useState(0), [elderly, setElderly] = useState(0), [sick, setSick] = useState(0)
   const [spot, setSpot] = useState<Spot | null>(null), [union, setUnion] = useState(''), [text, setText] = useState(''), [phone, setPhone] = useState('')
-  // The total can never be smaller than one of its parts, whatever was typed first.
-  const total = Math.max(people, children, elderly, sick), [who, setWho] = useState(false), [extra, setExtra] = useState(false)
+  // The total can never be smaller than its parts, whatever was typed first. A child or an elderly person may also be sick.
+  const total = Math.max(people, children + elderly, sick), [who, setWho] = useState(false), [extra, setExtra] = useState(false)
   const [home, setHome] = useState<MyHome | null>(null), [mode, setMode] = useState<Mode>('live'), [busy, setBusy] = useState(false), [need, setNeed] = useState<'' | 'outside' | NoGps>('')
   const [photo, setPhoto] = useState<{ blob: Blob; url: string } | null>(null), [shot, setShot] = useState<'' | 'busy' | 'bad'>('')
   const take = async (f: File) => { setShot('busy'); try { const blob = await smallPhoto(f); setPhoto((old) => { if (old) URL.revokeObjectURL(old.url); return { blob, url: URL.createObjectURL(blob) } }); setShot('') } catch { setShot('bad') } }
@@ -113,7 +113,7 @@ export default function Sos() {
         {!online && <Note>{NUMBER ? t('এখন ইন্টারনেট নেই। SMS সবচেয়ে দ্রুত। সিগন্যালও না থাকলে QR দিয়ে নৌকার ফোনে দিন।', 'There is no internet now. SMS is fastest. With no signal at all, hand it to a boat by QR.') : t('এখন ইন্টারনেট নেই। SOS এই ফোনে জমা থাকবে, ইন্টারনেট এলে নিজে যাবে। নৌকা এলে QR দেখান।', 'There is no internet now. Your SOS stays on this phone and goes when internet is back. Show the QR if a boat comes.')}</Note>}
         {back && <div className="card flex items-center gap-3 px-4 py-2" role="status"><Icon name="check" size={20} className="text-leaf" /><p className="flex-1 text-[15px]">{t('আগে যা লিখেছিলেন, ফিরিয়ে আনা হয়েছে। দেখে নিন।', 'What you typed before is back. Please check it.')}</p><button type="button" className="min-h-11 px-1 text-[15px] font-semibold text-deep underline" onClick={startEmpty}>{t('নতুন করে', 'Start empty')}</button></div>}
         <Step k={n(1)} title={t('কী বিপদ?', 'What is wrong?')}>
-          <div role="radiogroup" aria-label={t('কী বিপদ?', 'What is wrong?')} className="grid grid-cols-2 gap-2.5 sm:grid-cols-3">
+          <div role="radiogroup" onKeyDown={radioKeys} aria-label={t('কী বিপদ?', 'What is wrong?')} className="grid grid-cols-2 gap-2.5 sm:grid-cols-3">
             {DANGERS.map(({ d, icon }) => (
               <button key={d} role="radio" aria-checked={danger === d} onClick={() => setDanger(d)} className={`press flex min-h-[60px] items-center gap-2.5 rounded border px-3 py-2 text-left text-[15.5px] leading-tight last:odd:col-span-2 sm:last:odd:col-span-1 ${danger === d ? 'border-deep bg-pale font-bold text-deep shadow-[inset_0_0_0_1px_var(--color-deep)]' : 'border-[#c7d0da] font-medium'}`}><Icon name={icon} size={24} className="text-deep" />{say(DANGER_LABEL[d])}</button>
             ))}

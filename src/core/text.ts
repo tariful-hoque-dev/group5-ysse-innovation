@@ -47,7 +47,8 @@ export function writeSms(f: SmsFields): string {
 export function readSms(body: string): SmsRead {
   const t = latinDigits(body).toUpperCase().replace(/\s+/g, ' ').trim()
   const drill = /^\W*(DRILL|TEST)\b/.test(t)
-  const m = t.match(/\b[S5][O0][S5]\b/)
+  // S0S and 5OS are typing slips. A plain 505 is a number, such as an amount of money.
+  const m = t.match(/\b(?!505\b)[S5][O0][S5]\b/)
   const codeM = t.match(/\bR\s?[QO0]\s?-?\s?(\d{4,5})\b/)
   const code = codeM ? `RQ${codeM[1]}` : null
   const n = (re: RegExp) => { const x = t.match(re); return x ? Math.min(500, +x[1]) : null }
@@ -63,10 +64,10 @@ export function readSms(body: string): SmsRead {
   return {
     ok: !!m || !!code || loose.danger !== null,
     drill, code, fixed,
-    people: n(/\b(\d{1,3})\s?P\b/) ?? loose.people,
-    children: n(/\b(\d{1,3})\s?C\b/) ?? loose.children,
-    elderly: n(/\b(\d{1,3})\s?E\b/) ?? loose.elderly,
-    sick: n(/\b(\d{1,3})\s?S\b/) ?? loose.sick,
+    people: n(/\b(\d+)\s?P\b/) ?? loose.people,
+    children: n(/\b(\d+)\s?C\b/) ?? loose.children,
+    elderly: n(/\b(\d+)\s?E\b/) ?? loose.elderly,
+    sick: n(/\b(\d+)\s?S\b/) ?? loose.sick,
     water_level: word >= 0 ? (word as Water) : loose.water_level,
     danger: loose.danger ?? (m || code ? 'trapped' : null),
     place: place ?? loose.place,
@@ -86,7 +87,7 @@ const denied = (t: string, words: string) =>
   new RegExp(`(?:${words})[\\p{L}\\p{M}]*(?:\\s+[\\p{L}\\p{M}]+)?\\s+(?:nai|nei|নেই|নাই|নয়)(?![\\p{L}\\p{M}])|\\b(?:no one|nobody|no)\\s+(?:is\\s+)?(?:${words})`, 'u').test(t)
 
 /** The word and the refusal must stand next to each other, so "no boat came, we need help" stays a call for help. */
-const NO_NEED = /(?:help|sahajjo|shahajjo|boat|nouka|rescue|uddhar|সাহায্য|নৌকা|উদ্ধার)[\p{L}\p{M}]*\s+(?:ar\s+|আর\s+)?(?:lagbe na|lagbena|dorkar nai|dorkar nei|লাগবে না|লাগবেনা|দরকার নাই|দরকার নেই)|\b(?:no|not|don'?t|do not)\s+need\s+(?:any\s+|a\s+)?(?:help|boat|rescue)|\bno (?:help|boat|rescue) (?:is )?needed|\b(?:everyone|everybody|we) (?:is|are) safe|sobai nirapod|nirapode achi|নিরাপদে আছি|সবাই নিরাপদ/u
+const NO_NEED = /(?:help|sahajjo|shahajjo|boat|nouka|rescue|uddhar|সাহায্য|নৌকা|উদ্ধার)[\p{L}\p{M}]*\s+(?:ar\s+|আর\s+)?(?:lagbe na|lagbena|dorkar nai|dorkar nei|লাগবে না|লাগবেনা|দরকার নাই|দরকার নেই)|\b(?:no|not|don'?t|do not)\s+need\s+(?:any\s+|a\s+)?(?:help|boat|rescue)|\bno (?:help|boat|rescue) (?:is )?needed|\b(?:everyone|everybody|we) (?:is|are) safe|sobai nirapod|want to (?:volunteer|help)|volunteer (?:korte|hote)|স্বেচ্ছাসেবক|nirapode achi|নিরাপদে আছি|সবাই নিরাপদ/u
 
 /** Our own keyword rules for Bangla, Banglish and English. Used when Gemini is not there. */
 export function readText(raw: string): Details {
@@ -95,7 +96,7 @@ export function readText(raw: string): Details {
   const said = t
   t = t.replace(/[\p{L}\p{M}]+/gu, (w) => (NUM[w] ? `${NUM[w]}${/জন$/.test(w) ? ' জন' : ''}` : w))
   const count = (after: string) => {
-    const m = t.match(new RegExp(`(\\d{1,3})\\s*(?:ta|ti|টা|টি|জন|jon)?\\s*(?:choto|small|ছোট|old|young)?\\s*(?:${after})`, 'u'))
+    const m = t.match(new RegExp(`(\\d+)\\s*(?:ta|ti|টা|টি|জন|jon)?\\s*(?:choto|small|ছোট|old|young)?\\s*(?:${after})`, 'u'))
     return m ? Math.min(500, +m[1]) : null
   }
   const some = (n: number | null, present: boolean) => n ?? (present ? 1 : null)
@@ -107,21 +108,26 @@ export function readText(raw: string): Details {
   const elderly = some(count(oldW), new RegExp(oldW, 'u').test(t) && !denied(said, oldW))
   const sick = denied(said, sickW) ? null : some(count(sickW), new RegExp(sickW, 'u').test(t))
 
+  // A pain in the chest says nothing about the water.
+  const pain = /(?:বুক|buk|chest)[\p{L}\p{M}]*\s+(?:[\p{L}\p{M}]+\s+)?(?:ব্যথা|ব্যাথা|betha|batha|pain)/gu, hurts = pain.test(t)
+  t = t.replace(pain, ' ')
   let water_level: Water = null
   if (has(t, /\bmatha(?:r)? (?:s(?:h)?om+an|porjonto|upor|upore)\b|\bover (?:my|our|his|her) heads?\b/, ['মাথা সমান', 'মাথার উপর', 'মাথার ওপর'])) water_level = 5
-  else if (has(t, /\b(roof|chad|chade|chaad|chader|chal|chaler|tiner chal|rooftop)\b/, ['ছাদ', 'চালে', 'চালের', 'টিনের চাল'])) water_level = 5
+  else if (has(t, /\b(roof|chad|chade|chaad|chader|chal(?! (?:o |ar )?(?:dal|nai|nei|shesh|sesh|lagbe|kinte))|chaler|tiner chal|rooftop)\b/, ['ছাদ', 'চালে', 'চালের', 'টিনের চাল'])) water_level = 5
   else if (has(t, /\b(chest|neck|buk|buker|gola|golay|shoulder)\b/, ['বুক', 'গলা', 'কাঁধ'])) water_level = 4
   else if (has(t, /\b(waist|komor|komore|hip)\b/, ['কোমর'])) water_level = 3
   else if (has(t, /\b(knee|hatu|hatur|haatu)\b/, ['হাঁটু', 'হাটু'])) water_level = 2
   else if (has(t, /\b(ankle|gorali|goda|paer pata|payer pata)\b/, ['গোড়ালি', 'গোড়ালি', 'পায়ের পাতা', 'পায়ের পাতা'])) water_level = 1
 
+  // "পানি ভেঙে হাঁটছি" is walking through water, and a broken road or bridge is not a falling house.
+  const house = t.replace(/(?:পানি|pani|bridge|ব্রিজ|সেতু|রাস্তা|rasta|road|সড়ক|সাঁকো|shako)[\p{L}\p{M}]*\s+(?:ভেঙে|ভেঙ্গে|venge|bhenge)/gu, ' ')
   let danger: Danger | null = null
-  if (has(t, /\b(drown\w*|du(?:i)?b\w* ja(?:cch|it|b|i|y|cc)\w*|dubtese|dubtache|bhese|veshe|swept)\b/, ['ডুবে যা', 'ডুইবা যা', 'ডুইব্যা যা', 'ডুবি যা', 'ডুবতে', 'ভেসে'])) danger = 'drowning'
+  if (has(t, /\b(drown\w*|du(?:i)?b\w* ja(?:cch|it|b|i|y|cc)\w*|dubtese|dubtache|bhese|veshe|swept|washed away|capsiz\w*|(?:nouka|boat|trawler) (?:dub\w*|ulte|ulta\w*|sank|sunk)|srote (?:\w+ )?(?:niye|tene))\b/, ['ডুবে যা', 'ডুইবা যা', 'ডুইব্যা যা', 'ডুবি যা', 'ডুবতে', 'ভেসে', 'নৌকা ডুব', 'নৌকাডুবি', 'নৌকা উল্ট', 'ট্রলার ডুব', 'স্রোতে'])) danger = 'drowning'
   else if (has(t, /\b(?:pa|hat|haat|matha|har|haar|komor|leg|arm|bone) (?:\w+ )?(?:bhenge|venge|fete|fracture\w*|broken)\b|\bbroken (?:leg|arm|bone)\b/, ['পা ভেঙ', 'হাত ভেঙ', 'হাড় ভেঙ', 'মাথা ফেটে'])) danger = 'medical'
-  else if (has(t, /\b(collaps\w*|bhenge|venge|dhose|dhosh)\b/, ['ভেঙে', 'ভেঙ্গে', 'ধসে', 'খুঁটি নড়', 'খুঁটি নড়'])) danger = 'building'
-  else if (sick || has(t, /\b(insulin|oxygen|unconscious|breath\w*|sh?ash (?:nite|kosto|koshto)|medicine|oshudh|osudh|doctor|bleeding|snake|shap)\b/, ['ওষুধ', 'ঔষধ', 'ডাক্তার', 'ইনসুলিন', 'অক্সিজেন', 'শ্বাস', 'অজ্ঞান', 'রক্ত', 'সাপ'])) danger = 'medical'
-  else if (has(t, /\b(trapped|stuck|atka\w*|atke|uddhar|rescue|sos|help|gach e|gache|in a tree|on a tree|bachan|bachao|bachaw|shahajjo|sahajjo|boat|nouka)\b/, ['আটকা', 'আটকে', 'উদ্ধার', 'বাঁচান', 'বাচান', 'সাহায্য', 'নৌকা', 'পানিবন্দি', 'গাছে উঠ', 'গাছের উপর'])) danger = 'trapped'
-  else if (has(t, /\b(food|khabar|khawar|hungry|relief|tran|kheye nai|khai nai|khaini|na kheye|starving)\b/, ['খাবার', 'ত্রাণ', 'বিশুদ্ধ পানি', 'খাই নাই', 'খাইনি', 'না খেয়ে', 'না খেয়ে'])) danger = 'food'
+  else if (has(house, /\b(collaps\w*|bhenge|venge|dhose|dhosh|(?:wall|roof|house) (?:\w+ )?(?:fell|fallen|falling|crack\w*|leaning)|(?:de(?:y|w)al|ghor|chal) (?:\w+ )?(?:pore|hele)|chapa por\w*)\b/, ['ভেঙে', 'ভেঙ্গে', 'ধসে', 'খুঁটি নড়', 'খুঁটি নড়', 'গলে পড়', 'দেয়াল পড়', 'দেওয়াল পড়', 'ঘর পড়ে', 'ঘর হেলে', 'চাপা পড়'].map((x) => x.normalize('NFC')))) danger = 'building'
+  else if (sick || hurts || has(t, /\b(insulin|oxygen|unconscious|breath\w*|sh?ash (?:nite|kosto|koshto)|medicine|oshudh|osudh|doctor|bleeding|snake|shap|sape|stroke|heart|buke betha|chest pain|deliver\w*|labou?r pain|prosh?ob|shock|electrocut\w*|bidd?ut\w*|khichuni|seizure|fever|jor)\b/, ['স্ট্রোক', 'হার্ট', 'বুকে ব্যথা', 'প্রসব', 'ডেলিভারি', 'শক খা', 'শক কর', 'বিদ্যুৎস্পৃষ্ট', 'জ্ঞান না', 'জ্ঞান নে', 'খিঁচুনি', 'জ্বর', 'ওষুধ', 'ঔষধ', 'ডাক্তার', 'ইনসুলিন', 'অক্সিজেন', 'শ্বাস', 'অজ্ঞান', 'রক্ত', 'সাপ'])) danger = 'medical'
+  else if (has(t, /\b(trapped|stuck|atka\w*|atke|uddhar|rescue|sos|help|gach e|gache|in a tree|on a tree|bachan|bachao|bachaw|shahajjo|sahajjo|boat|nouka|(?:cannot|can'?t|can not) (?:get out|leave|go out)|ber (?:hote|howar)|rasta (?:nai|nei|bondho))\b/, ['বের হতে', 'বের হওয়ার', 'আটকা', 'আটকে', 'উদ্ধার', 'বাঁচান', 'বাচান', 'সাহায্য', 'নৌকা', 'পানিবন্দি', 'গাছে উঠ', 'গাছের উপর'])) danger = 'trapped'
+  else if (has(t, /\b(food|khabar|khawar|hungry|relief|tran|kheye nai|khai nai|khaini|na kheye|starving|chal (?:o |ar )?dal)\b/, ['চাল ডাল', 'চাল-ডাল', 'কিছু খায়', 'চুলা জ্বলে', 'খাবার', 'ত্রাণ', 'বিশুদ্ধ পানি', 'খাই নাই', 'খাইনি', 'না খেয়ে', 'না খেয়ে'])) danger = 'food'
   // "No help needed" or "we do not need a boat" is good news, not a call for help.
   if (danger === 'trapped' && NO_NEED.test(said)) danger = null
   if (!danger && water_level != null && water_level >= 3) danger = 'trapped'

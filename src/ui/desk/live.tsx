@@ -4,7 +4,7 @@ import type { Action } from '@/core/actions'
 import type { Mode, World } from '@/core/types'
 import { supa } from '@/lib/auth'
 import { useAgo, useLang } from '@/lib/lang'
-import { post, useStaff, type Me } from '@/lib/usestaff'
+import { forgetWork, post, useStaff, type Me } from '@/lib/usestaff'
 import { Icon } from '../icons'
 import { DeskProvider, type Desk } from './desk'
 import { Room } from './room'
@@ -61,7 +61,7 @@ function Connected({ me }: { me: Me }) {
         top={<>{mode === 'drill' && <div className="shrink-0"><div className="tape" /><div className="flex flex-wrap items-center gap-3 bg-pale px-3 py-1.5"><p className="font-bold">{t('মহড়া চলছে। এখানকার কিছুই আসল নয়।', 'This is a Drill. Nothing here is real.')}</p>{me.role === 'admin' && <><button className="btn btn-small !min-h-9" disabled={busy} onClick={() => drill('next')}>{t('পরের খবর', 'Next report')}</button><button className="btn btn-small !min-h-9" disabled={busy} onClick={() => drill('prepare')}>{t('মহড়া নতুন করে সাজান', 'Prepare a new Drill')}</button></>}</div></div>}
           {down && <p className="flex items-center gap-2 bg-blush px-3 py-2 font-semibold text-sosdark" role="alert"><Icon name="nowifi" size={19} />{t(`সংযোগ নেই। এই তথ্য ${ago(loadedAt!)}-এর। সিদ্ধান্ত নেওয়ার আগে মনে রাখুন।`, `No connection. This picture is from ${ago(loadedAt!)}. Keep that in mind.`)}</p>}</>}
         right={<><div className="seg shrink-0 !rounded-[10px]" role="group" aria-label={t('আসল বা মহড়া', 'Live or Drill')}>{(['live', 'drill'] as const).map((m) => <button key={m} aria-pressed={mode === m} onClick={() => change(m)} className="!min-h-10 text-[15px]">{m === 'live' ? t('আসল', 'Live') : t('মহড়া', 'Drill')}</button>)}</div>
-          <button className="min-h-11 px-2 text-[15px] font-semibold whitespace-nowrap text-soft" title={me.name} onClick={async () => { await supa()!.auth.signOut({ scope: 'local' }); location.assign('/login') }}>{t('বের হোন', 'Sign out')}</button></>} />
+          <button className="min-h-11 px-2 text-[15px] font-semibold whitespace-nowrap text-soft" title={me.name} onClick={async () => { await supa()!.auth.signOut({ scope: 'local' }); await forgetWork(); location.assign('/login') }}>{t('বের হোন', 'Sign out')}</button></>} />
     </DeskProvider>
   )
 }

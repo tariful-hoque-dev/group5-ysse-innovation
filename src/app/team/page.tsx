@@ -9,8 +9,8 @@ import { forward, newDrill } from '@/core/sim'
 import type { Mode, World } from '@/core/types'
 import { supa } from '@/lib/auth'
 import { useAgo, useLang } from '@/lib/lang'
-import { kvDel, kvGet, kvSet } from '@/lib/store'
-import { post, useStaff, type Me } from '@/lib/usestaff'
+import { kvGet, kvSet } from '@/lib/store'
+import { forgetWork, post, useStaff, type Me } from '@/lib/usestaff'
 import { CrewReport, TeamBoard } from '@/ui/board'
 import { Field } from '@/ui/field'
 import { Icon } from '@/ui/icons'
@@ -92,7 +92,7 @@ function Real({ me }: { me: Me }) {
     {team && <><p className="mb-3 text-[15px] text-soft">{me.name} · <b className="text-ink">{team.name}</b> · {t(`${n(team.capacity)} জনের জায়গা`, `room for ${team.capacity}`)}</p>
       <div role="tablist" className="seg mb-4">{([['task', t('আমার কাজ', 'My task')], ['open', t('খোলা ঘটনা', 'Open cases')], ['past', t('আগের কাজ', 'Past tasks')]] as const).map(([k, l]) => <button key={k} role="tab" aria-selected={tab === k} onClick={() => setTab(k)}>{l}</button>)}</div></>}
     {tab === 'task' || !team ? <Field world={world} teamId={me.team_id ?? ''} act={act} /> : <>{tab === 'open' && <div className="mb-4 space-y-2"><CrewReport act={act} /></div>}<TeamBoard me={me} team={team} tab={tab} offered={(world.offers ?? []).filter((o) => o.state === 'open').map((o) => o.incident_id)} /></>}
-    <button className="mt-8 min-h-11 font-semibold text-soft underline" onClick={async () => { if (queue.current.length && !confirm(t('কিছু আপডেট এখনো পাঠানো হয়নি। তবু বের হবেন?', 'Some updates are not sent yet. Sign out anyway?'))) return; await supa()!.auth.signOut({ scope: 'local' }); await kvDel('todo'); location.assign('/login') }}>{t('বের হোন', 'Sign out')}</button>
+    <button className="mt-8 min-h-11 font-semibold text-soft underline" onClick={async () => { if (queue.current.length && !confirm(t('কিছু আপডেট এখনো পাঠানো হয়নি। তবু বের হবেন?', 'Some updates are not sent yet. Sign out anyway?'))) return; await supa()!.auth.signOut({ scope: 'local' }); await forgetWork(true); location.assign('/login') }}>{t('বের হোন', 'Sign out')}</button>
   </>
 }
 /** The same screen with a made-up task, for training and for judges. */

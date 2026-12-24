@@ -15,7 +15,7 @@ export const POST = route(async (req) => {
   if (b.consent !== true) throw new Bad('সম্মতি দিতে হবে', 'Consent is needed')
   const lat = real(b.lat), lng = real(b.lng), spot = lat != null && lng != null && inServiceArea({ lat, lng }) ? { lat, lng } : null
   const union = (spot && unionAt(spot)) || unionById(text(b.union_id, 60))
-  const name = text(b.head_name, 80), phone = text(b.phone, 20), people = whole(b.people, 100)
+  const name = text(b.head_name, 80), phone = text(b.phone, 20), children = whole(b.children, 100) ?? 0, elderly = whole(b.elderly, 100) ?? 0, sick = whole(b.sick, 100) ?? 0, said = whole(b.people, 100), people = said && Math.max(said, children + elderly, sick)
   if (!name) throw new Bad('নাম লিখুন', 'Enter a name')
   if (!phoneKey(phone)) throw new Bad('সঠিক ফোন নম্বর লিখুন', 'Enter a correct phone number')
   if (!people) throw new Bad('কতজন মানুষ লিখুন', 'Enter the number of people')
@@ -25,7 +25,7 @@ export const POST = route(async (req) => {
   const mode: Mode = b.mode === 'drill' ? 'drill' : 'live', token = randomBytes(18).toString('base64url')
   const row: Household = {
     id: newId(), mode, code: freshCode(), head_name: name, phone: phone!, email, contact_name: text(b.contact_name, 80), contact_phone: text(b.contact_phone, 20),
-    people, children: whole(b.children, 100) ?? 0, elderly: whole(b.elderly, 100) ?? 0, sick: whole(b.sick, 100) ?? 0,
+    people, children, elderly, sick,
     lat: spot?.lat ?? null, lng: spot?.lng ?? null, radius_m: spot ? Math.max(10, whole(b.radius_m, 3000) ?? 50) : null, union_id: union.id, address: text(b.address, 200),
     has_push: false, last_answer: null, last_answer_at: null, created_by: who?.user_id ?? null, created_at: new Date().toISOString(),
   }
@@ -36,6 +36,7 @@ export const POST = route(async (req) => {
     }
   }
   const { error } = await db().from('household_keys').insert({ household_id: row.id, token_hash: sha(token) })
-  if (error) throw new Error(error.message)
+  // Without its key the family could never use this ID, so the half-made registration is taken away again.
+  if (error) { await db().from('households').delete().eq('id', row.id); throw new Error(error.message) }
   return json({ ok: true, code: row.code, token, union_id: union.id })
 })

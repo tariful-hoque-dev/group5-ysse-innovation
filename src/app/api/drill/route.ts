@@ -2,7 +2,7 @@ import { after } from 'next/server'
 import { takeSms } from '@/core/actions'
 import { blankReport, context, queueFor } from '@/core/pipeline'
 import { DRILL_STORY, drillBase } from '@/core/scenario'
-import { change, commit, db, setState, whoIs } from '@/lib/server/db'
+import { change, commit, db, rows, setState, whoIs } from '@/lib/server/db'
 import { body, json, refuse, route } from '@/lib/server/http'
 import { processQueue } from '@/lib/server/worker'
 export const maxDuration = 60
@@ -30,8 +30,8 @@ export const POST = route(async (req) => {
     await setState('drill_step', { k: 0 })
     return json({ ok: true, left: DRILL_STORY.length })
   }
-  const { data } = await db().from('app_state').select('value').eq('key', 'drill_step').maybeSingle()
-  const k = Number((data?.value as { k?: number } | null)?.k ?? 0), e = DRILL_STORY[k]
+  const at = rows(await db().from('app_state').select('value').eq('key', 'drill_step').maybeSingle())
+  const k = Number((at?.value as { k?: number } | null)?.k ?? 0), e = DRILL_STORY[k]
   if (!e) return refuse(409, 'মহড়ার সব খবর এসে গেছে', 'Every Drill report has been sent')
   await change('drill', (w) => {
     const c = context(w, now, 'Drill')

@@ -89,6 +89,8 @@ Critical from 60, High from 40, Medium from 20, otherwise Low.
 Drowning, collapsing house, sick or injured, or water at the chest is never called less than High.
 ```
 
+**When nobody understood the message.** If only our word rules read a text, found no danger in it, and no other report of the case names one, the case is not treated as "other". It counts like people who are trapped (6.5), is at least Medium, and asks a person to read the message. As soon as a person has read it, their word counts.
+
 **Example, by hand.** 9 people, 4 children, 1 elderly, drowning, water at the roof, reliability 77, nearest boat 25 minutes, just reported: people = 9 + 2.4 + 0.5 = 11.9; severity = 10 + 3.5 = 13.5; raw = 0.77 × 11.9 × 13.5 / 45 = 2.75; shown = **82, Critical**.
 
 It is counted again on every change: a new report, a check, a closed way, a river reading, a team that moves, and every 5 minutes while people wait. The screen shows the old number, the new one and the cause.
