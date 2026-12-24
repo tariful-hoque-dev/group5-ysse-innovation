@@ -42,7 +42,7 @@ The Bangla names are ours and were compared with OpenStreetMap.
 | Affected areas | Unions with at least one confirmed open SOS | |
 | Where help is | Shelters and hospitals; teams, vehicles and supplies only in the control room | |
 
-ResQNet works in Feni only. For the other 63 districts the panel says that there is no data on SOS or teams.
+An SOS is taken from every district and counted there. Rescue teams, shelters, roads, unions and hospitals are known only in Feni. For the other 63 districts the panel, the SOS page and the status page say that ResQNet has no team there and that 999 comes first. A team is not offered when it is more than 75 km away in a straight line. If an operator adds a team in another district, it is offered for cases near it, and the time of a car is marked as an estimate.
 
 ## Tests
 

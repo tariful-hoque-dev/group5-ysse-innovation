@@ -67,10 +67,10 @@ Answers with reasons are in [ANSWERS.md](../ANSWERS.md).
 | 1 | Problem understanding | `/about`, slide 2 | COMPLETE | |
 | 2 | Research | `/about` with links, slides 3 and 4 | COMPLETE | Reports and news; we did not interview flood victims |
 | 3 | Architecture | [ARCHITECTURE.md](ARCHITECTURE.md), [DATABASE.md](DATABASE.md), slide 7 | COMPLETE | |
-| 4 | Working implementation | The live site, [PILLARS.md](PILLARS.md) | COMPLETE | Floods in Feni only; not cyclones, earthquakes or fires |
+| 4 | Working implementation | The live site, [PILLARS.md](PILLARS.md) | COMPLETE | SOS from the whole country, rescue only in Feni; floods, not cyclones, earthquakes or fires |
 | 5 | Intelligent component | `src/core`, [ALGORITHMS.md](ALGORITHMS.md) | COMPLETE | Rules and optimisation, not trained machine learning. AI only reads text |
 | 6 | Data validation | `/about`, [DATABASE.md](DATABASE.md) | COMPLETE | |
-| 7 | Testing | [TEST_SCENARIOS.md](TEST_SCENARIOS.md), 342 automated tests, [TEST_REPORT.md](../TEST_REPORT.md) | COMPLETE | No real phones |
+| 7 | Testing | [TEST_SCENARIOS.md](TEST_SCENARIOS.md), 352 automated tests, [TEST_REPORT.md](../TEST_REPORT.md) | COMPLETE | No real phones |
 | 8 | Evaluation | `/results`, [EVALUATION.md](EVALUATION.md) | COMPLETE | Made-up floods only |
 | 9 | Security and reliability | [SECURITY.md](SECURITY.md) | COMPLETE | No independent review, no daily backups |
 | 10 | Future scalability | `/about`, [ARCHITECTURE.md](ARCHITECTURE.md), slide 11 | COMPLETE | A plan, not a test |

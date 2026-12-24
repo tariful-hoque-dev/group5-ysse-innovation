@@ -125,7 +125,7 @@ for each pair: nearest open shelter with enough free places (one with medical ca
 
 - **Roads:** a road network of Feni from OpenStreetMap (997 junctions, 1,225 pieces), fastest way by Dijkstra's method. Speeds depend on road class. Closed ways are cut out first.
 - **Boats:** a straight line × 1.35 at 9 km/h, bent around closed places. We do not know what is under the water, so the crew has the last word.
-- **Places:** GPS inside the area, else a tap on the map, else the registered home, else the union with a circle as wide as the union. GPS outside Feni is not believed.
+- **Places:** GPS inside the area, else a tap on the map, else the registered home, else the union with a circle as wide as the union. GPS is taken anywhere in Bangladesh. Outside Feni the case belongs to its district (official borders), names in the text are not matched with our Feni list, and with only a district name we ask for the place first.
 - **Map groups:** nearby pins are drawn as one with a number when zoomed out, coloured by the worst case inside. This is only drawing; it never joins cases.
 
 ## 6. Silence and areas

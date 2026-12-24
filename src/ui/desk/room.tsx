@@ -97,7 +97,7 @@ export function Room({ top, right, extra, guide }: { top?: ReactNode; right?: Re
             {tab === 'people' && extra}
           </section>
           <div className={`${asMap ? 'block' : 'hidden lg:block'} relative min-w-0 flex-1`}>
-            <FeniMap className="h-full" group pins={pins} lines={lines} shade={shade} focus={focus} onPick={picking ? (p) => { cb.current?.(p); setPicking(false); setAsMap(false) } : undefined} />
+            <FeniMap className="h-full" free group pins={pins} lines={lines} shade={shade} focus={focus} onPick={picking ? (p) => { cb.current?.(p); setPicking(false); setAsMap(false) } : undefined} />
             {picking && <div className="absolute inset-x-3 top-3 z-[600] flex items-center gap-3 rounded bg-white px-4 py-3 font-bold shadow-2 sm:right-auto" role="status"><Icon name="pin" />{t('ম্যাপে জায়গাটিতে চাপ দিন', 'Tap the place on the map')}<button className="min-h-9 px-2 underline" onClick={() => { setPicking(false); setAsMap(false) }}>{t('থাক', 'Cancel')}</button></div>}
             {!picking && <><Key /><MapFilters value={filter} set={setFilter} shown={shown.length} total={placed.length} /></>}
           </div>

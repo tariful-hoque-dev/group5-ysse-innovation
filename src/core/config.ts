@@ -17,6 +17,8 @@ export const CONFIG = {
     zeroAtM: 500,
     /** Two vague locations can never link by themselves; a person must look. */
     vagueRadiusM: 700,
+    /** Wider than any union: only the district is known. Then only the same phone or the same ID can tell that two reports are one case. */
+    wideM: 9000,
   },
   reliability: {
     start: 45,
@@ -84,6 +86,10 @@ export const CONFIG = {
     /** A road vehicle must reach a road this close to the people. */
     roadReachM: 900,
     boardingMinutes: 12,
+    /** Straight metres. A team further away is not offered: Feni itself is about 62 km long. */
+    maxReachM: 75000,
+    /** Where we have no road map: longer than a straight line by this much, at the speed of a small road. */
+    guessDetour: 1.4,
   },
   allocation: {
     /** A boat with no first aid box still brings a sick person to safety. This value means: wait about 8 minutes longer for a team that has one, not more. */

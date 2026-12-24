@@ -20,14 +20,15 @@ type Inside = { _animatingZoom?: boolean; _animateZoom?: () => void; _onZoomTran
 export const safeCanvas = (r: LT.Renderer) => { const x = r as unknown as Inside, draw = x._redraw; x._redraw = function (this: Inside) { if (this._ctx) draw?.call(this) }; return r }
 export const takeDown = (m: LT.Map) => { const x = m as unknown as Inside; m.stop(); x._animatingZoom = false; m.remove(); x._moveStart = () => x; x._animateZoom = x._onZoomTransitionEnd = () => {} }
 
-/** Our own drawing of Feni. It is part of the app, so the map is there with no internet. */
-export default function FeniMap({ pins, lines = [], shade, focus, onPick, className = '', street: over, still = false, group = false, fit, near, free = false, calm = false }: {
+const inFeni = (p: LatLng) => p.lat > 22.7 && p.lat < 23.35 && p.lng > 91.15 && p.lng < 91.65
+/** Our own drawing of Feni. It is part of the app, so the map is there with no internet. Outside Feni it has the borders of the districts, and the street map comes by itself. */
+export default function FeniMap({ pins, lines = [], shade, focus, onPick, className = '', street: over, still = false, group = false, fit, near, free = false, calm = false, country = false }: {
   pins: Pin[]; lines?: Line[]; shade?: Record<string, string>; focus?: LatLng | null; onPick?: (p: LatLng, zoom: number) => void; className?: string; street?: boolean; still?: boolean; group?: boolean; fit?: [number, number][] | null
-  /** How close `focus` goes. */ near?: number; /** May show a place outside Feni. */ free?: boolean; /** Inside a long page: the zoom buttons work, and a finger on the map scrolls the page. */ calm?: boolean
+  /** How close `focus` goes. */ near?: number; /** May show a place outside Feni. */ free?: boolean; /** Opens with the whole country. */ country?: boolean; /** Inside a long page: the zoom buttons work, and a finger on the map scrolls the page. */ calm?: boolean
 }) {
   const box = useRef<HTMLDivElement>(null), L = useRef<typeof LT | null>(null), map = useRef<LT.Map | null>(null)
   const layer = useRef<LT.LayerGroup | null>(null), areas = useRef(new Map<string, LT.Polygon>()), names = useRef(new Map<string, LT.Tooltip>()), tiles = useRef<LT.TileLayer | null>(null)
-  const pick = useRef(onPick), [ready, setReady] = useState(false), [own, setStreet] = useState(false), street = over ?? own
+  const pick = useRef(onPick), [ready, setReady] = useState(false), [own, setStreet] = useState(false), [beyond, setBeyond] = useState(false), street = (over ?? own) || beyond
   const { lang, t, n } = useLang(), [zoom, setZoom] = useState(0)
   useEffect(() => { pick.current = onPick }, [onPick])
   useEffect(() => {
@@ -36,11 +37,11 @@ export default function FeniMap({ pins, lines = [], shade, focus, onPick, classN
       const l = (mod as unknown as { default?: typeof LT }).default ?? mod
       if (dead || !box.current || map.current) return
       L.current = l
-      const m = l.map(box.current, { preferCanvas: true, renderer: safeCanvas(l.canvas()), zoomControl: false, minZoom: free ? 6 : 9, ...(still ? { dragging: false, scrollWheelZoom: false, doubleClickZoom: false, touchZoom: false, boxZoom: false, keyboard: false } : calm ? { dragging: false, scrollWheelZoom: false, touchZoom: false } : {}), zoomSnap: 0.25, maxZoom: 18, maxBounds: free ? [[20.2, 87.6], [27, 93.1]] : [[22.45, 90.9], [23.6, 91.95]] })
+      const m = l.map(box.current, { preferCanvas: true, renderer: safeCanvas(l.canvas()), zoomControl: false, minZoom: free ? 6 : 9, ...(still ? { dragging: false, scrollWheelZoom: false, doubleClickZoom: false, touchZoom: false, boxZoom: false, keyboard: false } : calm ? { dragging: false, scrollWheelZoom: false, touchZoom: false } : {}), zoomSnap: 0.25, maxZoom: 18, maxBounds: free ? [[19.2, 86.6], [28, 94.1]] : [[22.45, 90.9], [23.6, 91.95]] })
       map.current = m
       if (!still) l.control.zoom({ position: 'bottomright' }).addTo(m)
       m.attributionControl.setPrefix(false).addAttribution('© <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a> · Unions: BBS/OCHA')
-      m.fitBounds([[22.76, 91.28], [23.27, 91.54]])
+      if (country) m.fitBounds([[20.7, 88.1], [26.6, 92.6]]); else m.fitBounds([[22.76, 91.28], [23.27, 91.54]])
       const land = m.createPane('land'); land.style.zIndex = '210'
       const paint = safeCanvas(l.canvas({ pane: 'land', padding: 0.4 }))
       for (const u of UNIONS) areas.current.set(u.id, l.polygon(u.poly, { renderer: paint, pane: 'land', color: '#b4bfcb', weight: 1, fillColor: '#fff', fillOpacity: 1, interactive: false }).addTo(m))
@@ -54,6 +55,20 @@ export default function FeniMap({ pins, lines = [], shade, focus, onPick, classN
       const label = () => { const show = m.getZoom() >= 11; for (const n of names.current.values()) { if (show) n.addTo(m); else n.remove() } }
       m.on('zoomend', label); m.on('zoomend', () => setZoom(m.getZoom())); label(); setZoom(m.getZoom())
       m.on('click', (e) => pick.current?.({ lat: e.latlng.lat, lng: e.latlng.lng }, m.getZoom()))
+      // Outside Feni: the borders of all districts, fetched only when somebody looks there.
+      let asked = false
+      const far = () => {
+        const c = m.getCenter(), out = !inFeni(c); setBeyond(out && m.getZoom() >= 9.5)
+        if (asked || !free || (!out && m.getZoom() >= 9)) return
+        asked = true
+        void import('@/core/districts').then((x) => {
+          if (dead) return
+          for (const d of x.DISTRICTS) if (d.id !== x.HOME) for (const s of x.shapeOf(d)) l.polyline(s, { renderer: paint, pane: 'land', color: '#7d8b99', weight: 1, interactive: false }).addTo(m)
+          const tags = x.DISTRICTS.map((d) => l.tooltip({ permanent: true, direction: 'center', className: 'union-name', interactive: false }).setLatLng(d.at).setContent(lang === 'bn' ? d.bn : d.en)), put = () => { const z = m.getZoom(); for (const g of tags) if (z >= 7.5 && z < 9.5) g.addTo(m); else g.remove() }
+          m.on('zoomend', put); put()
+        }).catch(() => { asked = false })
+      }
+      m.on('moveend', far); far()
       layer.current = l.layerGroup().addTo(m)
       const ro = new ResizeObserver(() => m.invalidateSize()); ro.observe(box.current)
       m.on('unload', () => ro.disconnect())

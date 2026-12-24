@@ -62,7 +62,7 @@ describe('a place marked by hand on the map', () => {
     const m = new Lab(), d = m.add(mark({ phone: '01711000002' })), e = m.add(mark({ id: undefined, loc_source: 'gps', radius_m: 10, lat: HERE.lat + 0.004, place_text: null, phone: '01711000002' }), 2)
     if (m.inc(e).id === m.inc(d).id && m.inc(e).lat !== HERE.lat) expect(m.inc(e).place_text).toBeNull()
   })
-  it('outside Feni is not taken', () => expect(mark({ lat: 23.78, lng: 90.42 }).lat).toBeNull())
+  it('outside Feni is taken, outside Bangladesh is not', () => { expect(mark({ lat: 23.78, lng: 90.42 })).toMatchObject({ lat: 23.78, lng: 90.42, union_id: 'd3026' }); expect(mark({ lat: 27.7, lng: 85.3 }).lat).toBeNull() })
 })
 describe('the word for our people', () => {
   it('is volunteer, স্বেচ্ছাসেবী, on every page', () => {

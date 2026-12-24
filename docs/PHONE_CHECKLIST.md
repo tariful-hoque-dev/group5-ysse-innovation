@@ -30,7 +30,7 @@ Address: /sos?mode=drill. The line "This is a Drill" must be on top.
 
 | # | Do this | You should see | PASS / FAIL |
 |---|---|---|---|
-| 7 | Press "Use where I am now", choose Allow | In Feni: your union and "Within about … m". Outside Feni: "You are outside Feni". Both are right | |
+| 7 | Press "Use where I am now", choose Allow | In Feni: your union and "Within about … m". Outside Feni: "Your location is found", the name of your district and "Call 999 first". Both are right | |
 | 8 | Turn Location off on the phone. Press again | It says to check Location. You can still choose a union | |
 | 9 | Chrome: sign beside the address → Permissions → block Location. Reload, press again | It says Location is not allowed and how to allow it | |
 | 10 | Allow it again, turn Location on. Open Map, press "Where I am" | It says how exact your place is, or that you are outside Feni | |
@@ -41,7 +41,7 @@ Address: /sos?mode=drill
 
 | # | Do this | You should see | PASS / FAIL |
 |---|---|---|---|
-| 11 | Choose nothing and press "Send SOS request" (Location blocked or outside Feni) | It asks for a place. Nothing is sent | |
+| 11 | Choose nothing and press "Send SOS request" (Location blocked) | It asks for a place. Nothing is sent | |
 | 12 | Choose Sick or injured, 4 people, union Munshirhat. Write a phone number and a sentence | The keyboard does not hide the field you type in | |
 | 13 | Press "Take or choose a photo" and take a real photo | You come back and the answers are still there. The photo is shown | |
 | 14 | Open Map, then press the phone’s back button | The answers are still there. The photo may have to be chosen again | |

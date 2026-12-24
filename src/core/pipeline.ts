@@ -1,5 +1,5 @@
 import { CONFIG } from './config'
-import { distanceM, findPlace, unionAt, unionById } from './geo'
+import { distanceM, findPlace, inServiceArea, unionAt, unionById } from './geo'
 import { newId, textHash } from './id'
 import { Router } from './roads'
 import { matchScore, needsCall, priority, reliability, severity, sourceKey, DANGER_LABEL, WATER_LABEL, type Match } from './score'
@@ -97,7 +97,9 @@ function complete(r: Report, home: Household | undefined, read: Details | null, 
   }
   // The phone's own place, or the point that the person has marked on the map. An address made from that point is no second place.
   const gps = n.lat != null && (n.loc_source === 'gps' || (n.loc_source === 'landmark' && (n.radius_m ?? 999) <= 100)) ? { lat: n.lat, lng: n.lng! } : null
-  const place = read?.place ?? (n.place_text && !gps ? findPlace(n.place_text) : null)
+  // Our list of place names is for Feni. The same names exist in other districts (Rajapur, Ramnagar), so elsewhere a name in the text says nothing.
+  const away = gps ? !inServiceArea(gps) : !!unionById(n.union_id ?? home?.union_id)?.wide
+  const place = away ? null : read?.place ?? (n.place_text && !gps ? findPlace(n.place_text) : null)
   const homeAt = home?.lat != null ? { lat: home.lat, lng: home.lng! } : null
   const claim = gps ?? (place && place.source !== 'none' ? place : null)
   if (homeAt && claim && distanceM(homeAt, claim) > 3000 + (gps ? 0 : (place?.radius_m ?? 0))) n.flags.push('location_mismatch')
@@ -205,7 +207,7 @@ function openIncident(c: Ctx, r: Report): Incident {
   const { d } = c
   const u = unionById(r.union_id)
   const inc: Incident = {
-    id: newId(), mode: d.w.mode, code: `${CODES[u?.upazila ?? ''] ?? 'FNI'}-${String(d.all('incidents').length + 1).padStart(3, '0')}`,
+    id: newId(), mode: d.w.mode, code: `${CODES[u?.upazila ?? ''] ?? (u?.wide ? u.en.replace(/[^A-Za-z]/g, '').slice(0, 3).toUpperCase() : 'FNI')}-${String(d.all('incidents').length + 1).padStart(3, '0')}`,
     disaster_type: 'flood', status: 'open', lat: null, lng: null, radius_m: null, loc_source: 'none', union_id: r.union_id, place_text: r.place_text,
     people: CONFIG.priority.defaultPeople, people_known: false, children: 0, elderly: 0, sick: 0, water_level: null, danger: r.danger ?? 'other',
     reliability: 0, reliability_reasons: [], verify: 'none', verified_by: null, verified_at: null, priority: 0, priority_raw: 0, priority_reasons: [],
@@ -267,7 +269,7 @@ export function analyse(w: World, ids: string[], now: string, reads: ReadResult[
     let best: { inc: Incident; m: Match } | null = null, second = 0
     for (const inc of d.all('incidents')) {
       if (inc.status === 'merged' || inc.status === 'false' || inc.status === 'rescued') continue
-      const near = r.lat == null || inc.lat == null || distanceM(r as LatLng, inc as LatLng) <= CONFIG.duplicate.maxDistanceM + (r.radius_m ?? 0)
+      const near = r.lat == null || inc.lat == null || distanceM(r as LatLng, inc as LatLng) <= CONFIG.duplicate.maxDistanceM + (r.radius_m ?? 0) + ((inc.radius_m ?? 0) > CONFIG.duplicate.wideM ? inc.radius_m! : 0)
       const recent = Math.abs(Date.parse(r.created_at) - Date.parse(inc.last_report_at)) <= CONFIG.duplicate.maxHours * 3600e3
       const list = c.byIncident.get(inc.id) ?? []
       const sameHome = !!r.household_code && list.some((x) => x.household_code === r.household_code)

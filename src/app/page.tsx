@@ -2,7 +2,7 @@
 import Link from 'next/link'
 import { useEffect, useMemo, useState } from 'react'
 import { alertsFor, floodState, sosState, STATE_LABEL } from '@/core/citizen'
-import { unionAt } from '@/core/geo'
+import { useArea } from '@/lib/area'
 import { sosId } from '@/core/id'
 import { HOSPITALS } from '@/data/hospitals'
 import { useFacts, useMine } from '@/lib/citizen'
@@ -23,7 +23,7 @@ export default function Home() {
   useEffect(() => { const k = setTimeout(() => void import('@/ui/map').catch(() => {}), 1200); return () => clearTimeout(k) }, [])
   const { data, at, loading } = useFacts(mode, ready), { list, seen } = useMine(), { here, state, why, ask } = useHere(home)
   const active = list?.find((o) => o.report.mode === mode && !['done', 'closed'].includes(sosState(!!o.received_at, seen[o.id])))
-  const u = here && unionAt(here), flood = useMemo(() => floodState(data?.water_levels ?? [], at ? Date.parse(at) : 0), [data, at])
+  const where = useArea(here), u = where.area, flood = useMemo(() => floodState(data?.water_levels ?? [], at ? Date.parse(at) : 0), [data, at])
   const far = (m: number | null) => (m == null ? '' : m < 1000 ? t(`${n(Math.round(m / 50) * 50)} মি`, `${Math.round(m / 50) * 50} m`) : t(`${n((m / 1000).toFixed(1))} কিমি`, `${(m / 1000).toFixed(1)} km`))
   const F: Record<typeof flood.state, { title: string }> = {
     danger: { title: t('নদীর পানি বিপদসীমা পার হয়েছে', 'The river is above the danger level') },
@@ -45,7 +45,7 @@ export default function Home() {
       <div className="grid grid-cols-1 gap-4 lg:grid-cols-2 lg:grid-rows-[auto_auto_auto_auto_1fr] lg:gap-5">
           <button className="press flex min-h-11 w-full items-center gap-2 rounded text-left lg:col-span-2 lg:row-start-1 lg:w-fit" onClick={() => void ask()}>
             <Icon name="pin" size={22} className="text-deep" />
-            <span className="min-w-0 flex-1 truncate text-[16px]">{state === 'busy' ? t('আপনার জায়গা খোঁজা হচ্ছে…', 'Finding you…') : u ? <><b className="font-semibold">{lang === 'bn' ? u.bn : u.en}</b><span className="text-soft">, {lang === 'bn' ? u.upazila_bn : u.upazila}{here?.from === 'home' ? ` · ${t('নিবন্ধিত বাড়ি', 'registered home')}` : ''}</span></> : here ? t('আপনি ফেনীর বাইরে আছেন', 'You are outside Feni') : state === 'fail' ? (why === 'denied' ? t('লোকেশনের অনুমতি নেই, আবার চাপুন', 'Location is not allowed, press again') : t('GPS পাওয়া যায়নি, আবার চাপুন', 'GPS did not work, press again')) : t('আপনার জায়গা দেখাতে চাপুন', 'Press to show where you are')}</span>
+            <span className="min-w-0 flex-1 truncate text-[16px]">{state === 'busy' ? t('আপনার জায়গা খোঁজা হচ্ছে…', 'Finding you…') : u ? <><b className="font-semibold">{lang === 'bn' ? u.bn : u.en}</b><span className="text-soft">{!u.wide && `, ${lang === 'bn' ? u.upazila_bn : u.upazila}`}{here?.from === 'home' ? ` · ${t('নিবন্ধিত বাড়ি', 'registered home')}` : ''}</span></> : here ? (where.out ? t('আপনি বাংলাদেশের বাইরে আছেন', 'You are outside Bangladesh') : t('আপনার জায়গা পাওয়া গেছে', 'Your location is found')) : state === 'fail' ? (why === 'denied' ? t('লোকেশনের অনুমতি নেই, আবার চাপুন', 'Location is not allowed, press again') : t('GPS পাওয়া যায়নি, আবার চাপুন', 'GPS did not work, press again')) : t('আপনার জায়গা দেখাতে চাপুন', 'Press to show where you are')}</span>
             <Icon name="gps" size={20} className="mr-1 text-soft" />
           </button>
           <section className="card flex flex-col justify-center p-4 md:p-5 lg:col-start-1 lg:row-start-2" aria-labelledby="help">

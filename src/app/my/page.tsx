@@ -1,8 +1,10 @@
 'use client'
 import Link from 'next/link'
-import { useEffect, useState } from 'react'
+import { useEffect, useState, type ReactNode } from 'react'
+import { useArea } from '@/lib/area'
+import { AwayNote } from '@/ui/place'
 import { sosState, STATE_LABEL, type SosState } from '@/core/citizen'
-import { unionAt, unionById } from '@/core/geo'
+import { unionById } from '@/core/geo'
 import { sosId } from '@/core/id'
 import { DANGER_LABEL, WATER_LABEL } from '@/core/score'
 import { useMine } from '@/lib/citizen'
@@ -13,12 +15,21 @@ import { Bones, Empty, Note, Shell, Tag, Track, useOnline, type Stop, type Tone 
 import { Ask } from '@/ui/sheet'
 
 const TONE: Record<SosState, Tone> = { saved: 'amber', sent: 'grey', review: 'grey', assigned: 'green', moving: 'green', done: 'solid', closed: 'red' }
+/** The place in words. Outside Feni the phone finds the district from its own borders. */
+function Where({ o }: { o: Outgoing }) {
+  const { t, lang } = useLang(), r = o.report, spot = r.lat != null ? { lat: r.lat, lng: r.lng! } : null, found = useArea(spot).area, u = found ?? unionById(r.union_id)
+  return <>{[r.household_code, u && (lang === 'bn' ? u.bn : u.en)].filter(Boolean).join(' · ') || (spot ? `${spot.lat.toFixed(5)}, ${spot.lng.toFixed(5)}` : t('জায়গা জানা নেই', 'Place not known'))}</>
+}
+/** Outside Feni nobody of ours is near. The person must know that while waiting. */
+function Away({ o }: { o: Outgoing }) {
+  const { lang } = useLang(), r = o.report, w = useArea(r.lat != null ? { lat: r.lat, lng: r.lng! } : null), wide = r.lat == null ? unionById(r.union_id) : null, u = w.area ?? wide
+  return w.away || wide?.wide ? <div className="my-4 text-left"><AwayNote name={u ? (lang === 'bn' ? u.bn : u.en) : undefined} /></div> : null
+}
 export default function MySos() {
   const { t, n, say, lang } = useLang(), ago = useAgo(), online = useOnline(), { list, seen } = useMine()
   const [busy, setBusy] = useState(false), [msg, setMsg] = useState(''), [fresh, setFresh] = useState<string | null>(null), [open, setOpen] = useState<string | null>(null), [drop, setDrop] = useState<string | null>(null)
   useEffect(() => { setFresh(location.hash.slice(1) || null) }, [])
   const clock = useClock()
-  const placeOf = (o: Outgoing) => { const r = o.report, u = unionById(r.union_id) ?? (r.lat != null ? unionAt({ lat: r.lat, lng: r.lng! }) : undefined); return [r.household_code, u && (lang === 'bn' ? u.bn : u.en)].filter(Boolean).join(' · ') || t('জায়গা জানা নেই', 'Place not known') }
   const send = async () => { setBusy(true); const k = await sendNow(); setBusy(false); setMsg(k ? '' : t('এখনো পাঠানো যায়নি। এটি এই ফোনে জমা আছে, আবার চেষ্টা হবে।', 'Not sent yet. It is saved on this phone and will be tried again.')) }
 
   const stops = (o: Outgoing): Stop[] => {
@@ -41,7 +52,7 @@ export default function MySos() {
   const now = list?.find((o) => o.id === fresh && ['saved', 'sent', 'review'].includes(sosState(!!o.received_at, seen[o.id])))
   if (now) {
     const got = !!now.received_at, state = sosState(got, seen[now.id])
-    const facts: [string, string][] = [[t('জায়গা', 'Place'), placeOf(now)], ...(now.report.place_text ? [[t('ঠিকানা', 'Address'), now.report.place_text] as [string, string]] : []), [t('সময়', 'Time'), clock(now.saved_at)], [t('অবস্থা', 'Status'), say(STATE_LABEL[state])], ...(photoLine(now) ? [[t('ছবি', 'Photo'), photoLine(now)] as [string, string]] : [])]
+    const facts: [string, ReactNode][] = [[t('জায়গা', 'Place'), <Where key="w" o={now} />], ...(now.report.place_text ? [[t('ঠিকানা', 'Address'), now.report.place_text] as [string, ReactNode]] : []), [t('সময়', 'Time'), clock(now.saved_at)], [t('অবস্থা', 'Status'), say(STATE_LABEL[state])], ...(photoLine(now) ? [[t('ছবি', 'Photo'), photoLine(now)] as [string, ReactNode]] : [])]
     return (
       <Shell title={t('SOS এর অবস্থা', 'SOS status')}>
         {now.report.mode === 'drill' && <p className="mb-3"><Tag tone="solid">{t('মহড়া', 'Drill')}</Tag></p>}
@@ -51,6 +62,7 @@ export default function MySos() {
           <p className="mx-auto mt-1 max-w-[40ch] text-soft">{got ? t('এখনো কোনো দল ঠিক হয়েছে ধরে নেবেন না। দল ঠিক হলে এখানেই নাম আসবে।', 'Do not assume a team is on the way yet. When one is assigned, its name appears here.') : t('কন্ট্রোল রুম এখনো জানে না। সংযোগ পেলে নিজে থেকেই যাবে। দেরি হলে ৯৯৯ এ ফোন করুন।', 'The control room does not know yet. It goes by itself when there is a connection. If it takes long, call 999.')}</p>
           <p className="mt-4 text-[14.5px] text-soft">{t('আপনার SOS নম্বর', 'Your SOS number')}</p><p className="tnum text-[30px] leading-tight font-bold tracking-wide text-deep select-all">{sosId(now.id)}</p>
           <dl className="rows mt-4 border-t border-line text-left">{facts.map(([k, v]) => <div key={k} className="flex gap-4 py-2.5"><dt className="w-20 shrink-0 text-soft">{k}</dt><dd className="tnum flex-1 text-right font-medium">{v}</dd></div>)}</dl>
+          <Away o={now} />
           {!got && waiting(now)}
         </section>
         <section className="card mt-4 p-4"><h2 className="mb-3 text-[17px] font-bold">{t('এখন কী করবেন', 'What to do now')}</h2>
@@ -73,8 +85,9 @@ export default function MySos() {
             </button>
             {show && <div className="px-4 pb-4">
               <dl className="rows mb-5 rounded-sm bg-mist px-3 text-[15px]">
-                {([[t('জায়গা', 'Place'), placeOf(o)], ...(r.water_level != null ? [[t('পানি', 'Water'), say(WATER_LABEL[r.water_level])]] : []), ...(photoLine(o) ? [[t('ছবি', 'Photo'), photoLine(o)]] : []), [t('দল', 'Team'), team ?? t('এখনো ঠিক হয়নি', 'Not assigned yet')], ...(r.mode === 'drill' ? [[t('ধরন', 'Kind'), t('মহড়া, আসল নয়', 'Drill, not real')]] : [])] as string[][]).map(([a, b]) => <div key={a} className="flex gap-4 py-2"><dt className="w-20 shrink-0 text-soft">{a}</dt><dd className="flex-1 text-right font-medium">{b}</dd></div>)}
+                {([[t('জায়গা', 'Place'), <Where key="w" o={o} />], ...(r.water_level != null ? [[t('পানি', 'Water'), say(WATER_LABEL[r.water_level])]] : []), ...(photoLine(o) ? [[t('ছবি', 'Photo'), photoLine(o)]] : []), [t('দল', 'Team'), team ?? t('এখনো ঠিক হয়নি', 'Not assigned yet')], ...(r.mode === 'drill' ? [[t('ধরন', 'Kind'), t('মহড়া, আসল নয়', 'Drill, not real')]] : [])] as [string, ReactNode][]).map(([a, b]) => <div key={a} className="flex gap-4 py-2"><dt className="w-20 shrink-0 text-soft">{a}</dt><dd className="flex-1 text-right font-medium">{b}</dd></div>)}
               </dl>
+              {!['done', 'closed'].includes(state) && <Away o={o} />}
               <Track stops={stops(o)} />
               {!o.received_at ? waiting(o) : <button className="press -ml-2 mt-4 min-h-11 rounded-sm px-2 text-[15px] font-medium text-soft" onClick={() => setDrop(o.id)}>{t('এই ফোন থেকে মুছুন', 'Remove from this phone')}</button>}
             </div>}

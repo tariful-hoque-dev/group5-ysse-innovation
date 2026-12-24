@@ -1,5 +1,17 @@
 /** The names of the automated tests in Bangla, for the page /results. The key is the name in tests/. `npm run proof` stops when one is missing. */
 const BN: Record<string, string> = {
+  // an SOS from the whole country
+  'an SOS from anywhere in Bangladesh': 'সারা বাংলাদেশ থেকে SOS',
+  'is taken from each of the 64 districts, with the exact point and the right district': '৬৪ জেলার প্রতিটি থেকে সঠিক জায়গা ও জেলাসহ SOS নেওয়া হয়',
+  'never loses a place inside the country box, and keeps the unions of Feni as they were': 'দেশের ভেতরের কোনো জায়গা হারায় না, ফেনীর ইউনিয়ন আগের মতোই থাকে',
+  'does not send a team of Feni across the country, and says why': 'ফেনীর দলকে দূরের জেলায় পাঠায় না, কারণও জানায়',
+  'sends a team that is near, in any district, and calls the time of a car an estimate': 'যেকোনো জেলায় কাছের দল পাঠায়, গাড়ির সময় আন্দাজে বলে জানায়',
+  'is not moved to Feni by a village name that exists there too': 'একই নামের গ্রাম ফেনীতে থাকলেও SOS ফেনীতে সরে যায় না',
+  'with only the name of a district asks for the place before a boat goes': 'শুধু জেলার নাম থাকলে নৌকা পাঠানোর আগে জায়গা জানতে চায়',
+  'does not hold back another family because somebody gave only the same district': 'কেউ শুধু জেলার নাম দিলে একই জেলার অন্য পরিবারের SOS আটকে থাকে না',
+  'is counted in its own district for the public and for the control room': 'SOS নিজের জেলাতেই গোনা হয়',
+  'gets no warning that was written for all of Feni': 'পুরো ফেনীর সতর্কতা অন্য জেলায় দেখায় না',
+  'is read from an SMS with a point in any district': 'যেকোনো জেলার জায়গাসহ SMS পড়তে পারে',
   // the ten situations
   'S1 normal emergency': 'দৃশ্য ১: সাধারণ বিপদ',
   'S2 duplicate SOS': 'দৃশ্য ২: একই SOS বারবার',

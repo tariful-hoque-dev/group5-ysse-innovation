@@ -1,7 +1,7 @@
 {
- "madeAt": "2026-12-24T17:09:40.386Z",
- "total": 342,
- "passed": 342,
+ "madeAt": "2026-12-24T17:33:40.511Z",
+ "total": 352,
+ "passed": 352,
  "groups": {
   "SOS number": [
    [
@@ -192,6 +192,48 @@
    ],
    [
     "the family QR opens on another phone, and a damaged one does not",
+    1
+   ]
+  ],
+  "an SOS from anywhere in Bangladesh": [
+   [
+    "is taken from each of the 64 districts, with the exact point and the right district",
+    1
+   ],
+   [
+    "never loses a place inside the country box, and keeps the unions of Feni as they were",
+    1
+   ],
+   [
+    "does not send a team of Feni across the country, and says why",
+    1
+   ],
+   [
+    "sends a team that is near, in any district, and calls the time of a car an estimate",
+    1
+   ],
+   [
+    "is not moved to Feni by a village name that exists there too",
+    1
+   ],
+   [
+    "with only the name of a district asks for the place before a boat goes",
+    1
+   ],
+   [
+    "does not hold back another family because somebody gave only the same district",
+    1
+   ],
+   [
+    "is counted in its own district for the public and for the control room",
+    1
+   ],
+   [
+    "gets no warning that was written for all of Feni",
+    1
+   ],
+   [
+    "is read from an SMS with a point in any district",
     1
    ]
   ],
@@ -1013,7 +1055,7 @@
     1
    ],
    [
-    "outside Feni is not taken",
+    "outside Feni is taken, outside Bangladesh is not",
     1
    ]
   ],

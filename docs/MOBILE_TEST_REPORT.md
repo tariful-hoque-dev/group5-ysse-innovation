@@ -169,7 +169,7 @@ One of our own speed changes made the first text of the map page slower (0.9 →
 | Installing to the home screen of a phone | NOT TESTED. The browser finds nothing against it |
 | Crew and operator with real accounts on the live site | NOT TESTED. Tested on the private copy |
 | A real SMS | BLOCKED. No SIM phone is connected |
-| GPS inside Feni | BLOCKED for a tester outside Feni: the app then correctly says "You are outside Feni" |
+| GPS inside Feni | BLOCKED for a tester outside Feni: the app takes the place, names the district and says that ResQNet has no team there |
 | A photo chosen before Android closes the page | Must be chosen again. The other answers come back |
 | Map page on slow 4G | Its main content takes about 4 s |
 | Staff sign-in has no second factor | Known limit, see [SECURITY.md](SECURITY.md) |

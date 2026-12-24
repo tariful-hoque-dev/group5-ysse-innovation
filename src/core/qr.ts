@@ -19,7 +19,7 @@ export function unpackQr(s: string, carrier: string): Report[] | null {
     return rows.slice(0, 10).map((v) => {
       const h = String(v[0])
       if (!/^[0-9a-f]{32}$/.test(h)) throw new Error('id')
-      const lat = Number(v[10]), lng = Number(v[11]), spot = lat ? { lat, lng, radius_m: Number(v[12]) || 60, loc_source: 'gps' as const, union_id: unionAt({ lat, lng })?.id ?? null } : {}
+      const lat = Number(v[10]), lng = Number(v[11]), spot = lat ? { lat, lng, radius_m: Number(v[12]) || 60, loc_source: 'gps' as const, ...(unionAt({ lat, lng }) ? { union_id: unionAt({ lat, lng })!.id } : {}) } : {}
       const u = unionById(v[13] ? String(v[13]) : null)
       return blankReport({
         id: `${h.slice(0, 8)}-${h.slice(8, 12)}-${h.slice(12, 16)}-${h.slice(16, 20)}-${h.slice(20)}`, mode: v[2] ? 'drill' : 'live', channel: 'qr', carried_by: carrier,

@@ -1,7 +1,7 @@
 'use client'
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
 import type * as LT from 'leaflet'
-import { boxOf, district, districtAt, DISTRICTS, DIVISIONS, divisionLines, findDistricts, HOME, outline, shapeOf, type District } from '@/core/districts'
+import { boxOf, district, districtAt, districtOf, DISTRICTS, DIVISIONS, divisionLines, findDistricts, HOME, outline, shapeOf, type District } from '@/core/districts'
 import { unionById } from '@/core/geo'
 import { FFWC, FLOODS } from '@/data/floods'
 import { HOSPITALS } from '@/data/hospitals'
@@ -99,7 +99,7 @@ export default function CountryMap({ own, staff = false, onHome, onCase, classNa
     const l = L.current, g = marks.current, a = areas.current; if (!ready || !l || !g || !a) return
     g.clearLayers(); a.clearLayers()
     const pin = (at: [number, number], html: string, label: string, click?: () => void, z = 0) => { const k = l.marker(at, { icon: l.divIcon({ html, iconSize: [0, 0] }), title: label, alt: label, keyboard: !!click, interactive: !!click, zIndexOffset: z }).addTo(g); if (click) k.on('click', click) }
-    if (on.affected && known) for (const [id, u] of known.unions) { const x = u.sure ? unionById(id) : null; if (x) l.polygon(x.poly, { color: '#c9655f', weight: 1, fillColor: '#f0a5a0', fillOpacity: 0.85, interactive: false }).addTo(a) }
+    if (on.affected && known) for (const [id, u] of known.unions) { const x = u.sure ? unionById(id) : null; if (x && !x.wide) l.polygon(x.poly, { color: '#c9655f', weight: 1, fillColor: '#f0a5a0', fillOpacity: 0.85, interactive: false }).addTo(a) }
     if (on.history) for (const x of FLOODS) { const d = district(x.d)!; pin([d.at[0] + 0.1, d.at[1]], dotPin('drop', KIND[x.kind].tone, x.kind === 'flash', false), `${bn ? d.bn : d.en}: ${bn ? KIND[x.kind].bn : KIND[x.kind].en}`, () => act.current.go(d)) }
     if (on.alerts) for (const x of alerts.list) { const d = districtAt(x); pin([x.lat, x.lng], squarePin('alert', '#855200'), t('GDACS বন্যা সতর্কতা', 'GDACS flood alert'), d ? () => act.current.go(d) : undefined, 6000) }
     if (on.help && near) {
@@ -109,7 +109,7 @@ export default function CountryMap({ own, staff = false, onHome, onCase, classNa
     if (on.cases && known) {
       if (!near) for (const [id, k] of known.by) { const d = district(id); if (k.open && d) pin([d.at[0] + 0.09, d.at[1]], sosPin(n(k.open), !k.sure), t(`${d.bn}: ${n(k.open)}টি SOS চালু, নিশ্চিত ${n(k.sure)}`, `${d.en}: ${k.open} open SOS, ${k.sure} confirmed`), () => act.current.go(d), 7000) }
       else if (known.cases) for (const c of known.cases) l.circleMarker([c.lat, c.lng], { radius: 7, color: '#d93636', weight: 2.5, fillColor: c.sure ? '#d93636' : '#fff', fillOpacity: 1, bubblingMouseEvents: false }).addTo(g).bindTooltip(`${c.code}: ${c.sure ? t('নিশ্চিত', 'confirmed') : t('এখনো নিশ্চিত নয়', 'not confirmed yet')}`, { direction: 'top', offset: [0, -6] }).on('click', () => act.current.onCase?.(c.id))
-      else for (const [id, k] of known.unions) { const u = unionById(id); if (u) pin([u.lat, u.lng], sosPin(n(k.open), !k.sure), t(`${u.bn}: ${n(k.open)}টি SOS চালু, নিশ্চিত ${n(k.sure)}`, `${u.en}: ${k.open} open SOS, ${k.sure} confirmed`), () => act.current.go(district(HOME)!), 7000) }
+      else for (const [id, k] of known.unions) { const u = unionById(id); if (u) pin([u.lat, u.lng], sosPin(n(k.open), !k.sure), t(`${u.bn}: ${n(k.open)}টি SOS চালু, নিশ্চিত ${n(k.sure)}`, `${u.en}: ${k.open} open SOS, ${k.sure} confirmed`), () => act.current.go(district(districtOf(id))!), 7000) }
     }
     ring.current?.bringToFront()
   }, [ready, on, near, known, alerts.list, bn, n, t, sel])

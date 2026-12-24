@@ -3,7 +3,7 @@ import dynamic from 'next/dynamic'
 import Link from 'next/link'
 import { useRouter } from 'next/navigation'
 import { useEffect, useMemo, useRef, useState, type ReactNode } from 'react'
-import { inServiceArea, unionById } from '@/core/geo'
+import { inBangladesh, unionById } from '@/core/geo'
 import { DANGER_LABEL } from '@/core/score'
 import { isMobile } from '@/core/citizen'
 import { writeSms } from '@/core/text'
@@ -65,7 +65,7 @@ export default function Sos() {
   const placed = !!(home || spot || union)
   const build = (s: Spot | null) => ({
     water_level: water, danger: sick && danger === 'trapped' ? ('medical' as const) : danger, people: total || null, children: children || null, elderly: elderly || null, sick: sick || null,
-    household_code: home?.code ?? null, phone: phone || null, raw_text: text, union_id: s ? null : union || null, ...(s ? { lat: s.lat, lng: s.lng, radius_m: s.radius_m, loc_source: s.by === 'map' ? ('landmark' as const) : ('gps' as const), place_text: s === spot ? address.trim() || null : null } : {}),
+    household_code: home?.code ?? null, phone: phone || null, raw_text: text, union_id: s ? null : union || null, ...(!s && unionById(union)?.wide && address.trim() ? { place_text: address.trim() } : {}), ...(s ? { lat: s.lat, lng: s.lng, radius_m: s.radius_m, loc_source: s.by === 'map' ? ('landmark' as const) : ('gps' as const), place_text: s === spot ? address.trim() || null : null } : {}),
   })
   const open = (o: Outgoing) => {
     go.push(`/my#${o.id}`)
@@ -80,7 +80,7 @@ export default function Sos() {
       if (!s) {
         try {
           const g = await askGps(placed ? 4000 : 9000, placed ? 4000 : 16000)
-          if (!inServiceArea(g)) why = 'outside'
+          if (!inBangladesh(g)) why = 'outside'
           else if (!placed || g.radius_m <= ROUGH_M) { s = g; setSpot(g) }
         } catch (e) { why = whyNot(e) /* the union or the ID is used instead */ }
       }
@@ -125,10 +125,10 @@ export default function Sos() {
             more={<button type="button" className="btn mt-2 w-full" onClick={() => setWho(true)}><Icon name="plus" size={20} />{t('শিশু, বয়স্ক বা অসুস্থ কেউ আছেন', 'There are children, elderly or sick people')}</button>} />
         </Step>
         <Step k={n(4)} id="where" title={t('আপনি কোথায়?', 'Where are you?')}>
-          {need && <div className="mb-3"><Note tone="bad">{t('জায়গা না জানলে নৌকা পাঠানো যায় না। ইউনিয়ন বেছে নিন।', 'A boat cannot be sent without a place. Choose your union.')} {need === 'outside' ? t('GPS বলছে আপনি ফেনীর বাইরে। ResQNet এখন শুধু ফেনীতে কাজ করে।', 'GPS says you are outside Feni. ResQNet works only in Feni for now.') : words(need)}</Note></div>}
+          {need && <div className="mb-3"><Note tone="bad">{t('জায়গা না জানলে নৌকা পাঠানো যায় না। ইউনিয়ন বা জেলা বেছে নিন।', 'A boat cannot be sent without a place. Choose your union or district.')} {need === 'outside' ? t('GPS বলছে আপনি বাংলাদেশের বাইরে।', 'GPS says you are outside Bangladesh.') : words(need)}</Note></div>}
           {home && <p className="mb-3 flex items-center gap-2 rounded-sm bg-pale px-3 py-2.5"><Icon name="home" className="text-deep" /><span>{t('নিবন্ধিত বাড়ি', 'Registered home')} <b className="tnum">{home.code}</b></span></p>}
           <PlaceInput spot={spot} setSpot={setSpot} union={union} setUnion={setUnion} address={address} setAddress={setAddress} />
-          {focus && !spot && <div className="mt-3 h-[170px] overflow-hidden rounded border border-line"><FeniMap still pins={pin} focus={focus} className="h-full" /></div>}
+          {focus && !spot && <div className="mt-3 h-[170px] overflow-hidden rounded border border-line"><FeniMap still free near={unionById(union)?.wide && !home?.lat ? 9 : undefined} pins={pin} focus={focus} className="h-full" /></div>}
         </Step>
         <Step k={n(5)} title={t('যোগাযোগ', 'Contact')}>
           <div className="space-y-4">

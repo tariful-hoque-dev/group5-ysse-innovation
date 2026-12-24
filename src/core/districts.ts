@@ -4,7 +4,7 @@
  * Flood risk: INFORM Bangladesh 2022, Ministry of Disaster Management and Relief with the UN, CC BY. How the file is made: docs/GIS_MAP.md.
  */
 import raw from '@/data/districts.json'
-import { inServiceArea } from './geo'
+import { distanceM, unionAt, unionById, type Union } from './geo'
 import type { LatLng } from './types'
 
 export type Ring = [number, number][]
@@ -20,7 +20,7 @@ export const ZONES: Record<string, { bn: string; en: string }> = {
   'Cross Cutting Area': { bn: 'মিশ্র এলাকা', en: 'Cross-cutting area' }, 'Barind and Drought Prone Areas': { bn: 'বরেন্দ্র ও খরাপ্রবণ এলাকা', en: 'Barind and drought-prone area' }, 'Coastal Zone': { bn: 'উপকূলীয় এলাকা', en: 'Coastal zone' },
   'Chittagong Hill Tract and Coast': { bn: 'পার্বত্য চট্টগ্রাম ও উপকূল', en: 'Chattogram Hill Tracts and coast' }, 'Haor and Flash Flood Area': { bn: 'হাওর ও পাহাড়ি ঢলের এলাকা', en: 'Haor and flash flood area' },
 }
-/** ResQNet takes SOS in this district for now. */
+/** The pilot district: only here we know the unions, the roads and the teams. */
 export const HOME = '2030'
 const byId = new Map(DISTRICTS.map((d) => [d.id, d]))
 export const district = (id: string | null | undefined) => (id ? byId.get(id) ?? null : null)
@@ -41,7 +41,16 @@ export const outline = (): Ring[] => arcs.filter((_, i) => owners[i].size === 1)
 
 const inRing = (p: LatLng, r: Ring) => { let inside = false; for (let i = 0, j = r.length - 1; i < r.length; j = i++) { const [a, b] = r[i], [c, e] = r[j]; if (a > p.lat !== c > p.lat && p.lng < ((e - b) * (p.lat - a)) / (c - a) + b) inside = !inside } return inside }
 /** The district a point lies in. Feni comes from the exact union borders, because every case is there. */
-export const districtAt = (p: LatLng): District | null => (inServiceArea(p) ? byId.get(HOME)! : DISTRICTS.find((d) => shapeOf(d).some((s) => inRing(p, s[0]) && !s.slice(1).some((h) => inRing(p, h)))) ?? null)
+export const districtAt = (p: LatLng): District | null => (unionAt(p) ? byId.get(HOME)! : DISTRICTS.find((d) => shapeOf(d).some((s) => inRing(p, s[0]) && !s.slice(1).some((h) => inRing(p, h)))) ?? null)
+/** The area an SOS belongs to: a union in Feni, or a whole district elsewhere. Simplified coasts leave out river islands, so up to 3 km from a border still counts. */
+export function areaAt(p: LatLng): Union | undefined {
+  const u = unionAt(p); if (u) return u
+  let d = districtAt(p)
+  if (!d) { let best = 3000; for (const x of DISTRICTS) for (const s of shapeOf(x)) for (const [lat, lng] of s[0]) { if (Math.abs(lat - p.lat) > 0.03 || Math.abs(lng - p.lng) > 0.03) continue; const m = distanceM(p, { lat, lng }); if (m < best) { best = m; d = x } } }
+  return d ? unionById(`d${d.id}`) : undefined
+}
+/** The district of a union or of a whole-district area. */
+export const districtOf = (area: string) => (/^d\d{4}$/.test(area) ? area.slice(1) : HOME)
 export const boxOf = (list: readonly District[]): [[number, number], [number, number]] => {
   let a = 90, b = 180, c = -90, e = -180
   for (const d of list) for (const s of shapeOf(d)) for (const [y, x] of s[0]) { a = Math.min(a, y); b = Math.min(b, x); c = Math.max(c, y); e = Math.max(e, x) }
