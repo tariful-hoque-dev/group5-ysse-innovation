@@ -1,7 +1,7 @@
 {
- "madeAt": "2026-12-24T00:01:41.884Z",
- "total": 193,
- "passed": 193,
+ "madeAt": "2026-12-24T00:50:13.757Z",
+ "total": 210,
+ "passed": 210,
  "groups": {
   "SOS number": [
    [
@@ -66,6 +66,86 @@
    ],
    [
     "a shelter cannot be made smaller than the people inside and on the way",
+    1
+   ]
+  ],
+  "the best pairing, against trying every pairing": [
+   [
+    "gives the same total in 1,500 random cases",
+    1
+   ]
+  ],
+  "the road search, against a second method": [
+   [
+    "finds the same shortest time for 200 trips",
+    1
+   ],
+   [
+    "never drives through a closed place, and never gets faster because of one",
+    1
+   ]
+  ],
+  "priority moves in the right direction": [
+   [
+    "in 2,000 random cases more danger, people, trust or waiting never lowers it, and a nearer team never does",
+    1
+   ]
+  ],
+  "the plan never breaks a rule": [
+   [
+    "in 25 random floods with few teams, small shelters and closed ways",
+    1
+   ]
+  ],
+  "reports that disagree, arrive late or lie": [
+   [
+    "an old report that arrives late does not replace newer water news",
+    1
+   ],
+   [
+    "reports that contradict each other lower the trust and say so",
+    1
+   ],
+   [
+    "the same words from 30 accounts are not 30 witnesses",
+    1
+   ],
+   [
+    "many new phones with no number at one spot cannot make a story certain",
+    1
+   ],
+   [
+    "a closed case is not opened again by a late copy, but a new cry for help is heard",
+    1
+   ]
+  ],
+  "when the situation gets worse": [
+   [
+    "a rise from waist to roof moves the case to the top, at once, and shows why",
+    1
+   ],
+   [
+    "deeper water never lowers the priority, even when only a far boat can still go",
+    1
+   ],
+   [
+    "the same phone telling of much deeper water is an update, not a contradiction",
+    1
+   ],
+   [
+    "two decisions about one team: only one can win",
+    1
+   ]
+  ],
+  "one event, seven channels, from the first word to the shelter": [
+   [
+    "becomes one case in the database, gets one boat, and the books agree at the end",
+    1
+   ]
+  ],
+  "a rush": [
+   [
+    "3,000 practice reports: none is lost, and a real SOS that comes last is read first",
     1
    ]
   ],
@@ -704,6 +784,10 @@
    ],
    [
     "impossible numbers and made-up kinds in its answer are not believed",
+    1
+   ],
+   [
+    "when Gemini says \"other\" but our rules hear a danger, the danger stays",
     1
    ],
    [

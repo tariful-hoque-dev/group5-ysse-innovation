@@ -114,8 +114,13 @@ export function reliability(inc: Incident, linked: Report[], homes: Map<string, 
   }
   if (linked.some((r) => r.flags.includes('location_mismatch'))) add('mismatch', R.locationMismatch, 'জায়গার তথ্য মেলে না', 'The location details do not agree')
   if (linked.some((r) => r.flags.includes('copied'))) add('copied', R.copiedText, 'হুবহু কপি করা লেখা', 'The same text was copied')
-  const ps = linked.map((r) => r.people).filter((n): n is number => n != null && n > 0)
-  const ws = linked.map((r) => r.water_level).filter((n): n is Exclude<Water, null> => n != null)
+  // The same person writing again is an update, not a contradiction: rising water must never cost trust.
+  const latest = <K extends 'people' | 'water_level'>(k: K) => {
+    const m = new Map<string, Report>()
+    for (const r of linked) if (r[k] != null) { const s = sourceKey(r), o = m.get(s); if (!o || o.created_at <= r.created_at) m.set(s, r) }
+    return [...m.values()].map((r) => r[k] as number)
+  }
+  const ps = latest('people').filter((n) => n > 0), ws = latest('water_level')
   if ((ps.length > 1 && Math.max(...ps) / Math.min(...ps) > 2.5) || (ws.length > 1 && Math.max(...ws) - Math.min(...ws) >= 3))
     add('conflict', R.contradiction, 'রিপোর্টগুলোর তথ্যে অমিল আছে', 'The reports contradict each other')
   if (!ps.length && !ws.length) add('empty', R.noDetails, 'বিস্তারিত তথ্য নেই', 'No details given')
@@ -127,9 +132,9 @@ export function reliability(inc: Incident, linked: Report[], homes: Map<string, 
 
 export const severity = (inc: Pick<Incident, 'danger' | 'water_level'>) =>
   Math.max(1, CONFIG.priority.severity[inc.danger] + (inc.water_level == null ? 0 : CONFIG.priority.water[inc.water_level]))
-export const weightedPeople = (i: Pick<Incident, 'people' | 'children' | 'elderly' | 'sick'>, people = i.people) => {
-  const P = CONFIG.priority, share = i.people ? people / i.people : 1
-  return people + (i.children * P.child + i.elderly * P.elderly + i.sick * P.sick) * share
+export const weightedPeople = (i: Pick<Incident, 'people' | 'children' | 'elderly' | 'sick'>, people = i.people, left = people) => {
+  const P = CONFIG.priority, share = i.people ? Math.min(1, left / i.people) : 1, n = (x: number) => Math.min(x * share, people)
+  return people + n(i.children) * P.child + n(i.elderly) * P.elderly + n(i.sick) * P.sick
 }
 export const waitFactor = (first: string, now: string) =>
   1 + Math.min(CONFIG.priority.waitCap, hours(first, now) * CONFIG.priority.waitPerHour)
@@ -146,11 +151,13 @@ export function band(i: Pick<Incident, 'priority' | 'danger' | 'water_level'>): 
 export const counted = (i: Incident, left: number) => (needsCall(i) ? Math.min(left, CONFIG.priority.uncheckedPeople) : left)
 /** chance × people × severity ÷ travel time, with extra weight for waiting. */
 export const rawPriority = (i: Incident, minutes: number, now: string, people = i.people) =>
-  (chance(i.reliability) * weightedPeople(i, counted(i, people)) * severity(i) * waitFactor(i.first_report_at, now)) / (minutes + CONFIG.priority.fixedMinutes)
+  (chance(i.reliability) * weightedPeople(i, counted(i, people), people) * severity(i) * waitFactor(i.first_report_at, now)) / (minutes + CONFIG.priority.fixedMinutes)
 export const readable = (raw: number) => Math.round(100 * (1 - Math.exp(-raw / CONFIG.priority.scale)))
 
 export function priority(i: Incident, router: Router, teams: Team[], now: string) {
-  const found = i.lat == null ? null : router.quickest(i as LatLng, i.water_level, teams)
+  // How near help is, whatever the depth. Deep water rules out trucks, and a family must not fall
+  // down the list because the water rose. Which team can really go is decided in the plan.
+  const found = i.lat == null ? null : router.quickest(i as LatLng, null, teams)
   const minutes = found ?? CONFIG.priority.unknownTravelMinutes
   const left = Math.max(0, i.people - i.rescued_count)
   const raw = rawPriority(i, minutes, now, left)
@@ -174,8 +181,8 @@ export function priority(i: Incident, router: Router, teams: Team[], now: string
     },
     {
       key: 'travel', points: Math.round(minutes),
-      bn: found == null ? 'কোনো দল পৌঁছাতে পারছে না, তাই অনুমান (মিনিট)' : 'সবচেয়ে কাছের দলের যেতে সময় (মিনিট)',
-      en: found == null ? 'No team can reach it, so this is a guess (minutes)' : 'Travel time of the nearest team (minutes)',
+      bn: found == null ? 'কোনো দল পৌঁছাতে পারছে না, তাই অনুমান (মিনিট)' : 'সবচেয়ে কাছের দল কত মিনিট দূরে',
+      en: found == null ? 'No team can reach it, so this is a guess (minutes)' : 'How far the nearest team is (minutes)',
     },
     { key: 'wait', points: wait, bn: 'কতক্ষণ ধরে অপেক্ষা (মিনিট)', en: 'Waiting time so far (minutes)' },
   ]

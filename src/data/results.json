@@ -1,5 +1,5 @@
 {
- "madeAt": "2026-12-24T00:01:13.664Z",
+ "madeAt": "2026-12-24T00:34:31.211Z",
  "seeds": 20,
  "busy": {
   "setup": {
@@ -96,16 +96,16 @@
     "people": 785.4
    },
    "resqnet": {
-    "meanWaitAll": 344.4,
-    "meanWaitGrave": 336,
-    "p90Grave": 555.6,
+    "meanWaitAll": 343.9,
+    "meanWaitGrave": 335.3,
+    "p90Grave": 555.2,
     "graveIn60": 6.2,
-    "wasted": 12.7,
-    "trips": 111.1,
-    "never": 53.8,
+    "wasted": 12.8,
+    "trips": 111.8,
+    "never": 53.7,
     "incidents": 121.8,
-    "people60": 161,
-    "people120": 366.3,
+    "people60": 160.8,
+    "people120": 365.9,
     "people": 785.4
    }
   },
@@ -132,11 +132,11 @@
   "severe": 1703,
   "severeNamedHigh": 95.7,
   "others": 692,
-  "othersNamedHigh": 39.9
+  "othersNamedHigh": 42.2
  },
  "speed": {
-  "readMs": 792,
-  "planMs": 73,
+  "readMs": 918,
+  "planMs": 76,
   "incidents": 584
  },
  "settings": {
