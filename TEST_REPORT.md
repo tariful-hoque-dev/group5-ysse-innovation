@@ -12,6 +12,8 @@ Tested on 24 December 2026, before the feature freeze. All SOS reports in these 
 | Code inspection | Where marked below |
 | **Real Android phone** | **NOT TESTED.** No phone was connected. Nothing in this report is a real-device result |
 
+**Newest round, with one SOS followed through all three phone screens: [docs/MOBILE_TEST_REPORT.md](docs/MOBILE_TEST_REPORT.md).** To test on your own phone: [docs/PHONE_CHECKLIST.md](docs/PHONE_CHECKLIST.md).
+
 The ten scenarios with input, expected and real result (45 checks) are in [docs/TEST_SCENARIOS.md](docs/TEST_SCENARIOS.md).
 
 ## Result
@@ -22,7 +24,7 @@ Everything below was run on the final code on the **live site**, in Drill mode.
 |---|---|
 | Cases run | 331 |
 | PASS | 330 |
-| WARNING | 1 (first visit on slow 3G takes 9 to 12 seconds) |
+| WARNING | 1 (first visit on slow 3G takes about 8 seconds) |
 | FAIL left | 0 |
 
 | Area | Cases |
@@ -82,7 +84,7 @@ Five more, the most serious in how trust is counted when water rises. They are l
 | Measure | Result (simulated, 400 kbit/s, 400 ms delay, slow processor) |
 |---|---|
 | First visit: SOS page visible | 3 to 5.5 seconds |
-| First visit: SOS button usable | 9 to 12 seconds. **WARNING**: slow, about 400 kB has to arrive first |
+| First visit: SOS button usable | About 8 seconds, 9 to 12 before the last round. **WARNING**: still slow, a lot of code has to arrive first |
 | Later visits | 1 to 2 seconds, from the phone's own copy |
 | Page jumping while it loads | 0.09 or less |
 | Background requests in 30 quiet seconds | 0 |
