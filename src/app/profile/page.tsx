@@ -6,22 +6,22 @@ import { unionById } from '@/core/geo'
 import { supa } from '@/lib/auth'
 import { useInstall } from '@/lib/install'
 import { useLang } from '@/lib/lang'
-import { turnOnPush } from '@/lib/push'
 import { kvDel, kvGet, kvSet, myHome, type MyHome } from '@/lib/store'
 import { useMode } from '@/lib/usemode'
 import { useStaff } from '@/lib/usestaff'
 import { Icon } from '@/ui/icons'
 import { FOOT, Note, Row, Section, Shell, Tag } from '@/ui/kit'
+import { PushSwitch } from '@/ui/push'
 import { Ask, Sheet } from '@/ui/sheet'
 
 const ROLE = { admin: { bn: 'অ্যাডমিন', en: 'Admin' }, operator: { bn: 'অপারেটর', en: 'Operator' }, responder: { bn: 'উদ্ধারকারী', en: 'Responder' }, volunteer: { bn: 'স্বেচ্ছাসেবক', en: 'Volunteer' } }
 export default function Profile() {
   const { t, n, say, lang, setLang } = useLang(), [mode, ready] = useMode(), q = mode === 'drill' ? '?mode=drill' : '', me = useStaff(), app = useInstall()
-  const [home, setHome] = useState<MyHome | null>(null), [phone, setPhone] = useState(''), [draft, setDraft] = useState<string | null>(null), [push, setPush] = useState<'' | 'on' | 'no' | 'busy'>(''), [ask, setAsk] = useState<'' | 'home' | 'out' | 'late'>(''), [safe, setSafe] = useState(false)
+  const [home, setHome] = useState<MyHome | null>(null), [phone, setPhone] = useState(''), [draft, setDraft] = useState<string | null>(null), [push, setPush] = useState(false), [ask, setAsk] = useState<'' | 'home' | 'out' | 'late'>(''), [safe, setSafe] = useState(false)
   useEffect(() => { if (ready) void myHome(mode).then((h) => setHome(h ?? null)) }, [mode, ready])
   useEffect(() => {
     try { setPhone(localStorage.getItem('rq-phone') ?? '') } catch { /* private mode */ }
-    void (async () => { if ('Notification' in window && Notification.permission === 'granted' && (await (await navigator.serviceWorker?.getRegistration())?.pushManager?.getSubscription())) setPush('on') })().catch(() => {})
+    void (async () => { if ('Notification' in window && Notification.permission === 'granted' && (await (await navigator.serviceWorker?.getRegistration())?.pushManager?.getSubscription())) setPush(true) })().catch(() => {})
   }, [])
   const u = home && unionById(home.union_id), shown = home?.name || me?.name
   const signOut = async () => { await supa()!.auth.signOut({ scope: 'local' }); await kvDel('todo'); location.assign('/profile') }
@@ -40,9 +40,9 @@ export default function Profile() {
           <Section title={t('সেটিংস', 'Settings')}><div className="card rows">
             <div className="p-4"><p className="mb-2.5 flex items-center gap-3 font-medium"><Icon name="globe" size={23} className="text-deep" />{t('ভাষা', 'Language')}</p><div className="seg" role="group" aria-label={t('ভাষা', 'Language')}><button aria-pressed={lang === 'bn'} lang="bn" onClick={() => setLang('bn')}>বাংলা</button><button aria-pressed={lang === 'en'} lang="en" onClick={() => setLang('en')}>English</button></div></div>
             <div className="p-4"><div className="flex items-center gap-3"><Icon name="bell" size={23} className="text-deep" /><div className="min-w-0 flex-1 leading-snug"><p className="font-medium">{t('ফোনে নোটিফিকেশন', 'Phone notifications')}</p><p className="text-[14.5px] text-soft">{t('পানি বাড়লে জিজ্ঞেস করব: আপনি কি নিরাপদ?', 'When the water rises we ask: are you safe?')}</p></div>
-              {push === 'on' ? <Tag tone="green">{t('চালু', 'On')}</Tag> : <button className="btn btn-small" disabled={!home || push === 'busy'} onClick={async () => { setPush('busy'); setPush((await turnOnPush(home!)) ? 'on' : 'no') }}>{push === 'busy' ? '…' : t('চালু করুন', 'Turn on')}</button>}</div>
-              {!home && <p className="mt-2 text-[14.5px] text-soft">{t('আগে পরিবার নিবন্ধন করতে হবে।', 'Register your family first.')}</p>}{push === 'on' && <p className="mt-2 text-[14.5px] text-soft">{t('বন্ধ করতে ফোনের Settings থেকে ResQNet এর নোটিফিকেশন বন্ধ করুন।', 'To turn it off, open the phone’s Settings and block notifications from ResQNet.')}</p>}
-              {push === 'no' && <div className="mt-3"><Note tone="bad">{t('চালু করা যায়নি। ব্রাউজারের অনুমতি দেখুন।', 'It could not be turned on. Check the browser permission.')}</Note></div>}</div>
+              {push && <Tag tone="green">{t('চালু', 'On')}</Tag>}</div>
+              {!home && <p className="mt-2 text-[14.5px] text-soft">{t('আগে পরিবার নিবন্ধন করতে হবে।', 'Register your family first.')}</p>}{push && <p className="mt-2 text-[14.5px] text-soft">{t('বন্ধ করতে ফোনের Settings থেকে ResQNet এর নোটিফিকেশন বন্ধ করুন।', 'To turn it off, open the phone’s Settings and block notifications from ResQNet.')}</p>}
+              {home && !push && <div className="mt-3"><PushSwitch home={home} small /></div>}</div>
             {app.can && <Row icon="plus" title={t('হোম স্ক্রিনে যোগ করুন', 'Add to the home screen')} text={t('ইন্টারনেট ছাড়াও অ্যাপের মতো খুলবে', 'Opens like an app, even with no internet')} onClick={() => void app.install()} />}
           </div></Section>
         </div>
@@ -70,7 +70,7 @@ export default function Profile() {
         <ul className="space-y-3">{[t('SOS আর নিবন্ধনের তথ্য শুধু কন্ট্রোল রুম আর আপনাকে উদ্ধার করতে আসা দল দেখে।', 'Only the control room and the team sent to rescue you can see your SOS and registration.'), t('পরিবারের মানুষের নাম আর নম্বর শুধু এই ফোনে থাকে।', 'The names and numbers of family members stay on this phone.'), t('সবার ম্যাপে শুধু ইউনিয়ন ধরে SOS এর সংখ্যা থাকে, কারও বাড়ি বা নাম থাকে না।', 'The public map shows only a count for each union, never a home or a name.'), t('নাম আর ফোন নম্বর AI-এর কাছে যায় না।', 'Names and phone numbers are never sent to the AI.')].map((x) => <li key={x} className="flex gap-3"><Icon name="check" size={20} className="mt-0.5 text-leaf" />{x}</li>)}</ul>
         <Link href="/about" className="btn mt-5 w-full">{t('বিস্তারিত', 'Read more')}</Link>
       </Sheet>
-      <Ask open={ask === 'home'} onClose={() => setAsk('')} title={t('পরিবার সরাবেন?', 'Remove the family?')} text={t(`আইডি ${home?.code ?? ''} আগে লিখে রাখুন। কন্ট্রোল রুমে নিবন্ধন থাকবে, কিন্তু এই ফোন থেকে আর জানানো যাবে না।`, `Write down the ID ${home?.code ?? ''} first. The control room keeps the registration, but this phone can no longer update it.`)} yes={t('সরান', 'Remove')} onYes={async () => { await kvDel(`home:${mode}`); await kvSet(`last:${mode}`, null); setHome(null); setPush((p) => (p === 'on' ? p : '')) }} />
+      <Ask open={ask === 'home'} onClose={() => setAsk('')} title={t('পরিবার সরাবেন?', 'Remove the family?')} text={t(`আইডি ${home?.code ?? ''} আগে লিখে রাখুন। কন্ট্রোল রুমে নিবন্ধন থাকবে, কিন্তু এই ফোন থেকে আর জানানো যাবে না।`, `Write down the ID ${home?.code ?? ''} first. The control room keeps the registration, but this phone can no longer update it.`)} yes={t('সরান', 'Remove')} onYes={async () => { await kvDel(`home:${mode}`); await kvSet(`last:${mode}`, null); setHome(null) }} />
       <Ask open={ask === 'out' || ask === 'late'} onClose={() => setAsk('')} title={t('সাইন আউট করবেন?', 'Sign out?')} text={ask === 'late' ? t('কিছু আপডেট এখনো পাঠানো হয়নি। বের হলে সেগুলো হারিয়ে যাবে।', 'Some updates are not sent yet. They are lost if you sign out.') : t('এই ফোনে আর কর্মীর কাজ দেখা যাবে না।', 'This phone will no longer show staff work.')} yes={t('সাইন আউট', 'Sign out')} onYes={() => void signOut()} />
     </Shell>
   )

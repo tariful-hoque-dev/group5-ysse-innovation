@@ -10,6 +10,7 @@ import { useMode } from '@/lib/usemode'
 import Link from 'next/link'
 import { Icon } from '@/ui/icons'
 import { Bones, DrillBar, Empty, Note, Row, Section, Shell, Tag } from '@/ui/kit'
+import { NoNet } from '@/ui/nonet'
 import { Ask, Sheet } from '@/ui/sheet'
 
 const BLANK: Member = { id: '', name: '', relation: '', phone: '' }
@@ -32,7 +33,7 @@ export default function Family() {
       {bad && <div className="mb-4"><Note tone="bad">{t('এই QR কোডটি ঠিক নেই। পরিবারের ফোন থেকে আবার দেখান।', 'This QR code is not correct. Show it again from the family’s phone.')}</Note></div>}
       {full && <div className="mb-4"><Note tone="bad">{t('ফোনে জায়গা নেই, তাই এই পরিবর্তন রাখা যায়নি। পাতা বন্ধ করলে হারিয়ে যাবে।', 'The phone has no room, so this change is not saved. It is lost when the page closes.')}</Note></div>}
       {home === undefined && <Bones />}
-      {home === null && <Empty icon="family" title={t('পরিবার এখনো নিবন্ধন করা হয়নি', 'Your family is not registered yet')} text={t('একবার নিবন্ধন করলে বিপদে শুধু ছোট একটি আইডি পাঠালেই কন্ট্রোল রুম জানবে কে, কতজন, কোথায়।', 'Register once. In danger, one short ID tells the control room who, how many and where.')}><Link className="btn btn-main w-full" href={`/register${q}`}>{t('পরিবার নিবন্ধন করুন', 'Register your family')}</Link></Empty>}
+      {home === null && <Empty icon="family" title={t('পরিবার এখনো নিবন্ধন করা হয়নি', 'Your family is not registered yet')} text={t('একবার নিবন্ধন করলে SOS দেওয়ার সাথে সাথে কন্ট্রোল রুম জানবে কে, কতজন, কোথায়।', 'Register once. Then an SOS tells the control room at once who, how many and where.')}><Link className="btn btn-main w-full" href={`/register${q}`}>{t('পরিবার নিবন্ধন করুন', 'Register your family')}</Link></Empty>}
       <div className={`grid grid-cols-1 items-start ${home === null ? 'mt-5' : ''} gap-x-6 gap-y-5 lg:grid-cols-2`}>
         {home && <div className="space-y-5">
           <section className="card p-4">
@@ -42,7 +43,7 @@ export default function Family() {
             <p className="mt-3 border-t border-line pt-3 text-[15px] text-soft">{last ? `${t('শেষ জানিয়েছেন', 'Last answer')} ${ago(last.at)}` : t('এখনো জানানো হয়নি পরিবার কেমন আছে', 'You have not told us yet how your family is')}</p>
             <Link className="btn btn-main mt-3 w-full" href={`/check${q}`}><Icon name="shield" />{t('অবস্থা জানান', 'Update your status')}</Link>
           </section>
-          <Section title={t('নেটওয়ার্ক না থাকলে', 'With no internet')}><div className="card px-4 py-3.5"><p className="text-[15px]">{t('আইডিটি দেয়ালে বা কাগজে লিখে রাখুন। যেকোনো ফোন থেকে শুধু লিখুন:', 'Write the ID on a wall or on paper. From any phone, type only this:')}</p><p className="tnum mt-1.5 text-[19px] font-bold select-all">{mode === 'drill' ? 'DRILL ' : ''}SOS {home.code}</p></div></Section>
+          <Section title={t('ইন্টারনেট না থাকলে কী করবেন', 'What to do with no internet')}><div className="card"><NoNet home={home} /></div></Section>
         </div>}
         {home !== undefined && <div className="space-y-5">
           <Section title={t('পরিবারের মানুষ', 'Family members')} note={t('নাম ও নম্বর শুধু এই ফোনে থাকে', 'Names and numbers stay on this phone only')} action={<button className="press flex min-h-11 items-center gap-1.5 rounded-sm px-2 text-[15px] font-semibold text-deep" onClick={() => setEdit(BLANK)}><Icon name="plus" size={18} />{t('যোগ করুন', 'Add')}</button>}>

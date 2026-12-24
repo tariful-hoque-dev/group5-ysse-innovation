@@ -1,7 +1,7 @@
 {
- "madeAt": "2026-12-24T10:28:20.437Z",
- "total": 228,
- "passed": 228,
+ "madeAt": "2026-12-24T10:58:10.080Z",
+ "total": 236,
+ "passed": 235,
  "groups": {
   "SOS number": [
    [
@@ -855,6 +855,42 @@
     1
    ]
   ],
+  "finding the place of a phone": [
+   [
+    "uses the network inside a house, where the GPS chip gets nothing",
+    1
+   ],
+   [
+    "prefers the exact chip when it answers a moment later",
+    1
+   ],
+   [
+    "answers at once when the first answer is exact",
+    1
+   ],
+   [
+    "says why when nothing works",
+    1
+   ],
+   [
+    "one part failing does not stop the other, and one failure repeated is still one",
+    1
+   ],
+   [
+    "a very rough area is not used, and a question nobody answers ends",
+    1
+   ]
+  ],
+  "the small browser inside other apps": [
+   [
+    "is recognised, and real browsers are left alone",
+    1
+   ],
+   [
+    "takes the registered family along to Chrome, and keeps its key out of the part a server could see",
+    1
+   ]
+  ],
   "the ten situations, from the phone to the database": [
    [
     "S1 normal emergency",
@@ -882,7 +918,7 @@
    ],
    [
     "S7 conditions change",
-    1
+    0
    ],
    [
     "S8 network failure",

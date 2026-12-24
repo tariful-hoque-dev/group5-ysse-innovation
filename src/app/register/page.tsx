@@ -4,15 +4,16 @@ import { useEffect, useState } from 'react'
 import { useLang } from '@/lib/lang'
 import { token } from '@/lib/auth'
 import { kvSet, myHome, type MyHome } from '@/lib/store'
-import { turnOnPush } from '@/lib/push'
 import { useMode } from '@/lib/usemode'
 import { Icon } from '@/ui/icons'
 import { DrillBar, Note, Shell, Stepper } from '@/ui/kit'
+import { NoNet } from '@/ui/nonet'
 import { PlaceInput, type Spot } from '@/ui/place'
+import { PushSwitch } from '@/ui/push'
 
 export default function Register() {
   const { t, n } = useLang(), [mode, ready] = useMode(), q = mode === 'drill' ? '?mode=drill' : ''
-  const [home, setHome] = useState<MyHome | null>(null), [more, setMore] = useState(false), [busy, setBusy] = useState(false), [err, setErr] = useState(''), [push, setPush] = useState<'' | 'on' | 'no'>('')
+  const [home, setHome] = useState<MyHome | null>(null), [more, setMore] = useState(false), [busy, setBusy] = useState(false), [err, setErr] = useState('')
   const [f, setF] = useState({ head_name: '', phone: '', contact_name: '', contact_phone: '', email: '', address: '' }), [spot, setSpot] = useState<Spot | null>(null), [union, setUnion] = useState('')
   const [people, setPeople] = useState(4), [children, setChildren] = useState(0), [elderly, setElderly] = useState(0), [sick, setSick] = useState(0), [consent, setConsent] = useState(false)
   useEffect(() => { if (ready) void myHome(mode).then((h) => h && setHome(h)) }, [mode, ready])
@@ -35,21 +36,21 @@ export default function Register() {
     <Shell title={t('নিবন্ধন হয়েছে', 'Registered')} back={`/family${q}`}>
       <section className="card p-5 text-center"><span className="mx-auto grid size-14 place-items-center rounded-full bg-pale text-leafdark"><Icon name="check" size={30} /></span>
         <p className="mt-3 text-soft">{t('আপনার পরিবারের আইডি', 'Your household ID')}</p><p className="tnum text-[44px] leading-tight font-bold tracking-wide text-deep select-all">{home.code}</p><p>{home.name} · {t(`${n(home.people)} জন`, `${home.people} people`)}</p>
-        <div className="mt-4 rounded-sm bg-mist px-4 py-3 text-left"><p className="text-[15px]">{t('এই নম্বরটি দেয়ালে বা কাগজে লিখে রাখুন। বিপদে যেকোনো ফোন থেকে শুধু লিখুন:', 'Write this number on a wall or on paper. In danger, type only this from any phone:')}</p><p className="tnum mt-1.5 text-[19px] font-bold">{mode === 'drill' ? 'DRILL ' : ''}SOS {home.code}</p></div>
+        <p className="mt-3 text-[15px] text-soft">{t('আইডিটি লিখে রাখুন। এই ফোন থেকে SOS দিলে আপনার বাড়ি আর মানুষের তথ্য নিজেই সাথে যাবে।', 'Write the ID down. An SOS from this phone takes your home and family details with it.')}</p>
       </section>
       <section className="card mt-4 p-4">
         <h2 className="text-[17px] font-bold">{t('পানি বাড়লে আমরা জিজ্ঞেস করব', 'We will ask when the water rises')}</h2>
-        <p className="mt-1 mb-3 text-[15px] text-soft">{t('নোটিফিকেশন চালু রাখলে “আপনি কি নিরাপদ?” এক চাপে উত্তর দেওয়া যায়। iPhone-এ আগে অ্যাপটি হোম স্ক্রিনে যোগ করতে হয়।', 'With notifications on, you can answer “Are you safe?” with one tap. On an iPhone, add the app to the home screen first.')}</p>
-        {push === 'on' ? <Note tone="good">{t('নোটিফিকেশন চালু হয়েছে।', 'Notifications are on.')}</Note> : <button className="btn btn-main w-full" onClick={async () => setPush((await turnOnPush(home)) ? 'on' : 'no')}><Icon name="bell" />{t('নোটিফিকেশন চালু করুন', 'Turn on notifications')}</button>}
-        {push === 'no' && <div className="mt-3"><Note tone="bad">{t('চালু করা যায়নি। ব্রাউজারের অনুমতি দেখুন।', 'It could not be turned on. Check the browser permission.')}</Note></div>}
+        <p className="mt-1 mb-3 text-[15px] text-soft">{t('নোটিফিকেশন চালু রাখলে “আপনি কি নিরাপদ?” এক চাপে উত্তর দেওয়া যায়।', 'With notifications on, you can answer “Are you safe?” with one tap.')}</p>
+        <PushSwitch home={home} />
       </section>
+      <section className="card mt-4"><h2 className="border-b border-line px-4 py-3.5 text-[17px] font-bold">{t('ইন্টারনেট না থাকলে কী করবেন', 'What to do with no internet')}</h2><NoNet home={home} /></section>
       <div className="mt-4 grid gap-3 sm:grid-cols-2"><Link className="btn" href={`/family${q}`}><Icon name="family" />{t('পরিবার পাতায় যান', 'Go to Family')}</Link><button className="btn" onClick={() => { setMore(true); scrollTo({ top: 0 }) }}>{t('আরেকটি পরিবার নিবন্ধন', 'Register another home')}</button></div>
     </Shell>
   )
   return (
     <Shell title={t('পরিবার নিবন্ধন', 'Register your family')} back={`/family${q}`}>
       {mode === 'drill' && <DrillBar text={t('মহড়ার নিবন্ধন। আসল তথ্য দেবেন না।', 'Drill registration. Do not enter real details.')} />}
-      <p className="text-soft">{t('একবার তথ্য দিন। তারপর বিপদে শুধু ছোট একটি আইডি পাঠালেই হবে।', 'Give the details once. In danger, one short ID is enough.')}</p>
+      <p className="text-soft">{t('একবার তথ্য দিন। তারপর SOS দিলে বাড়ি আর মানুষের তথ্য নিজেই সাথে যাবে।', 'Give the details once. After that, an SOS takes your home and family details with it.')}</p>
       <form onSubmit={save} className="mt-4 space-y-4" noValidate>
         <fieldset className="card space-y-4 p-4"><legend className="float-left mb-3 w-full text-[17px] font-bold [&+*]:clear-both">{t('পরিবার', 'Household')}</legend>
           {input('head_name', t('পরিবারের প্রধানের নাম', 'Name of the head of the household'), { autoComplete: 'name', required: true })}

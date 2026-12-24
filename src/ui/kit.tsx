@@ -9,6 +9,7 @@ import { keepSending } from '@/lib/store'
 import { useUnread } from '@/lib/citizen'
 import { useMode } from '@/lib/usemode'
 import { Icon } from './icons'
+import { OutsideBar } from './outside'
 
 export function useOnline() {
   const [on, set] = useState(true)
@@ -62,6 +63,7 @@ export function Shell({ children, title, back = '/', wide = false, full = false,
           {actions}{title && <a href="tel:999" aria-label={t('জাতীয় জরুরি সেবা ৯৯৯ এ ফোন করুন', 'Call 999, the national emergency service')} className="press flex min-h-11 shrink-0 items-center gap-1.5 rounded-sm px-2.5 text-[16px] font-bold text-sosdark"><Icon name="phone" size={18} />{t('৯৯৯', '999')}</a>}<span className={title ? 'max-sm:hidden' : ''}><LangSwitch /></span>{path !== '/alerts' && <Bell />}
         </div>
         {!on && <p role="status" className="flex items-center justify-center gap-2 bg-ink px-4 py-1.5 text-center text-[14px] font-medium text-white"><Icon name="nowifi" size={17} />{t('ইন্টারনেট নেই। সব কিছু এই ফোনে জমা থাকবে।', 'No internet. Everything stays saved on this phone.')}</p>}
+        <OutsideBar />
       </header>
       {full ? <main id="main" className="relative min-h-0 flex-1 max-md:mb-[var(--nav)]">{children}</main>
         : <main id="main" key={path} className={`rise mx-auto w-full flex-1 px-4 pt-4 pb-10 max-md:pb-[calc(var(--nav)+24px)] ${wide ? 'max-w-[1144px]' : 'max-w-[704px]'}`}>{children}</main>}
