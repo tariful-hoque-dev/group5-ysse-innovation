@@ -14,7 +14,7 @@ import { FOOT, Note, Row, Section, Shell, Tag } from '@/ui/kit'
 import { PushSwitch } from '@/ui/push'
 import { Ask, Sheet } from '@/ui/sheet'
 
-const ROLE = { admin: { bn: 'অ্যাডমিন', en: 'Admin' }, operator: { bn: 'অপারেটর', en: 'Operator' }, responder: { bn: 'উদ্ধারকারী', en: 'Responder' }, volunteer: { bn: 'স্বেচ্ছাসেবক', en: 'Volunteer' } }
+const ROLE = { admin: { bn: 'অ্যাডমিন', en: 'Admin' }, operator: { bn: 'অপারেটর', en: 'Operator' }, responder: { bn: 'উদ্ধারকারী', en: 'Responder' }, volunteer: { bn: 'স্বেচ্ছাসেবী', en: 'Volunteer' } }
 export default function Profile() {
   const { t, n, say, lang, setLang } = useLang(), [mode, ready] = useMode(), q = mode === 'drill' ? '?mode=drill' : '', me = useStaff(), app = useInstall()
   const [home, setHome] = useState<MyHome | null>(null), [phone, setPhone] = useState(''), [draft, setDraft] = useState<string | null>(null), [push, setPush] = useState(false), [ask, setAsk] = useState<'' | 'home' | 'out' | 'late'>(''), [safe, setSafe] = useState(false)
@@ -51,11 +51,11 @@ export default function Profile() {
             <Row icon="shield" title={t('আমার তথ্য কোথায় থাকে', 'Where my details are kept')} onClick={() => setSafe(true)} />
             {home && <Row icon="trash" tone="text-sosdark" title={t('এই ফোন থেকে পরিবার সরান', 'Remove the family from this phone')} onClick={() => setAsk('home')} />}
           </div></Section>
-          <Section title={t('কর্মীদের জন্য', 'For staff')}><div className="card rows">
+          <Section title={t('স্বেচ্ছাসেবীদের জন্য', 'For volunteers')}><div className="card rows">
             {me ? <><Row icon="user" title={me.name} text={say(ROLE[me.role])} end={<Tag tone="green">{t('সাইন ইন করা', 'Signed in')}</Tag>} />
               {me.role === 'responder' ? <Row icon="boat" title={t('আমার কাজ', 'My task')} href="/team" /> : <Row icon="list" title={t('কন্ট্রোল রুম', 'Control room')} href="/control" />}
               <Row icon="exit" tone="text-sosdark" title={t('সাইন আউট', 'Sign out')} onClick={async () => { const w = ((await kvGet<unknown[]>('todo')) ?? []).length; setAsk(w ? 'late' : 'out') }} end={<span />} /></>
-              : <Row icon="user" title={t('কর্মী সাইন ইন', 'Staff sign in')} text={t('সাহায্য চাইতে সাইন ইন লাগে না', 'Nobody needs to sign in to ask for help')} href="/login" />}
+              : <Row icon="user" title={t('স্বেচ্ছাসেবী সাইন ইন', 'Volunteer sign in')} text={t('সাহায্য চাইতে সাইন ইন লাগে না', 'Nobody needs to sign in to ask for help')} href="/login" />}
           </div></Section>
           <Section title={t('ResQNet সম্পর্কে', 'About ResQNet')}><div className="card rows">{FOOT.filter((x) => !['/control', '/team'].includes(x.href)).map((x) => <Row key={x.href} icon={x.icon} title={t(x.bn, x.en)} href={x.href} />)}</div></Section>
         </div>
@@ -71,7 +71,7 @@ export default function Profile() {
         <Link href="/about" className="btn mt-5 w-full">{t('বিস্তারিত', 'Read more')}</Link>
       </Sheet>
       <Ask open={ask === 'home'} onClose={() => setAsk('')} title={t('পরিবার সরাবেন?', 'Remove the family?')} text={t(`আইডি ${home?.code ?? ''} আগে লিখে রাখুন। কন্ট্রোল রুমে নিবন্ধন থাকবে, কিন্তু এই ফোন থেকে আর জানানো যাবে না।`, `Write down the ID ${home?.code ?? ''} first. The control room keeps the registration, but this phone can no longer update it.`)} yes={t('সরান', 'Remove')} onYes={async () => { await kvDel(`home:${mode}`); await kvSet(`last:${mode}`, null); setHome(null) }} />
-      <Ask open={ask === 'out' || ask === 'late'} onClose={() => setAsk('')} title={t('সাইন আউট করবেন?', 'Sign out?')} text={ask === 'late' ? t('কিছু আপডেট এখনো পাঠানো হয়নি। বের হলে সেগুলো হারিয়ে যাবে।', 'Some updates are not sent yet. They are lost if you sign out.') : t('এই ফোনে আর কর্মীর কাজ দেখা যাবে না।', 'This phone will no longer show staff work.')} yes={t('সাইন আউট', 'Sign out')} onYes={() => void signOut()} />
+      <Ask open={ask === 'out' || ask === 'late'} onClose={() => setAsk('')} title={t('সাইন আউট করবেন?', 'Sign out?')} text={ask === 'late' ? t('কিছু আপডেট এখনো পাঠানো হয়নি। বের হলে সেগুলো হারিয়ে যাবে।', 'Some updates are not sent yet. They are lost if you sign out.') : t('এই ফোনে আর স্বেচ্ছাসেবীর কাজ দেখা যাবে না।', 'This phone will no longer show volunteer work.')} yes={t('সাইন আউট', 'Sign out')} onYes={() => void signOut()} />
     </Shell>
   )
 }

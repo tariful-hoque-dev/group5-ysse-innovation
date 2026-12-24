@@ -57,7 +57,7 @@ export function Room({ top, right, extra, guide }: { top?: ReactNode; right?: Re
   const quiet = world.area_status.filter((a) => a.level === 'urgent').length
   const tabs: [Tab, string, string, number][] = !control ? [['write', 'sms', t('রিপোর্ট লিখুন', 'Write a report'), 0]] : [
     ['incidents', 'map', t('ঘটনা', 'Incidents'), live.length], ['overview', 'chart', t('সারাংশ', 'Overview'), 0], ['inbox', 'sms', t('ইনবক্স', 'Inbox'), inbox], ['assets', 'boat', t('দল ও ত্রাণ', 'Teams & supplies'), 0], ['risk', 'alert', t('এলাকার ঝুঁকি', 'Area risk'), areas.filter((a) => a.level === 'high').length], ['silence', 'quiet', t('নীরব এলাকা', 'Quiet areas'), quiet], ['alerts', 'bell', t('সতর্কতা', 'Alerts'), (world.public_alerts ?? []).filter((a) => a.ends_at > now).length], ['log', 'list', t('খাতা', 'Log'), 0],
-    ...(who.role === 'admin' && extra ? [['people', 'user', t('কর্মী', 'Staff'), 0] as [Tab, string, string, number]] : []),
+    ...(who.role === 'admin' && extra ? [['people', 'user', t('স্বেচ্ছাসেবী', 'Volunteers'), 0] as [Tab, string, string, number]] : []),
   ]
   const go = (k: Tab) => { setTab(k); setAsMap(false); if (k !== 'incidents') setSel(null) }
   return (
@@ -101,7 +101,7 @@ export function Room({ top, right, extra, guide }: { top?: ReactNode; right?: Re
           </div>
           {sel && tab === 'incidents' && <aside className={`${asMap ? 'hidden lg:flex' : 'flex'} min-h-0 w-full shrink-0 flex-col border-line bg-white lg:w-[410px] lg:border-l`}><IncidentDetail key={sel} id={sel} onClose={() => setSel(null)} /></aside>}
         </div>
-        {!control && <p className="border-t border-line px-3 py-1 text-[14px] text-soft">{t('আপনি স্বেচ্ছাসেবক: রিপোর্ট লিখতে ও পরিবার নিবন্ধন করতে পারবেন।', 'You are a volunteer: you can write reports and register homes.')} <Link className="font-semibold underline" href="/register">{t('পরিবার নিবন্ধন', 'Register a home')}</Link></p>}
+        {!control && <p className="border-t border-line px-3 py-1 text-[14px] text-soft">{t('আপনি স্বেচ্ছাসেবী: রিপোর্ট লিখতে ও পরিবার নিবন্ধন করতে পারবেন।', 'You are a volunteer: you can write reports and register homes.')} <Link className="font-semibold underline" href="/register">{t('পরিবার নিবন্ধন', 'Register a home')}</Link></p>}
       </div>
     </PickContext.Provider>
   )

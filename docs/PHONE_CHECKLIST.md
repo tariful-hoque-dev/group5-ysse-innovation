@@ -77,7 +77,7 @@ Phone A has no internet and one waiting Drill SOS. Phone B has internet.
 | # | Do this | You should see | PASS / FAIL |
 |---|---|---|---|
 | 24 | Open /team?try=1, turn on airplane mode. Press each step to the end | Every button works with no internet | |
-| 25 | Sign in at /control on the laptop with your own account, switch to Drill. Press "More", open "Staff" and make one rescue account. The app shows its password once, so copy it. Then choose a Drill team in the list | The account is in the list with a Drill team | |
+| 25 | Sign in at /control on the laptop with your own account, switch to Drill. Press "More", open "Volunteers" and make one rescue account. The app shows its password once, so copy it. Then choose a Drill team in the list | The account is in the list with a Drill team | |
 | 26 | Phone B: sign in at /login with it. Phone A: send a Drill SOS. Laptop: press Send for that team | The task appears on B. A shows the name of the team | |
 | 27 | B: accept, leaving, arrived, safe at the shelter | A follows each step. At the end it says "Resolved" | |
 | 28 | B: refresh the page, then sign out and open /team | Still signed in after the refresh. Closed after signing out | |

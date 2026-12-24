@@ -11,7 +11,7 @@ import type { Danger, Mode, Water } from '@/core/types'
 import { useLang } from '@/lib/lang'
 import { mark, myHome, sendNow, smallPhoto, writeReport, type MyHome, type Outgoing } from '@/lib/store'
 import { Icon } from '@/ui/icons'
-import { DrillBar, Note, Row, Shell, Stepper, WaterGauge, radioKeys, useOnline } from '@/ui/kit'
+import { DrillBar, Note, PeopleCount, Row, Shell, WaterGauge, radioKeys, useOnline } from '@/ui/kit'
 import { mePin } from '@/ui/pins'
 import { askGps, PlaceInput, ROUGH_M, useGpsWords, whyNot, type NoGps, type Spot } from '@/ui/place'
 
@@ -24,18 +24,18 @@ const Step = ({ k, title, note, id, children }: { k: string; title: string; note
 const FeniMap = dynamic(() => import('@/ui/map'), { ssr: false, loading: () => <div className="h-full bg-[#dfe5ec]" /> })
 const PHONE = 'rq-phone'
 /** What was typed so far. Android may close the page while the camera is open, and nobody in a flood should have to type it all again. */
-type Draft = { at: number; water: Water; danger: Danger; people: number; children: number; elderly: number; sick: number; union: string; text: string; phone: string; spot: Spot | null }
+type Draft = { at: number; water: Water; danger: Danger; people: number; children: number; elderly: number; sick: number; union: string; text: string; phone: string; spot: Spot | null; address?: string }
 const DRAFT_KEPT = 2 * 3600e3, PLACE_KEPT = 10 * 60e3
 const draftKey = (m: Mode) => `rq-draft:${m}`
 function readDraft(m: Mode): Draft | null {
-  try { const d = JSON.parse(localStorage.getItem(draftKey(m)) ?? 'null') as Draft | null, age = d ? Date.now() - d.at : -1; return d && age >= 0 && age < DRAFT_KEPT ? { ...d, spot: age < PLACE_KEPT ? d.spot : null } : null } catch { return null }
+  try { const d = JSON.parse(localStorage.getItem(draftKey(m)) ?? 'null') as Draft | null, age = d ? Date.now() - d.at : -1; return d && age >= 0 && age < DRAFT_KEPT ? { ...d, spot: age < PLACE_KEPT ? d.spot : null, address: age < PLACE_KEPT ? d.address : '' } : null } catch { return null }
 }
 const dropDraft = (m: Mode) => { try { localStorage.removeItem(draftKey(m)) } catch { /* private mode */ } }
 export default function Sos() {
   const { t, n, say } = useLang(), go = useRouter(), online = useOnline()
   const [water, setWater] = useState<Water>(null), [danger, setDanger] = useState<Danger>('trapped')
   const [people, setPeople] = useState(0), [children, setChildren] = useState(0), [elderly, setElderly] = useState(0), [sick, setSick] = useState(0)
-  const [spot, setSpot] = useState<Spot | null>(null), [union, setUnion] = useState(''), [text, setText] = useState(''), [phone, setPhone] = useState('')
+  const [spot, setSpot] = useState<Spot | null>(null), [union, setUnion] = useState(''), [text, setText] = useState(''), [phone, setPhone] = useState(''), [address, setAddress] = useState('')
   // The total can never be smaller than its parts, whatever was typed first. A child or an elderly person may also be sick.
   const total = Math.max(people, children + elderly, sick), [who, setWho] = useState(false), [extra, setExtra] = useState(false)
   const [home, setHome] = useState<MyHome | null>(null), [mode, setMode] = useState<Mode>('live'), [busy, setBusy] = useState(false), [need, setNeed] = useState<'' | 'outside' | NoGps>('')
@@ -47,7 +47,7 @@ export default function Sos() {
     const m: Mode = new URLSearchParams(location.search).get('mode') === 'drill' ? 'drill' : 'live'
     setMode(m); setUp(true)
     const d = readDraft(m)
-    if (d) { setWater(d.water); setDanger(d.danger); setPeople(d.people); setChildren(d.children); setElderly(d.elderly); setSick(d.sick); setUnion(d.union); setText(d.text); setSpot(d.spot); setBack(true); setWho(!!(d.children || d.elderly || d.sick)); setExtra(!!d.text) }
+    if (d) { setWater(d.water); setDanger(d.danger); setPeople(d.people); setChildren(d.children); setElderly(d.elderly); setSick(d.sick); setUnion(d.union); setText(d.text); setSpot(d.spot); setAddress(d.address ?? ''); setBack(true); setWho(!!(d.children || d.elderly || d.sick)); setExtra(!!d.text) }
     void myHome(m).then((h) => { if (h) { setHome(h); setPeople((p) => p || h.people) } })
     try { setPhone(d?.phone || (localStorage.getItem(PHONE) ?? '')) } catch { /* private mode */ }
     // The status page must open even if the network goes away right now.
@@ -58,14 +58,14 @@ export default function Sos() {
     if (!up || sent.current) return
     const typed = water != null || children || elderly || sick || union || text || spot || danger !== 'trapped' || people !== (home?.people ?? 0)
     if (!typed) { if (!back) dropDraft(mode); return }
-    try { localStorage.setItem(draftKey(mode), JSON.stringify({ at: Date.now(), water, danger, people, children, elderly, sick, union, text, phone, spot } satisfies Draft)) } catch { /* private mode or a full phone */ }
-  }, [up, back, mode, home, water, danger, people, children, elderly, sick, union, text, phone, spot])
-  const startEmpty = () => { dropDraft(mode); setBack(false); setWater(null); setDanger('trapped'); setPeople(home?.people ?? 0); setChildren(0); setElderly(0); setSick(0); setUnion(''); setText(''); setSpot(null); setWho(false); setExtra(false) }
+    try { localStorage.setItem(draftKey(mode), JSON.stringify({ at: Date.now(), water, danger, people, children, elderly, sick, union, text, phone, spot, address } satisfies Draft)) } catch { /* private mode or a full phone */ }
+  }, [up, back, mode, home, water, danger, people, children, elderly, sick, union, text, phone, spot, address])
+  const startEmpty = () => { dropDraft(mode); setBack(false); setWater(null); setDanger('trapped'); setPeople(home?.people ?? 0); setChildren(0); setElderly(0); setSick(0); setUnion(''); setText(''); setSpot(null); setAddress(''); setWho(false); setExtra(false) }
   const sms = useMemo(() => writeSms({ code: home?.code, people: total, children, elderly, sick, water, danger, gps: spot, union: unionById(union)?.en, drill: mode === 'drill' }), [home, total, children, elderly, sick, water, danger, spot, union, mode])
   const placed = !!(home || spot || union)
   const build = (s: Spot | null) => ({
     water_level: water, danger: sick && danger === 'trapped' ? ('medical' as const) : danger, people: total || null, children: children || null, elderly: elderly || null, sick: sick || null,
-    household_code: home?.code ?? null, phone: phone || null, raw_text: text, union_id: s ? null : union || null, ...(s ? { ...s, loc_source: 'gps' as const } : {}),
+    household_code: home?.code ?? null, phone: phone || null, raw_text: text, union_id: s ? null : union || null, ...(s ? { lat: s.lat, lng: s.lng, radius_m: s.radius_m, loc_source: s.by === 'map' ? ('landmark' as const) : ('gps' as const), place_text: s === spot ? address.trim() || null : null } : {}),
   })
   const open = (o: Outgoing) => {
     go.push(`/my#${o.id}`)
@@ -120,18 +120,15 @@ export default function Sos() {
           </div>
         </Step>
         <Step k={n(2)} title={t('পানি কোথায় উঠেছে?', 'Where is the water?')} note={t('শরীরের যেখানে পানি, সেখানে চাপ দিন', 'Tap the part of the body the water reaches')}><WaterGauge value={water} onChange={setWater} /></Step>
-        <Step k={n(3)} title={t('কতজন আছেন?', 'How many people?')} note={t('সংখ্যাটি লিখুন', 'Type the number')}>
-          <Stepper label={t('মোট মানুষ', 'People in total')} icon="people" value={total} onChange={setPeople} />
-          {who ? <><Stepper label={t('শিশু', 'Children')} icon="child" value={children} onChange={setChildren} />
-            <Stepper label={t('বয়স্ক', 'Elderly')} icon="elder" value={elderly} onChange={setElderly} />
-            <Stepper label={t('অসুস্থ বা আহত', 'Sick or injured')} icon="sick" value={sick} onChange={setSick} /></>
-            : <button type="button" className="btn mt-2 w-full" onClick={() => setWho(true)}><Icon name="plus" size={20} />{t('শিশু, বয়স্ক বা অসুস্থ কেউ আছেন', 'There are children, elderly or sick people')}</button>}
+        <Step k={n(3)} title={t('কতজন আছেন?', 'How many people?')} note={t('সংখ্যা লিখুন, অথবা + ও − চাপুন', 'Type the number, or press + and −')}>
+          <PeopleCount people={people} children={children} elderly={elderly} sick={sick} parts={who} set={(k, x) => ({ people: setPeople, children: setChildren, elderly: setElderly, sick: setSick })[k](x)}
+            more={<button type="button" className="btn mt-2 w-full" onClick={() => setWho(true)}><Icon name="plus" size={20} />{t('শিশু, বয়স্ক বা অসুস্থ কেউ আছেন', 'There are children, elderly or sick people')}</button>} />
         </Step>
         <Step k={n(4)} id="where" title={t('আপনি কোথায়?', 'Where are you?')}>
           {need && <div className="mb-3"><Note tone="bad">{t('জায়গা না জানলে নৌকা পাঠানো যায় না। ইউনিয়ন বেছে নিন।', 'A boat cannot be sent without a place. Choose your union.')} {need === 'outside' ? t('GPS বলছে আপনি ফেনীর বাইরে। ResQNet এখন শুধু ফেনীতে কাজ করে।', 'GPS says you are outside Feni. ResQNet works only in Feni for now.') : words(need)}</Note></div>}
           {home && <p className="mb-3 flex items-center gap-2 rounded-sm bg-pale px-3 py-2.5"><Icon name="home" className="text-deep" /><span>{t('নিবন্ধিত বাড়ি', 'Registered home')} <b className="tnum">{home.code}</b></span></p>}
-          <PlaceInput spot={spot} setSpot={setSpot} union={union} setUnion={setUnion} />
-          {focus && <div className="mt-3 h-[170px] overflow-hidden rounded border border-line"><FeniMap still pins={pin} focus={focus} className="h-full" /></div>}
+          <PlaceInput spot={spot} setSpot={setSpot} union={union} setUnion={setUnion} address={address} setAddress={setAddress} />
+          {focus && !spot && <div className="mt-3 h-[170px] overflow-hidden rounded border border-line"><FeniMap still pins={pin} focus={focus} className="h-full" /></div>}
         </Step>
         <Step k={n(5)} title={t('যোগাযোগ', 'Contact')}>
           <div className="space-y-4">

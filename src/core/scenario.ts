@@ -23,7 +23,7 @@ export function drillBase(mode: Mode, now: string): World {
   const kit = (t: Team, qty: number): Resource => ({ id: newId(), mode, kind: 'medkit', name: 'ফার্স্ট এইড বাক্স', qty, team_id: t.id, lat: null, lng: null, status: 'ready', version: v })
   const box = (kind: Resource['kind'], name: string, qty: number): Resource => ({ id: newId(), mode, kind, name, qty, team_id: null, ...spot('feni-municipality', 200, 0), status: 'ready', version: v })
   w.resources = [kit(w.teams[0], 2), kit(w.teams[2], 1), kit(w.teams[5], 4), box('ors', 'খাবার স্যালাইন', 400), box('lifejacket', 'লাইফ জ্যাকেট', 60), box('water', 'বিশুদ্ধ পানি (লিটার)', 900), box('food', 'শুকনা খাবার (প্যাকেট)', 300)]
-  w.organizations = [{ id: newId(), mode, name: 'মহড়া স্বেচ্ছাসেবক সংঘ', kind: 'volunteer', phone: '01700000000', verified: true, created_at: now }, { id: newId(), mode, name: 'মহড়া ত্রাণ দল', kind: 'ngo', phone: null, verified: false, created_at: now }]
+  w.organizations = [{ id: newId(), mode, name: 'মহড়া স্বেচ্ছাসেবী সংঘ', kind: 'volunteer', phone: '01700000000', verified: true, created_at: now }, { id: newId(), mode, name: 'মহড়া ত্রাণ দল', kind: 'ngo', phone: null, verified: false, created_at: now }]
   const sh = (name: string, at: { lat: number; lng: number }, capacity: number, occupied: number, has_medical = false): Shelter => ({ id: newId(), mode, name, ...at, capacity, occupied, reserved: 0, status: 'open', has_medical, version: v })
   w.shelters = [
     sh('ফুলগাজী আশ্রয়কেন্দ্র', spot('fulgazi', -400, 900), 120, 86), sh('মুন্সীরহাট স্কুল ভবন', spot('munshirhat', -900, 700), 60, 52), sh('পরশুরাম কলেজ', spot('parshuram-municipality', 300, 200), 200, 74, true), sh('ফেনী সদর কেন্দ্র', spot('feni-municipality', 500, 300), 400, 150, true),

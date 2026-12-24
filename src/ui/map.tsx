@@ -10,19 +10,20 @@ import { Sketch } from './sketch'
 
 type River = { n: string; b: string; k: 'r' | 'c'; p: [number, number][] }
 // Asked for as soon as this file is read, side by side, so nothing waits for anything else.
-const leaflet = () => import('leaflet'), rivers = () => import('@/data/rivers.json'), roads = () => import('@/core/roads')
+export const leaflet = () => import('leaflet'), rivers = () => import('@/data/rivers.json'), roads = () => import('@/core/roads')
 if (typeof window !== 'undefined') for (const f of [leaflet, rivers, roads]) f().catch(() => {})
-export type Pin = LatLng & { id: string; kind: 'incident' | 'team' | 'shelter' | 'block' | 'river' | 'me'; html: string; label: string; radius?: number; tone?: string; selected?: boolean; onClick?: () => void }
+export type Pin = LatLng & { id: string; kind: 'incident' | 'team' | 'shelter' | 'block' | 'river' | 'me'; html: string; label: string; radius?: number; tone?: string; selected?: boolean; onClick?: () => void; onDrag?: (p: LatLng, zoom: number) => void }
 export type Line = { id: string; pts: [number, number][]; tone: 'plan' | 'active' }
 
 type Inside = { _animatingZoom?: boolean; _animateZoom?: () => void; _onZoomTransitionEnd?: () => void; _moveStart?: () => unknown; _redraw?: () => void; _ctx?: unknown }
 /** Leaflet still finishes a zoom or a drawing after its map is gone, for example when somebody leaves the page in the middle of it. These two stop that. */
-const safeCanvas = (r: LT.Renderer) => { const x = r as unknown as Inside, draw = x._redraw; x._redraw = function (this: Inside) { if (this._ctx) draw?.call(this) }; return r }
-const takeDown = (m: LT.Map) => { const x = m as unknown as Inside; m.stop(); x._animatingZoom = false; m.remove(); x._moveStart = () => x; x._animateZoom = x._onZoomTransitionEnd = () => {} }
+export const safeCanvas = (r: LT.Renderer) => { const x = r as unknown as Inside, draw = x._redraw; x._redraw = function (this: Inside) { if (this._ctx) draw?.call(this) }; return r }
+export const takeDown = (m: LT.Map) => { const x = m as unknown as Inside; m.stop(); x._animatingZoom = false; m.remove(); x._moveStart = () => x; x._animateZoom = x._onZoomTransitionEnd = () => {} }
 
 /** Our own drawing of Feni. It is part of the app, so the map is there with no internet. */
-export default function FeniMap({ pins, lines = [], shade, focus, onPick, className = '', street: over, still = false, group = false, fit }: {
-  pins: Pin[]; lines?: Line[]; shade?: Record<string, string>; focus?: LatLng | null; onPick?: (p: LatLng) => void; className?: string; street?: boolean; still?: boolean; group?: boolean; fit?: [number, number][] | null
+export default function FeniMap({ pins, lines = [], shade, focus, onPick, className = '', street: over, still = false, group = false, fit, near, free = false, calm = false }: {
+  pins: Pin[]; lines?: Line[]; shade?: Record<string, string>; focus?: LatLng | null; onPick?: (p: LatLng, zoom: number) => void; className?: string; street?: boolean; still?: boolean; group?: boolean; fit?: [number, number][] | null
+  /** How close `focus` goes. */ near?: number; /** May show a place outside Feni. */ free?: boolean; /** Inside a long page: the zoom buttons work, and a finger on the map scrolls the page. */ calm?: boolean
 }) {
   const box = useRef<HTMLDivElement>(null), L = useRef<typeof LT | null>(null), map = useRef<LT.Map | null>(null)
   const layer = useRef<LT.LayerGroup | null>(null), areas = useRef(new Map<string, LT.Polygon>()), names = useRef(new Map<string, LT.Tooltip>()), tiles = useRef<LT.TileLayer | null>(null)
@@ -35,7 +36,7 @@ export default function FeniMap({ pins, lines = [], shade, focus, onPick, classN
       const l = (mod as unknown as { default?: typeof LT }).default ?? mod
       if (dead || !box.current || map.current) return
       L.current = l
-      const m = l.map(box.current, { preferCanvas: true, renderer: safeCanvas(l.canvas()), zoomControl: false, minZoom: 9, ...(still ? { dragging: false, scrollWheelZoom: false, doubleClickZoom: false, touchZoom: false, boxZoom: false, keyboard: false } : {}), zoomSnap: 0.25, maxZoom: 18, maxBounds: [[22.45, 90.9], [23.6, 91.95]] })
+      const m = l.map(box.current, { preferCanvas: true, renderer: safeCanvas(l.canvas()), zoomControl: false, minZoom: free ? 6 : 9, ...(still ? { dragging: false, scrollWheelZoom: false, doubleClickZoom: false, touchZoom: false, boxZoom: false, keyboard: false } : calm ? { dragging: false, scrollWheelZoom: false, touchZoom: false } : {}), zoomSnap: 0.25, maxZoom: 18, maxBounds: free ? [[20.2, 87.6], [27, 93.1]] : [[22.45, 90.9], [23.6, 91.95]] })
       map.current = m
       if (!still) l.control.zoom({ position: 'bottomright' }).addTo(m)
       m.attributionControl.setPrefix(false).addAttribution('© <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a> · Unions: BBS/OCHA')
@@ -52,7 +53,7 @@ export default function FeniMap({ pins, lines = [], shade, focus, onPick, classN
       for (const u of UNIONS) names.current.set(u.id, l.tooltip({ permanent: true, direction: 'center', className: 'union-name', interactive: false }).setLatLng([u.lat, u.lng]))
       const label = () => { const show = m.getZoom() >= 11; for (const n of names.current.values()) { if (show) n.addTo(m); else n.remove() } }
       m.on('zoomend', label); m.on('zoomend', () => setZoom(m.getZoom())); label(); setZoom(m.getZoom())
-      m.on('click', (e) => pick.current?.({ lat: e.latlng.lat, lng: e.latlng.lng }))
+      m.on('click', (e) => pick.current?.({ lat: e.latlng.lat, lng: e.latlng.lng }, m.getZoom()))
       layer.current = l.layerGroup().addTo(m)
       const ro = new ResizeObserver(() => m.invalidateSize()); ro.observe(box.current)
       m.on('unload', () => ro.disconnect())
@@ -95,12 +96,13 @@ export default function FeniMap({ pins, lines = [], shade, focus, onPick, classN
     for (const p of pins) {
       if (hidden.has(p.id)) continue
       if (p.radius && p.radius > 90) l.circle([p.lat, p.lng], { radius: p.radius, color: p.tone ?? '#014c2b', weight: p.selected ? 2.5 : 1.2, dashArray: '5 5', fillColor: p.tone ?? '#014c2b', fillOpacity: p.selected ? 0.12 : 0.04, interactive: false }).addTo(g)
-      const mk = l.marker([p.lat, p.lng], { icon: l.divIcon({ html: p.html, iconSize: [0, 0] }), title: p.label, alt: p.label, zIndexOffset: p.selected ? 1000 : p.kind === 'incident' ? 300 : 0, keyboard: !!p.onClick }).addTo(g)
+      const mk = l.marker([p.lat, p.lng], { icon: l.divIcon({ html: p.html, iconSize: [0, 0] }), title: p.label, alt: p.label, zIndexOffset: p.selected ? 1000 : p.kind === 'incident' ? 300 : 0, keyboard: !!p.onClick, draggable: !!p.onDrag, autoPan: !!p.onDrag }).addTo(g)
+      const moved = p.onDrag; if (moved) mk.on('dragend', () => { const q = mk.getLatLng(); moved({ lat: q.lat, lng: q.lng }, map.current?.getZoom() ?? 0) })
       if (p.onClick) mk.on('click', p.onClick)
     }
   }, [pins, lines, ready, group, zoom, n, t])
   useEffect(() => { if (ready && fit && fit.length > 1) map.current?.fitBounds(fit, { paddingTopLeft: [40, 90], paddingBottomRight: [40, matchMedia('(min-width: 768px)').matches ? 60 : 300], maxZoom: 15, animate: false }) }, [fit, ready])
-  useEffect(() => { if (ready && focus) map.current?.setView([focus.lat, focus.lng], Math.max(map.current.getZoom(), still ? 14 : 13), { animate: !matchMedia('(prefers-reduced-motion: reduce)').matches }) }, [focus, ready])
+  useEffect(() => { if (ready && focus) map.current?.setView([focus.lat, focus.lng], Math.max(map.current.getZoom(), near ?? (still ? 14 : 13)), { animate: !matchMedia('(prefers-reduced-motion: reduce)').matches }) }, [focus, ready]) // eslint-disable-line react-hooks/exhaustive-deps
   return (
     <div className={`relative isolate ${street ? 'paper' : ''} ${className}`}>
       <div ref={box} className="absolute inset-0" />

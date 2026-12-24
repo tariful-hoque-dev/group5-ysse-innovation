@@ -20,9 +20,10 @@ flowchart LR
   DB -->|live changes| R
   API -.->|text without names or phones| AI[Gemini]
   API -.->|every hour| OM[Open-Meteo forecast]
+  API -.->|one point| NO[OpenStreetMap address]
 ```
 
-If Gemini or Open-Meteo is away, the dotted lines stop and everything else goes on.
+If Gemini, Open-Meteo or the address service is away, the dotted lines stop and everything else goes on.
 
 ## Emergency Intelligence, step by step
 

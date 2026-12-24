@@ -16,7 +16,7 @@ const BN: Record<string, string> = {
   'runs the normal path': 'SOS থেকে উদ্ধার পর্যন্ত সব ধাপ ঠিকমতো চলে',
   'a late copy of an offline update changes nothing': 'ইন্টারনেট ছাড়া পাঠানো আপডেটের নকল দেরিতে এলে কিছু বদলায় না',
   'people left behind stay on the list': 'যাঁদের তোলা যায়নি, তাঁরা তালিকায় থাকেন',
-  'a responder cannot touch another team or approve': 'উদ্ধারকর্মী অন্য দলের কাজ বদলাতে বা অনুমোদন দিতে পারেন না',
+  'a responder cannot touch another team or approve': 'উদ্ধারকারী অন্য দলের কাজ বদলাতে বা অনুমোদন দিতে পারেন না',
   'a team that goes offline gives its work back': 'দল কাজের বাইরে গেলে তার কাজ অন্য দল পায়',
   // the real tables
   'SMS → incident → approved → rescued': 'SMS → ঘটনা → অনুমোদন → উদ্ধার',
@@ -61,7 +61,7 @@ const BN: Record<string, string> = {
   // teams, photos, organisations and alerts
   'the photo store is private and takes only small JPEG files': 'ছবির জায়গা ব্যক্তিগত, শুধু ছোট JPEG ছবি নেয়',
   'a slower writer cannot wipe out a photo': 'দেরিতে আসা তথ্য ছবি মুছে দিতে পারে না',
-  'a responder sees the board without a name, phone, words or exact place': 'উদ্ধারকর্মী খোলা ঘটনার তালিকায় নাম, ফোন, লেখা বা ঠিক জায়গা দেখেন না',
+  'a responder sees the board without a name, phone, words or exact place': 'উদ্ধারকারী খোলা ঘটনার তালিকায় নাম, ফোন, লেখা বা ঠিক জায়গা দেখেন না',
   'the public cannot call the board': 'বাইরের কেউ এই তালিকা আনতে পারেন না',
   'a finished task moves to the past list, and the case closes for that phone': 'শেষ হওয়া কাজ আগের কাজের তালিকায় যায়, ফোনে ঘটনা বন্ধ হয়',
   'an offer, a check, an alert and an organisation are saved and read back': 'প্রস্তাব, যাচাই, সতর্কতা ও সংস্থা জমা হয়, আবার পড়া যায়',
@@ -180,7 +180,7 @@ const BN: Record<string, string> = {
   // who can read what
   'every table has RLS on': 'প্রতিটি টেবিলে অনুমতির নিয়ম চালু আছে',
   'the control room reads everything': 'কন্ট্রোল রুম সব পড়তে পারে',
-  'a responder sees only the task of the team': 'উদ্ধারকর্মী শুধু নিজের দলের কাজ দেখেন',
+  'a responder sees only the task of the team': 'উদ্ধারকারী শুধু নিজের দলের কাজ দেখেন',
   'nobody signed in can write or call the server functions': 'সাইন ইন করা কেউ সরাসরি লিখতে বা সার্ভারের কাজ চালাতে পারেন না',
   'handles 1,000 reports in small batches without losing one': '১,০০০ রিপোর্ট ছোট ভাগে পড়ে, একটিও হারায় না',
   'live and drill worlds start apart': 'আসল আর মহড়া শুরু থেকেই আলাদা',
@@ -205,9 +205,9 @@ const BN: Record<string, string> = {
   'phone numbers of Bangladesh are read in every common form': 'বাংলাদেশের ফোন নম্বর সব চেনা নিয়মে পড়ে',
   'the family QR opens on another phone, and a damaged one does not': 'পরিবারের QR অন্য ফোনে খোলে, নষ্ট QR খোলে না',
 }
-const WHO: Record<string, string> = { vol: 'স্বেচ্ছাসেবক', none: 'দায়িত্ব না পাওয়া', admin: 'অ্যাডমিন', crew: 'উদ্ধারকারী দল', volunteer: 'স্বেচ্ছাসেবক', operator: 'অপারেটর' }
+const WHO: Record<string, string> = { vol: 'স্বেচ্ছাসেবী', none: 'দায়িত্ব না পাওয়া', admin: 'অ্যাডমিন', crew: 'উদ্ধারকারী দল', volunteer: 'স্বেচ্ছাসেবী', operator: 'অপারেটর' }
 const TABLE: Record<string, string> = {
-  profiles: 'কর্মীদের তালিকা', households: 'পরিবারের তথ্য', household_keys: 'পরিবারের গোপন চাবি', push_subscriptions: 'নোটিফিকেশনের ঠিকানা', incidents: 'ঘটনা', reports: 'রিপোর্ট', incident_reports: 'ঘটনা ও রিপোর্টের জোড়া',
+  profiles: 'স্বেচ্ছাসেবীদের তালিকা', households: 'পরিবারের তথ্য', household_keys: 'পরিবারের গোপন চাবি', push_subscriptions: 'নোটিফিকেশনের ঠিকানা', incidents: 'ঘটনা', reports: 'রিপোর্ট', incident_reports: 'ঘটনা ও রিপোর্টের জোড়া',
   sms_messages: 'SMS', processing_queue: 'পড়ার সারি', teams: 'দল', resources: 'ত্রাণের মজুদ', shelters: 'আশ্রয়কেন্দ্রের টেবিল', assignments: 'দলের কাজ', road_blocks: 'বন্ধ রাস্তার টেবিল', water_levels: 'নদীর মাপের টেবিল', checkins: 'নিরাপত্তার উত্তর',
   area_status: 'এলাকার অবস্থা', audit_log: 'সিদ্ধান্তের খাতা', app_state: 'অ্যাপের অবস্থা', rate_hits: 'চেষ্টার হিসাব', worker_lease: 'কাজের পালা', organizations: 'সংস্থা', public_alerts: 'সতর্কতার টেবিল', offers: 'সাহায্যের প্রস্তাব', verifications: 'যাচাইয়ের ইতিহাস',
 }

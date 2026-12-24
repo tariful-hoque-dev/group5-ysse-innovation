@@ -1,16 +1,26 @@
 'use client'
-import { useState } from 'react'
+import dynamic from 'next/dynamic'
+import { useCallback, useEffect, useId, useMemo, useRef, useState } from 'react'
+import { oneLine, PART_NAMES, type Parts } from '@/core/address'
 import { distanceM, inServiceArea, PLACES, unionAt, unionById, UNIONS } from '@/core/geo'
 import type { LatLng } from '@/core/types'
+import { useAddress } from '@/lib/address'
 import { useLang } from '@/lib/lang'
 import { useMode } from '@/lib/usemode'
 import { askGps } from '@/lib/gps'
 import { Icon } from './icons'
 import { Note } from './kit'
+import type { Pin } from './map'
 import { OpenOutside } from './outside'
+import { pickPin } from './pins'
+
+const FeniMap = dynamic(() => import('./map'), { ssr: false, loading: () => <div className="h-full bg-[#dfe5ec]" /> })
 
 export { askGps }
-export type Spot = { lat: number; lng: number; radius_m: number }
+/** `by` says that the person has marked it on the map, so it is not called GPS. */
+export type Spot = { lat: number; lng: number; radius_m: number; by?: 'map' }
+/** How exact a mark on the map is taken to be. */
+export const MARKED_M = 50
 /** For people who try the Drill from outside Feni. */
 const TRY_AT: Spot = { lat: 23.128, lng: 91.437, radius_m: 20 }
 /** Why there is no place: refused, switched off, too slow, the question was left open, or so rough that it is no help. */
@@ -62,31 +72,87 @@ export function Address({ at, union }: { at?: LatLng | null; union?: string }) {
     </dl>
   )
 }
-/** GPS with one press, or a union from the list when GPS fails. */
-export function PlaceInput({ spot, setSpot, union, setUnion }: { spot: Spot | null; setSpot: (s: Spot | null) => void; union: string; setUnion: (u: string) => void }) {
-  const { t, n, lang } = useLang(), [state, set] = useState<'' | 'busy' | 'outside' | NoGps>(''), words = useGpsWords(), [mode] = useMode()
-  const u = spot && unionAt(spot), rough = !!spot && spot.radius_m > ROUGH_M
+/** The whole address of a point. The road and the house come from OpenStreetMap, the rest from our own map. What nobody knows is said, never guessed. */
+function AddressCard({ spot, parts, state, again }: { spot: LatLng; parts: Parts; state: string; again: () => void }) {
+  const { t, n } = useLang(), near = nearbyPlace(spot), { lang, say } = useLang(), name = near && (lang === 'bn' ? near.p.bn || near.p.en : near.p.en || near.p.bn), far = near && Math.max(50, Math.round(near.m / 50) * 50)
+  return (
+    <div className="rounded border border-line" aria-live="polite">
+      <p className="flex min-h-11 items-center gap-2 border-b border-line px-3 text-[15px]"><b className="flex-1">{t('জায়গার ঠিকানা', 'Address of this place')}</b>{state === 'busy' ? <span className="text-soft">{t('রাস্তা খোঁজা হচ্ছে…', 'Finding the road…')}</span> : state === 'none' ? <button type="button" className="min-h-11 font-semibold text-deep underline" onClick={again}>{t('আবার চেষ্টা', 'Try again')}</button> : null}</p>
+      <dl className="grid grid-cols-2 gap-x-4 px-3 py-1 text-[15px] sm:grid-cols-3">
+        {PART_NAMES.map(([k, bn, en]) => <div key={k} className="min-w-0 py-1.5"><dt className="text-[14px] text-soft">{t(bn, en)}</dt><dd className={parts[k] ? 'font-semibold break-words' : 'text-soft'}>{parts[k] ? n(parts[k]!) : state === 'busy' ? '…' : t('ম্যাপে নেই', 'Not on the map')}</dd></div>)}
+        <div className="min-w-0 py-1.5"><dt className="text-[14px] text-soft">{t('অক্ষাংশ', 'Latitude')}</dt><dd className="tnum font-semibold select-all">{spot.lat.toFixed(5)}</dd></div>
+        <div className="min-w-0 py-1.5"><dt className="text-[14px] text-soft">{t('দ্রাঘিমাংশ', 'Longitude')}</dt><dd className="tnum font-semibold select-all">{spot.lng.toFixed(5)}</dd></div>
+        {near && <div className="col-span-full border-t border-line py-2"><dt className="text-[14px] text-soft">{t('সবচেয়ে কাছের চেনা জায়গা', 'Nearest known place')}</dt><dd>{name}{KIND[near.p.kind] && ` (${say(KIND[near.p.kind])})`}, <span className="tnum">{t(`প্রায় ${n(far!)} মিটার দূরে`, `about ${far} m away`)}</span></dd></div>}
+      </dl>
+      <p className="border-t border-line px-3 py-2 text-[14px] text-soft">{state === 'none' ? t('রাস্তার নাম এখন আনা যায়নি। জায়গা ঠিক আছে, এভাবেই পাঠানো যাবে।', 'The road name could not be fetched now. The place itself is fine and can be sent.') : t('রাস্তা ও বাড়ির তথ্য © OpenStreetMap থেকে।', 'Road and house details © OpenStreetMap.')}</p>
+    </div>
+  )
+}
+/** Below this zoom a finger covers hundreds of metres, so a tap there brings the map closer and does not count as the place yet. */
+const CLOSE = 15
+/** Feni from above, to put the mark on the right place: tap, or drag it. It counts only after "this is the place". */
+function PickMap({ from, zoom, onDone, onClose }: { from: LatLng | null; zoom: number; onDone: (p: LatLng) => void; onClose: () => void }) {
+  const { t } = useLang(), [p, setP] = useState<LatLng | null>(from), [street, setStreet] = useState(true), [focus, setFocus] = useState<{ at: LatLng; zoom: number }>({ at: from ?? { lat: 23.02, lng: 91.41 }, zoom }), [fine, setFine] = useState(!!from && zoom >= CLOSE)
+  const put = useCallback((q: LatLng, z: number) => { setP(q); setFine(z >= CLOSE); if (z < CLOSE && unionAt(q)) setFocus({ at: q, zoom: 16 }) }, [])
+  const inside = !!p && !!unionAt(p), pins = useMemo<Pin[]>(() => (p ? [{ id: 'pick', kind: 'me', lat: p.lat, lng: p.lng, html: pickPin(true), label: t('আপনার বাছাই করা জায়গা', 'The place you chose'), selected: true, onDrag: put }] : []), [p, t, put])
+  return (
+    <div className="space-y-2.5">
+      <p className="text-[15px] text-soft">{t('ম্যাপ বড় করে নিজের জায়গায় চাপ দিন। চিহ্নটি আঙুল দিয়ে সরানো যায়।', 'Zoom in and tap your place. The mark can be dragged.')}</p>
+      <div className="relative h-[min(56vh,380px)] overflow-hidden rounded border border-deep">
+        <FeniMap pins={pins} focus={focus.at} near={focus.zoom} street={street} onPick={put} className="h-full" />
+        <div className="absolute top-2.5 right-2.5 z-[500]"><button type="button" className="btn btn-small shadow-1" aria-pressed={street} onClick={() => setStreet(!street)}><Icon name="layers" size={18} />{street ? t('সহজ ম্যাপ', 'Simple map') : t('রাস্তার ম্যাপ', 'Street map')}</button></div>
+      </div>
+      {p && !inside && <Note tone="bad">{t('এই জায়গা ফেনীর বাইরে। ফেনীর ভেতরে চাপ দিন।', 'This place is outside Feni. Tap inside Feni.')}</Note>}
+      {inside && !fine && <Note>{t('ম্যাপ কাছে আনা হয়েছে। এখন রাস্তা দেখে ঠিক জায়গায় আবার চাপ দিন।', 'The map has moved closer. Now look at the roads and tap the exact place again.')}</Note>}
+      <div className="flex gap-2.5"><button type="button" className="btn btn-main flex-1" disabled={!inside || !fine} onClick={() => p && onDone(p)}><Icon name="check" size={20} />{t('এই জায়গা ঠিক আছে', 'This is the place')}</button><button type="button" className="btn" onClick={onClose}>{t('থাক', 'Cancel')}</button></div>
+    </div>
+  )
+}
+/**
+ * Where a person is: GPS with one press, a point on the map, or a union from the list. None of them blocks the others.
+ * After that the place is shown on a map with its address, and both can be corrected.
+ */
+export function PlaceInput({ spot, setSpot, union, setUnion, address, setAddress }: { spot: Spot | null; setSpot: (s: Spot | null) => void; union: string; setUnion: (u: string) => void; address: string; setAddress: (a: string) => void }) {
+  const { t, n, lang } = useLang(), [state, set] = useState<'' | 'busy' | 'outside' | NoGps>(''), words = useGpsWords(), [mode] = useMode(), [open, setOpen] = useState(false), [far, setFar] = useState<Spot | null>(null), id = useId()
+  const u = spot && unionAt(spot), rough = !!spot && spot.radius_m > ROUGH_M, exact = rough ? null : spot, look = useAddress(exact ?? (state === 'outside' ? far : null)), chosen = unionById(union)
+  // The line for the control room follows the point. What somebody has typed over it stays, until the point itself changes.
+  const auto = useRef(''), line = exact && look.parts && look.state !== 'busy' ? oneLine(look.parts, lang) : ''
+  useEffect(() => { if (line && (!address || address === auto.current)) { auto.current = line; setAddress(line) } }, [line]) // eslint-disable-line react-hooks/exhaustive-deps
+  const take = (s: Spot | null) => { auto.current = ''; setAddress(''); setSpot(s); setOpen(false); set(''); setFar(null) }
+  const shown = exact ?? (state === 'outside' ? far : null), pins = useMemo<Pin[]>(() => (shown ? [{ id: 'me', kind: 'me', lat: shown.lat, lng: shown.lng, html: pickPin(false), label: t('আপনার জায়গা', 'Your place'), radius: shown.radius_m, tone: '#1f6fd1', selected: true }] : []), [shown?.lat, shown?.lng, shown?.radius_m, t]) // eslint-disable-line react-hooks/exhaustive-deps
+  const focus = useMemo(() => (shown ? { lat: shown.lat, lng: shown.lng } : null), [shown?.lat, shown?.lng]) // eslint-disable-line react-hooks/exhaustive-deps
+  const preview = shown && look.parts && <>
+    <div className="h-[240px] overflow-hidden rounded border border-line"><FeniMap key={exact ? 'in' : 'out'} pins={pins} focus={focus} near={16} street calm free={!exact} onPick={exact ? () => setOpen(true) : undefined} className="h-full" /></div>
+    <AddressCard spot={shown} parts={look.parts} state={look.state} again={look.again} />
+  </>
+  if (open) return <PickMap from={exact ?? (chosen ? { lat: chosen.lat, lng: chosen.lng } : null)} zoom={exact ? 16 : chosen ? 13 : 9} onClose={() => setOpen(false)} onDone={(p) => { take({ ...p, radius_m: MARKED_M, by: 'map' }); setUnion('') }} />
   return (
     <div className="space-y-3">
       {spot ? (<>
         <div className="flex items-center gap-3 rounded border-[1.5px] border-leaf bg-pale px-3 py-2">
           <Icon name="pin" className="text-leafdark" />
-          <p className="flex-1 font-semibold">{rough && u ? (lang === 'bn' ? u.bn : u.en) : t('আপনার জায়গা পাওয়া গেছে', 'Your location is found')}<span className="tnum block text-[15px] font-normal text-soft">{t(`প্রায় ${n(spot.radius_m)} মিটারের মধ্যে`, `Within about ${spot.radius_m} m`)}</span></p>
-          <button type="button" className="min-h-11 px-2 font-semibold underline" onClick={() => setSpot(null)}>{t('বদলান', 'Change')}</button>
+          <p className="flex-1 font-semibold">{rough && u ? (lang === 'bn' ? u.bn : u.en) : spot.by === 'map' ? t('ম্যাপে বাছাই করা জায়গা', 'The place you chose on the map') : t('আপনার জায়গা পাওয়া গেছে', 'Your location is found')}<span className="tnum block text-[15px] font-normal text-soft">{t(`প্রায় ${n(spot.radius_m)} মিটারের মধ্যে`, `Within about ${spot.radius_m} m`)}</span></p>
+          <button type="button" className="min-h-11 px-2 font-semibold underline" onClick={() => take(null)}>{t('বদলান', 'Change')}</button>
         </div>
-        {!rough && <div className="px-1"><Address at={spot} /></div>}
-        {rough && <><Note>{t('এটি আনুমানিক জায়গা। Location-এ Precise চালু করুন, অথবা নিজের ইউনিয়ন বেছে নিন।', 'This is a rough place. Turn on Precise location, or choose your own union.')}</Note><UnionSelect value={union} onChange={(x) => { setUnion(x); if (x) setSpot(null) }} /></>}
+        {!rough && <>{preview}
+          <button type="button" className="btn w-full" onClick={() => setOpen(true)}><Icon name="edit" size={20} />{t('জায়গা ঠিক নেই, ম্যাপে সরান', 'Not right? Move it on the map')}</button>
+          <div><label className="label" htmlFor={id}>{t('ঠিকানা (ভুল হলে ঠিক করে লিখুন)', 'Address (correct it if it is wrong)')}</label><textarea id={id} className="field" rows={2} maxLength={160} value={address} onChange={(e) => setAddress(e.target.value)} placeholder={t('যেমন: স্কুল রোড, মসজিদের পাশে', 'For example: School Road, beside the mosque')} /></div>
+        </>}
+        {rough && <><Note>{t('এটি আনুমানিক জায়গা। Location-এ Precise চালু করুন, ম্যাপে জায়গা দেখান, অথবা ইউনিয়ন বেছে নিন।', 'This is a rough place. Turn on Precise location, mark the place on the map, or choose your union.')}</Note><button type="button" className="btn w-full" onClick={() => { if (u) setUnion(u.id); setOpen(true) }}><Icon name="map" />{t('ম্যাপে দেখান', 'Show it on the map')}</button><UnionSelect value={union} onChange={(x) => { setUnion(x); if (x) take(null) }} /></>}
       </>
       ) : (
         <>
-          <button type="button" className="btn w-full" disabled={state === 'busy'} onClick={async () => {
-            set('busy')
-            try { const s = await askGps(); if (!inServiceArea(s)) set('outside'); else { setSpot(s); set('') } } catch (e) { set(whyNot(e)) }
-          }}><Icon name="pin" />{state === 'busy' ? t('জায়গা খোঁজা হচ্ছে…', 'Finding you…') : t('আমি যেখানে আছি', 'Use where I am now')}</button>
-          {state && state !== 'busy' && state !== 'outside' && <Note>{words(state)} {t('অথবা নিচে ইউনিয়ন বেছে নিন।', 'Or choose your union below.')}</Note>}
+          <div className="grid gap-2.5 sm:grid-cols-2">
+            <button type="button" className="btn w-full" disabled={state === 'busy'} onClick={async () => {
+              set('busy')
+              try { const s = await askGps(); if (!inServiceArea(s)) { setFar(s); set('outside') } else take(s) } catch (e) { set(whyNot(e)) }
+            }}><Icon name="gps" />{state === 'busy' ? t('জায়গা খোঁজা হচ্ছে…', 'Finding you…') : t('আমি যেখানে আছি', 'Use where I am now')}</button>
+            <button type="button" className="btn w-full" onClick={() => setOpen(true)}><Icon name="map" />{t('ম্যাপে জায়গা বাছুন', 'Choose on the map')}</button>
+          </div>
+          {state && state !== 'busy' && state !== 'outside' && <Note>{words(state)} {t('অথবা ম্যাপে বা নিচের তালিকায় জায়গা বেছে নিন।', 'Or choose the place on the map or in the list below.')}</Note>}
           {state && state !== 'busy' && state !== 'outside' && <OpenOutside />}
-          {state === 'outside' && <Note>{t('আপনি ফেনীর বাইরে আছেন। ResQNet এখন শুধু ফেনীতে কাজ করে। বিপদে থাকলে 999 নম্বরে ফোন করুন।', 'You are outside Feni. ResQNet works only in Feni for now. If you are in danger, call 999.')}</Note>}
-          {mode === 'drill' && state && state !== 'busy' && <button type="button" className="btn btn-tonal w-full" onClick={() => { setSpot(TRY_AT); set('') }}>{t('মহড়ার জন্য ফুলগাজীর একটি জায়গা ধরুন', 'For the Drill, use a place in Fulgazi')}</button>}
+          {state === 'outside' && <><Note>{t('আপনি ফেনীর বাইরে আছেন। ResQNet এখন শুধু ফেনীতে কাজ করে। বিপদে থাকলে 999 নম্বরে ফোন করুন।', 'You are outside Feni. ResQNet works only in Feni for now. If you are in danger, call 999.')}</Note>{preview}</>}
+          {mode === 'drill' && state && state !== 'busy' && <button type="button" className="btn btn-tonal w-full" onClick={() => take(TRY_AT)}>{t('মহড়ার জন্য ফুলগাজীর একটি জায়গা ধরুন', 'For the Drill, use a place in Fulgazi')}</button>}
           <UnionSelect value={union} onChange={setUnion} />
           {union && <div className="px-1"><Address union={union} /></div>}
         </>

@@ -26,6 +26,7 @@ const Coming = () => { const { t } = useLang(); return <div className="relative 
 const FeniMap = dynamic(() => import('@/ui/map'), { ssr: false, loading: Coming })
 // The map file is asked for before the page itself is ready.
 if (typeof window !== 'undefined') void import('@/ui/map').catch(() => {})
+const FloodMap = dynamic(() => import('@/ui/bdmap'), { ssr: false, loading: Coming })
 type Kind = 'shelter' | 'hospital' | 'block' | 'river' | 'area'
 type Item = LatLng & { id: string; kind: Kind | 'mine'; title: string; lines: string[]; radius?: number; way?: boolean }
 const TONE: Record<Kind, string> = { shelter: '#014c2b', hospital: '#2b7ba6', block: '#b3261e', river: '#2b7ba6', area: '#d93636' }
@@ -35,6 +36,8 @@ export default function LiveMap() {
   const [sel, setSel] = useState<string | null>(null), [street, setStreet] = useState(false), [focus, setFocus] = useState<LatLng | null>(null), [info, setInfo] = useState(false), [told, setTold] = useState(false)
   useEffect(() => { if (ready) void myHome(mode).then((h) => setHome(h ?? null)) }, [mode, ready])
   // The way to a hospital or shelter, worked out on the phone from our own roads. A person outside Feni can tap a place to start from.
+  const [all, setAll] = useState(false); useEffect(() => { setAll(new URLSearchParams(location.search).get('view') === 'bd') }, [])
+  const show = (x: boolean) => { setAll(x); setSel(null); setRoute(false); const q = new URLSearchParams(location.search); if (x) q.set('view', 'bd'); else q.delete('view'); history.replaceState(null, '', `/map${q.size ? `?${q}` : ''}`) }
   const [route, setRoute] = useState(false), [start, setStart] = useState<LatLng | null>(null), [choose, setChoose] = useState(false), [trip, setTrip] = useState<Trip | null>(null)
   const from: LatLng | null = start ?? (here && inServiceArea(here) ? here : null)
   const goTo = useCallback((id: string, h: Here | null) => { setSel(id); setTold(false); setRoute(true); setChoose(false); if (!h) void ask() }, [ask])
@@ -69,6 +72,9 @@ export default function LiveMap() {
   const chips: [Kind, string, string, number | null][] = [['shelter', 'shelter', t('আশ্রয়কেন্দ্র', 'Shelters'), data?.shelters.length ?? null], ['hospital', 'hospital', t('হাসপাতাল', 'Hospitals'), HOSPITALS.length], ['area', 'alert', t('SOS এলাকা', 'SOS areas'), data ? total : null], ['block', 'block', t('বন্ধ রাস্তা', 'Closed roads'), data?.road_blocks.length ?? null], ['river', 'drop', t('নদীর পানি', 'River level'), data?.water_levels.length ?? null]]
   return (
     <Shell title={t('ম্যাপ', 'Map')} full>
+      <div className="flex h-full flex-col">
+      <div role="group" aria-label={t('কোন ম্যাপ', 'Which map')} className="flex shrink-0 border-b border-line bg-white">{([[false, t('ফেনী', 'Feni')], [true, t('সারা বাংলাদেশ', 'All Bangladesh')]] as [boolean, string][]).map(([k, l]) => <button key={l} type="button" aria-pressed={all === k} className={`min-h-11 flex-1 border-b-[3px] text-[15.5px] font-semibold ${all === k ? 'border-deep text-deep' : 'border-transparent text-soft'}`} onClick={() => show(k)}>{l}</button>)}</div>
+      {all ? <FloodMap className="flex-1" open={mode === 'live' && data ? total : null} onFeni={() => show(false)} /> : <div className="relative min-h-0 flex-1">
       <FeniMap pins={pins} lines={lines} fit={path} shade={shade} focus={focus} street={street} className="h-full" onPick={(p) => { if (choose) { setStart(p); setChoose(false); return } setSel(null); setRoute(false); setTold(false) }} />
       <div className="pointer-events-none absolute inset-x-0 top-0 z-[500] [&_button]:pointer-events-auto [&_.scroll-x]:pointer-events-auto">
         {mode === 'drill' && <div className="bg-white shadow-1"><div className="tape" /><p className="flex items-center gap-3 px-4 text-[14px] font-semibold"><span className="flex-1">{t('মহড়ার ম্যাপ। হাসপাতাল ছাড়া সব বানানো।', 'Drill map. All but the hospitals is made up.')}</span><a href="?" className="pointer-events-auto grid min-h-11 min-w-11 place-items-center text-deep underline">{t('মহড়া ছাড়ুন', 'Leave')}</a></p></div>}
@@ -97,6 +103,7 @@ export default function LiveMap() {
           {pick.kind === 'mine' && <Link className="btn btn-main mt-3 w-full" href="/my">{t('অবস্থা দেখুন', 'See the status')}</Link>}
         </section>
       )}
+      </div>}</div>
       <Sheet open={info} onClose={() => setInfo(false)} title={t('এই ম্যাপে কী আছে', 'What this map shows')}>
         <ul className="space-y-3">
           <li className="flex gap-3"><span aria-hidden className="mt-1 size-5 shrink-0 rounded-sm border border-[#e07b76] bg-[#f8cfcc]" /><span>{t('লাল ইউনিয়নে এখন SOS চালু আছে, গোল দাগে কয়টি। কার বাড়ি বা কোথায়, সেটা কাউকে দেখানো হয় না।', 'A red union has an open SOS now, and the round mark says how many. Whose home or where exactly is never shown to anyone.')}</span></li>

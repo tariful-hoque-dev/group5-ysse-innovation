@@ -98,7 +98,7 @@ export function reliability(inc: Incident, linked: Report[], homes: Map<string, 
   if (sources >= 2) add('two', R.secondSource, 'আলাদা আরেকজনও জানিয়েছে', 'A second, separate source agrees')
   if (sources >= 3) add('three', R.thirdSource, `মোট ${banglaDigits(sources)} জন আলাদা মানুষ জানিয়েছে`, `${sources} separate sources agree`)
   if (inc.loc_source === 'gps') add('gps', R.gps, 'ফোনের GPS আছে', 'Phone GPS location')
-  if (linked.some((r) => r.channel === 'volunteer' || r.channel === 'call')) add('trusted', R.trustedChannel, 'স্বেচ্ছাসেবক বা অপারেটরের রিপোর্ট', 'From a volunteer or an operator')
+  if (linked.some((r) => r.channel === 'volunteer' || r.channel === 'call')) add('trusted', R.trustedChannel, 'স্বেচ্ছাসেবী বা অপারেটরের রিপোর্ট', 'From a volunteer or an operator')
   else if (linked.some((r) => r.channel === 'org' && r.flags.includes('org_verified'))) add('trusted', R.trustedChannel, 'যাচাই করা সংগঠনের রিপোর্ট', 'From an organisation we have checked')
   if (linked.some((r) => r.photo_path)) add('photo', R.photo, 'সাথে ছবি আছে (ছবি নিজে প্রমাণ নয়)', 'A photo came with it (a photo alone is not proof)')
   if (linked.length && linked.every((r) => r.channel === 'social')) add('social', R.socialPost, 'শুধু সোশ্যাল মিডিয়া থেকে পাওয়া', 'Only seen on social media')
