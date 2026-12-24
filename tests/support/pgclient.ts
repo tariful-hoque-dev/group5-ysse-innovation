@@ -16,7 +16,7 @@ export async function newDatabase() {
   await db.exec(`create role anon; create role authenticated; create role service_role bypassrls; create schema auth; create table auth.users (id uuid primary key); create publication supabase_realtime;
     create function auth.uid() returns uuid language sql stable as $$ select nullif(current_setting('app.uid', true), '')::uuid $$; grant usage on schema auth to anon, authenticated;
     create schema storage; create table storage.buckets (id text primary key, name text, public boolean, file_size_limit bigint, allowed_mime_types text[])`)
-  for (const f of ['0001_schema', '0003_ecosystem', '0004_live_first']) await db.exec(readFileSync(`supabase/migrations/${f}.sql`, 'utf8'))
+  for (const f of ['0001_schema', '0003_ecosystem', '0004_live_first', '0005_accounts']) await db.exec(readFileSync(`supabase/migrations/${f}.sql`, 'utf8'))
   for (const id of Object.values(USERS)) await db.query('insert into auth.users values ($1)', [id])
   return db
 }
@@ -27,6 +27,8 @@ const safe = async (f: () => Promise<unknown>): Promise<Out> => {
 }
 
 export function client(db: PGlite) {
+  /** The sign-in accounts that the tests have made. */
+  const made = new Map<string, { email: string; password: string }>()
   const from = (t: string) => {
     const where: string[] = [], args: unknown[] = []
     let cols = '*', tail = ''
@@ -61,7 +63,7 @@ export function client(db: PGlite) {
       async maybeSingle() { const r = await run(); return { ...r, data: (r.data as unknown[] | null)?.[0] ?? null } },
       upsert(v: object | object[], o: { onConflict?: string; ignoreDuplicates?: boolean } = {}) {
         const rows = [v].flat(), c = Object.keys(rows[0]).join(', '), key = o.onConflict ? '(' + o.onConflict + ')' : ''
-        return safe(async () => { await db.query('insert into ' + t + ' (' + c + ') select ' + c + ' from jsonb_populate_recordset(null::' + t + ', $1) on conflict ' + key + ' do nothing', [JSON.stringify(rows)]); return null })
+        return safe(async () => { await db.query('insert into ' + t + ' (' + c + ') select ' + c + ' from jsonb_populate_recordset(null::' + t + ', $1) on conflict ' + key + (o.ignoreDuplicates || !key ? ' do nothing' : ' do update set ' + Object.keys(rows[0]).map((k) => k + ' = excluded.' + k).join(', ')), [JSON.stringify(rows)]); return null })
       },
       then<T>(ok: (o: Out) => T) { return run().then(ok) },
     }
@@ -75,6 +77,16 @@ export function client(db: PGlite) {
       const r = (await db.query<Record<string, unknown>>('select * from ' + name + '(' + list + ')', values)).rows
       return r.length === 1 && name in r[0] ? r[0][name] : r
     }),
-    auth: { getUser: async (token: string) => ({ data: { user: token.startsWith('test-') && token.slice(5) in USERS ? { id: USERS[token.slice(5) as Who] } : null } }) },
+    auth: {
+      // `test-admin` is one of the prepared people. `test-<user id>` is an account that a test has made.
+      getUser: async (token: string) => { const k = token.slice(5), id = !token.startsWith('test-') ? null : k in USERS ? USERS[k as Who] : made.has(k) ? k : null; return { data: { user: id ? { id } : null } } },
+      signInWithPassword: async (x: { email: string; password: string }) => { const u = [...made].find(([, v]) => v.email === x.email && v.password === x.password); return u ? { data: { user: { id: u[0] } }, error: null } : { data: { user: null }, error: { status: 400, message: 'Invalid login credentials' } } },
+      admin: {
+        createUser: async (x: { email: string; password: string }) => { if ([...made.values()].some((v) => v.email === x.email)) return { data: { user: null }, error: { status: 422, code: 'email_exists', message: 'taken' } }; const id = crypto.randomUUID(); await db.query('insert into auth.users values ($1)', [id]); made.set(id, { email: x.email, password: x.password }); return { data: { user: { id } }, error: null } },
+        updateUserById: async (id: string, x: { email?: string; password?: string }) => { const u = made.get(id)!; if (x.email && [...made].some(([k, v]) => k !== id && v.email === x.email)) return { data: null, error: { status: 422, message: 'taken' } }; made.set(id, { email: x.email ?? u.email, password: x.password ?? u.password }); return { data: {}, error: null } },
+        getUserById: async (id: string) => ({ data: { user: made.has(id) ? { id, email: made.get(id)!.email } : null }, error: null }),
+        deleteUser: async (id: string) => { made.delete(id); await db.query('delete from auth.users where id = $1', [id]); return { data: {}, error: null } },
+      },
+    },
   }
 }

@@ -1,9 +1,9 @@
 import { unionById } from './geo'
 import { latinDigits, phoneKey } from './text'
-import type { Mode } from './types'
+import type { FloodMark, Mode } from './types'
 
 /** What the server tells a sender about their own SOS. */
-export type Seen = { id: string; code: string | null; incident: string | null; seen: boolean; job: { status: string; minutes: number; updated_at?: string; team: { name: string } | null; shelter: { name: string } | null } | null }
+export type Seen = { id: string; code: string | null; incident: string | null; seen: boolean; withdrawn?: boolean; job: { status: string; minutes: number; updated_at?: string; accepted?: boolean; team: { name: string; kind?: string; person?: boolean; phone?: string | null } | null; shelter: { name: string } | null } | null }
 export type SosState = 'saved' | 'sent' | 'review' | 'assigned' | 'moving' | 'done' | 'closed'
 /** One word for where an SOS is. A team is named only after the control room has sent it. */
 export function sosState(received: boolean, s: Seen | undefined): SosState {
@@ -19,6 +19,24 @@ export const STATE_LABEL: Record<SosState, { bn: string; en: string }> = {
   assigned: { bn: 'দল ঠিক হয়েছে', en: 'Rescue assigned' }, moving: { bn: 'উদ্ধার চলছে', en: 'In progress' }, done: { bn: 'উদ্ধার শেষ', en: 'Resolved' }, closed: { bn: 'বন্ধ করা হয়েছে', en: 'Closed' },
 }
 
+/** The nine steps of an SOS, in the words of the person who sent it. An SOS on the phone is never called sent. */
+export type Phase = 'created' | 'waiting' | 'submitted' | 'received' | 'assigned' | 'accepted' | 'rescue' | 'resolved' | 'cancelled'
+export const PHASES: Record<Phase, { bn: string; en: string }> = {
+  created: { bn: 'তৈরি হয়েছে', en: 'Created' }, waiting: { bn: 'সংযোগের অপেক্ষায়', en: 'Waiting for connection' }, submitted: { bn: 'জমা হয়েছে', en: 'Submitted' }, received: { bn: 'কন্ট্রোল রুম পেয়েছে', en: 'Received' },
+  assigned: { bn: 'উদ্ধারকারী ঠিক হয়েছে', en: 'Assigned' }, accepted: { bn: 'উদ্ধারকারী কাজ নিয়েছেন', en: 'Accepted' }, rescue: { bn: 'উদ্ধার চলছে', en: 'Rescue in progress' }, resolved: { bn: 'উদ্ধার শেষ', en: 'Resolved' }, cancelled: { bn: 'বাতিল', en: 'Cancelled' },
+}
+export function sosPhase(o: { received: boolean; cancelled?: boolean; online: boolean }, s: Seen | undefined): Phase {
+  if (o.cancelled) return 'cancelled'
+  const x = sosState(o.received, s)
+  if (x === 'saved') return o.online ? 'created' : 'waiting'
+  if (x === 'closed') return 'cancelled'
+  if (x === 'sent') return 'submitted'
+  if (x === 'review') return 'received'
+  if (x === 'done') return 'resolved'
+  // "On the way" and "arrived" are the rescue itself. Before that a team was chosen, and then it said yes.
+  return s?.job?.status === 'approved' ? (s.job.accepted ? 'accepted' : 'assigned') : 'rescue'
+}
+
 export type Notice = { id: string; kind: 'sos' | 'alert' | 'family' | 'system'; at: string; bn: string; en: string; subBn?: string; subEn?: string; href: string; mode: Mode; read: boolean; bad?: boolean }
 export type PublicFacts = {
   shelters: { id: string; name: string; lat: number; lng: number; has_medical: boolean; free: number }[]
@@ -26,8 +44,12 @@ export type PublicFacts = {
   water_levels: { station: string; lat: number; lng: number; level_m: number; danger_m: number; measured_at: string; source_url: string | null }[]
   /** `sure` is how many of them somebody has confirmed. */
   areas: { union_id: string; count: number; sure?: number }[]
-  alerts?: { id: string; level: 'info' | 'watch' | 'danger'; bn: string; en: string | null; union_ids: string[]; source: string | null; created_at: string; ends_at: string }[]
+  alerts?: { id: string; level: 'info' | 'watch' | 'danger'; bn: string; en: string | null; union_ids: string[]; source: string | null; created_at: string; ends_at: string; title_bn?: string | null; title_en?: string | null; verified?: boolean | null; source_url?: string | null; steps_bn?: string | null; steps_en?: string | null }[]
+  floods?: PublicFlood[]
+  /** How many volunteers share their place now. */
+  helpers?: number
 }
+export type PublicFlood = Pick<FloodMark, 'id' | 'level' | 'verified' | 'name' | 'lat' | 'lng' | 'radius_m' | 'union_id' | 'source' | 'source_url' | 'note' | 'marked_at'>
 /** News about one SOS, once for each step that really happened. */
 export function sosNotice(o: { id: string; short: string; mode: Mode; received_at: string | null }, s: Seen | undefined, now: string): Omit<Notice, 'read'> | null {
   const state = sosState(!!o.received_at, s), team = s?.job?.team?.name
@@ -42,7 +64,8 @@ export function sosNotice(o: { id: string; short: string; mode: Mode; received_a
 /** Warnings for everybody, made only from facts the control room has entered. */
 export function areaNotices(f: PublicFacts, mode: Mode): Omit<Notice, 'read'>[] {
   return [
-    ...(f.alerts ?? []).map((a) => ({ id: `alert:${a.id}`, kind: 'alert' as const, bad: a.level === 'danger', at: a.created_at, href: '/', mode, bn: a.bn, en: a.en ?? a.bn, ...(a.source ? { subBn: `সূত্র: ${a.source}`, subEn: `Source: ${a.source}` } : {}) })),
+    ...(f.alerts ?? []).map((a) => ({ id: `alert:${a.id}`, kind: 'alert' as const, bad: a.level === 'danger', at: a.created_at, href: '/floods', mode, bn: a.bn, en: a.en ?? a.bn, ...(a.source ? { subBn: `সূত্র: ${a.source}`, subEn: `Source: ${a.source}` } : {}) })),
+    ...(f.floods ?? []).filter((x) => x.verified).map((x) => ({ id: `flood:${x.id}`, kind: 'alert' as const, bad: x.level === 'flooded', at: x.marked_at, href: '/floods', mode, bn: x.level === 'flooded' ? `${x.name}: পানিতে ডুবে আছে` : `${x.name}: পানি বাড়ছে`, en: x.level === 'flooded' ? `${x.name}: under water` : `${x.name}: the water is rising`, subBn: `সূত্র: ${x.source}`, subEn: `Source: ${x.source}` })),
     ...f.water_levels.filter((w) => w.level_m >= w.danger_m).map((w) => ({ id: `water:${w.station}:${w.measured_at}`, kind: 'alert' as const, bad: true, at: w.measured_at, href: '/map', mode, bn: `${w.station}: পানি বিপদসীমার উপরে`, en: `${w.station}: the river is above the danger level` })),
     ...f.road_blocks.map((b) => ({ id: `block:${b.id}`, kind: 'alert' as const, at: b.marked_at, href: '/map', mode, bn: b.affects === 'water' ? 'নৌপথ বন্ধ' : 'রাস্তা বন্ধ', en: b.affects === 'water' ? 'A waterway is blocked' : 'A road is blocked', subBn: b.label, subEn: b.label })),
   ]

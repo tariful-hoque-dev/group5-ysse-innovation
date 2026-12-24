@@ -23,6 +23,7 @@ beforeAll(async () => {
   await db.exec(readFileSync('supabase/migrations/0001_schema.sql', 'utf8'))
   await db.exec('create schema storage; create table storage.buckets (id text primary key, name text, public boolean, file_size_limit bigint, allowed_mime_types text[])')
   await db.exec(readFileSync('supabase/migrations/0003_ecosystem.sql', 'utf8'))
+  await db.exec(readFileSync('supabase/migrations/0005_accounts.sql', 'utf8'))
   for (const id of Object.values(ID)) await db.query('insert into auth.users values ($1)', [id])
 }, 60000)
 
@@ -129,7 +130,9 @@ describe('teams, photos, organisations and alerts on the real tables', () => {
     await commit({ reports: [r], processing_queue: [queueFor(r)] }); await commit(analyse(await load(), [r.id], now()))
     const [{ b }] = await as<{ b: { open: Record<string, unknown>[] } }>(ID.team, 'select team_board() b')
     expect(b.open.length).toBeGreaterThan(0)
-    expect(Object.keys(b.open[0]).sort()).toEqual(['code', 'danger', 'first_report_at', 'id', 'people', 'priority', 'union_id', 'water_level'])
+    expect(Object.keys(b.open[0]).sort()).toEqual(['code', 'danger', 'first_report_at', 'id', 'km', 'lat', 'lng', 'people', 'priority', 'union_id', 'verify', 'water_level'])
+    // The place is only good to about a kilometre until somebody has the task.
+    for (const o of b.open as { lat: number; lng: number }[]) { expect(o.lat).toBe(Math.round(o.lat * 100) / 100); expect(o.lng).toBe(Math.round(o.lng * 100) / 100) }
     expect(JSON.stringify(b)).not.toMatch(/01755555555|secret/i)
   })
   it.each(['vol', 'none', 'admin'] as const)('the board is empty for a %s account', async (k) => {

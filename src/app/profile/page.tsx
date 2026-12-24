@@ -1,77 +1,105 @@
 'use client'
 import Link from 'next/link'
 import { useEffect, useState } from 'react'
-import { isMobile, showPhone } from '@/core/citizen'
+import { APPROVAL_LABEL, KIND_LABEL, mobile, realMail, ROLE_LABEL, SKILLS, weakPassword, type Account } from '@/core/account'
+import { showPhone } from '@/core/citizen'
+import { district } from '@/core/districts'
 import { unionById } from '@/core/geo'
+import { refreshAccount, signOut, useAccount } from '@/lib/account'
 import { supa } from '@/lib/auth'
-import { useInstall } from '@/lib/install'
-import { useLang } from '@/lib/lang'
+import { useClock, useLang } from '@/lib/lang'
+import { post } from '@/lib/post'
 import { kvDel, kvGet, kvSet, myHome, type MyHome } from '@/lib/store'
 import { useMode } from '@/lib/usemode'
-import { forgetWork, useStaff } from '@/lib/usestaff'
+import { Field, Password, PlaceForm, WorkForm, type SavedPlace, type Work } from '@/ui/account'
 import { Icon } from '@/ui/icons'
-import { FOOT, Note, Row, Section, Shell, Tag } from '@/ui/kit'
-import { PushSwitch } from '@/ui/push'
+import { Bones, Note, Row, Section, Shell, Tag } from '@/ui/kit'
 import { Ask, Sheet } from '@/ui/sheet'
 
-const ROLE = { admin: { bn: 'অ্যাডমিন', en: 'Admin' }, operator: { bn: 'অপারেটর', en: 'Operator' }, responder: { bn: 'উদ্ধারকারী', en: 'Responder' }, volunteer: { bn: 'স্বেচ্ছাসেবী', en: 'Volunteer' } }
+type Form = 'me' | 'contact' | 'place' | 'work' | 'password'
+/** One part of the account is changed at a time, so a mistake in one field never blocks another. */
+function Edit({ me, form, onDone }: { me: Account; form: Form; onDone: (msg: string) => void }) {
+  const { t, say } = useLang(), [f, set] = useState({ name: me.name, phone: me.phone ?? '', email: realMail(me.email) ?? '', contact_name: me.contact_name ?? '', contact_phone: me.contact_phone ?? '', now: '', pass: '', again: '' })
+  const [where, setWhere] = useState<SavedPlace>({ place: me.place ?? '', district: me.district ?? '', at: me.lat != null && me.lng != null ? { lat: me.lat, lng: me.lng } : null }), [work, setWork] = useState<Work>({ kind: me.kind ?? '', skills: me.skills ?? [], about: me.about ?? '' }), [err, setErr] = useState(''), [busy, setBusy] = useState(false)
+  const moved = form === 'me' && !!me.phone && mobile(f.phone) !== me.phone, text = (k: keyof typeof f) => ({ value: f[k], onChange: (e: { target: { value: string } }) => set({ ...f, [k]: e.target.value }) })
+  const save = async () => {
+    setBusy(true); setErr('')
+    const no = (m: string) => { setErr(m); setBusy(false) }
+    if (form === 'password') {
+      const weak = weakPassword(f.pass, me.phone); if (weak) return no(say(weak)); if (f.pass !== f.again) return no(t('দুটি পাসওয়ার্ড এক নয়', 'The two passwords are not the same'))
+      const s = supa()!, u = (await s.auth.getSession()).data.session?.user
+      if (!navigator.onLine || !u?.email) return no(t('পাসওয়ার্ড বদলাতে ইন্টারনেট লাগে।', 'Changing the password needs internet.'))
+      // The old password is asked for, so nobody can take over an account on a phone that was left open.
+      const old = await s.auth.signInWithPassword({ email: u.email, password: f.now }); if (old.error) return no(old.error.status === 400 ? t('এখনকার পাসওয়ার্ড ঠিক নেই', 'The current password is wrong') : t('এখন করা যাচ্ছে না। একটু পরে চেষ্টা করুন।', 'Not possible now. Try again shortly.'))
+      const r = await s.auth.updateUser({ password: f.pass }); if (r.error) return no(t('পাসওয়ার্ড বদলানো যায়নি। আগেরটির মতো একই হলে হবে না।', 'The password could not be changed. It must differ from the old one.'))
+      await s.auth.signOut({ scope: 'others' }).catch(() => {})
+      return onDone(t('পাসওয়ার্ড বদলানো হয়েছে। অন্য ফোনে লগইন থাকলে সেখানে আবার লগইন লাগবে।', 'The password is changed. Other phones have to log in again.'))
+    }
+    if (form === 'me' && (me.phone || f.phone.trim()) && !mobile(f.phone)) return no(t('১১ সংখ্যার মোবাইল নম্বর লিখুন', 'Enter a mobile number with 11 digits'))
+    if (form === 'work' && !work.kind) return no(t('উদ্ধারে কীভাবে যাবেন, বেছে নিন', 'Choose how you move in a rescue'))
+    const b = form === 'me' ? { name: f.name, email: f.email.trim() || null, ...(f.phone.trim() ? { phone: f.phone } : {}), ...(moved ? { password: f.now } : {}) } : form === 'contact' ? { contact_name: f.contact_name, contact_phone: f.contact_phone } : form === 'place' ? { place: where.place, district: where.district || null, lat: where.at?.lat ?? null, lng: where.at?.lng ?? null } : { kind: work.kind, skills: work.skills, about: work.about }
+    const r = await post('/api/account/profile', b); if (!r.ok) return no(t(r.bn, r.en))
+    if (moved) { try { localStorage.setItem('rq-phone', mobile(f.phone)!) } catch { /* private mode */ } }
+    await refreshAccount(); onDone(t('রাখা হয়েছে।', 'Saved.'))
+  }
+  return (
+    <form className="space-y-4" noValidate onSubmit={(e) => { e.preventDefault(); void save() }}>
+      {form === 'me' && <><Field id="e-name" label={t('পুরো নাম', 'Full name')}>{(x) => <input {...x} className="field" autoComplete="name" maxLength={80} {...text('name')} />}</Field><Field id="e-phone" label={t('মোবাইল নম্বর', 'Mobile number')} help={me.phone ? t('এই নম্বর দিয়েই লগইন হয়', 'You log in with this number') : undefined}>{(x) => <input {...x} className="field tnum" inputMode="tel" autoComplete="tel" maxLength={20} {...text('phone')} />}</Field>{moved && <Field id="e-now" label={t('পাসওয়ার্ড', 'Password')} help={t('নম্বর বদলাতে লাগে', 'Needed to change the number')}>{(x) => <Password {...x} value={f.now} set={(now) => set({ ...f, now })} />}</Field>}<Field id="e-mail" label={t('ইমেইল (না দিলেও চলবে)', 'E-mail (optional)')}>{(x) => <input {...x} className="field" type="email" autoComplete="email" maxLength={120} {...text('email')} />}</Field></>}
+      {form === 'contact' && <><Field id="e-cn" label={t('নাম', 'Name')}>{(x) => <input {...x} className="field" maxLength={80} {...text('contact_name')} />}</Field><Field id="e-cp" label={t('মোবাইল নম্বর', 'Mobile number')}>{(x) => <input {...x} className="field tnum" inputMode="tel" maxLength={20} {...text('contact_phone')} />}</Field></>}
+      {form === 'place' && <PlaceForm value={where} set={setWhere} need={!!me.approval} why={me.approval ? t('এই এলাকার কাছের SOS আপনাকে জানানো হয়।', 'You are told about an SOS near this area.') : t('GPS কাজ না করলে SOS আর পথ খোঁজায় কাজে লাগে।', 'It helps with an SOS and with finding a way when GPS fails.')} />}
+      {form === 'work' && <WorkForm value={work} set={setWork} />}
+      {form === 'password' && <><Field id="e-old" label={t('এখনকার পাসওয়ার্ড', 'Current password')}>{(x) => <Password {...x} value={f.now} set={(now) => set({ ...f, now })} />}</Field><Field id="e-new" label={t('নতুন পাসওয়ার্ড', 'New password')} help={t('অন্তত ৮ অক্ষর, অক্ষর আর সংখ্যা মিলিয়ে', 'At least 8 characters, with letters and numbers')}>{(x) => <Password {...x} fresh value={f.pass} set={(pass) => set({ ...f, pass })} />}</Field><Field id="e-again" label={t('আবার লিখুন', 'Once more')}>{(x) => <Password {...x} fresh value={f.again} set={(again) => set({ ...f, again })} />}</Field></>}
+      {err && <Note tone="bad">{err}</Note>}
+      <button className="btn btn-main w-full" disabled={busy}>{busy ? t('রাখা হচ্ছে…', 'Saving…') : t('রাখুন', 'Save')}</button>
+    </form>
+  )
+}
 export default function Profile() {
-  const { t, n, say, lang, setLang } = useLang(), [mode, ready] = useMode(), q = mode === 'drill' ? '?mode=drill' : '', me = useStaff(), app = useInstall()
-  const [home, setHome] = useState<MyHome | null>(null), [phone, setPhone] = useState(''), [draft, setDraft] = useState<string | null>(null), [push, setPush] = useState(false), [ask, setAsk] = useState<'' | 'home' | 'out' | 'late'>(''), [safe, setSafe] = useState(false)
+  const { t, n, say, lang } = useLang(), clock = useClock(), [mode, ready] = useMode(), q = mode === 'drill' ? '?mode=drill' : '', me = useAccount()
+  const [home, setHome] = useState<MyHome | null>(null), [form, setForm] = useState<Form | null>(null), [msg, setMsg] = useState(''), [fresh, setFresh] = useState(false), [ask, setAsk] = useState<'' | 'home' | 'out' | 'late'>('')
   useEffect(() => { if (ready) void myHome(mode).then((h) => setHome(h ?? null)) }, [mode, ready])
-  useEffect(() => {
-    try { setPhone(localStorage.getItem('rq-phone') ?? '') } catch { /* private mode */ }
-    void (async () => { if ('Notification' in window && Notification.permission === 'granted' && (await (await navigator.serviceWorker?.getRegistration())?.pushManager?.getSubscription())) setPush(true) })().catch(() => {})
-  }, [])
-  const u = home && unionById(home.union_id), shown = home?.name || me?.name
-  const signOut = async () => { await supa()!.auth.signOut({ scope: 'local' }); await forgetWork(true); location.assign('/profile') }
+  useEffect(() => { setFresh(new URLSearchParams(location.search).has('new')); const h = location.hash.slice(1); if (h === 'password' || h === 'place') setForm(h); void refreshAccount() }, [])
+  const u = home && unionById(home.union_id), d = district(me?.district), empty = t('দেওয়া হয়নি', 'Not added'), open = (f: Form) => () => { setMsg(''); setForm(f) }, pen = <Icon name="edit" size={19} className="text-soft" />
+  const TITLE: Record<Form, string> = { me: t('নাম ও নম্বর', 'Name and number'), contact: t('জরুরি যোগাযোগ', 'Emergency contact'), place: t('আমার জায়গা', 'My place'), work: t('স্বেচ্ছাসেবীর তথ্য', 'Volunteer details'), password: t('পাসওয়ার্ড বদলান', 'Change the password') }
+  const family = <Section title={t('পরিবার ও SOS', 'Family and SOS')}><div className="card rows">{home ? <Row icon="family" title={home.name || t('আমার পরিবার', 'My family')} text={<span className="tnum">{home.code}{u && ` · ${lang === 'bn' ? u.bn : u.en}`} · {t(`${n(home.people)} জন`, `${home.people} people`)}</span>} href={`/family${q}`} /> : <Row icon="family" title={t('পরিবার নিবন্ধন করুন', 'Register your family')} text={t('তখন SOS দিলে বাড়ির তথ্য নিজেই সাথে যাবে', 'Then an SOS takes your home details with it')} href={`/register${q}`} />}<Row icon="list" title={t('আমার SOS', 'My SOS requests')} href="/my" />{home && <Row icon="trash" tone="text-sosdark" title={t('এই ফোন থেকে পরিবার সরান', 'Remove the family from this phone')} onClick={() => setAsk('home')} />}</div></Section>
   return (
     <Shell title={t('প্রোফাইল', 'Profile')} wide>
-      <div className="grid grid-cols-1 items-start gap-x-6 gap-y-5 lg:grid-cols-2">
-        <div className="space-y-5">
-          <section className="card">
-            <div className="flex items-center gap-4 p-4"><span aria-hidden className="grid size-14 shrink-0 place-items-center rounded-full bg-pale text-deep"><Icon name="user" size={28} /></span><div className="min-w-0 flex-1"><h2 className="truncate text-[19px] font-bold">{shown ?? t('এই ফোন', 'This phone')}</h2><p className="tnum text-[15px] text-soft">{home ? <>{home.code}{u && ` · ${lang === 'bn' ? u.bn : u.en}`}</> : t('পরিবার নিবন্ধন করা হয়নি', 'No family registered')}</p></div>{mode === 'drill' && <Tag tone="solid">{t('মহড়া', 'Drill')}</Tag>}</div>
-            <div className="rows border-t border-line">
-              <Row icon="phone" title={t('আমার ফোন নম্বর', 'My phone number')} text={<span className="tnum">{phone ? n(showPhone(phone)) : t('দেওয়া হয়নি', 'Not added')}</span>} onClick={() => setDraft(phone)} end={<Icon name="edit" size={19} className="text-soft" />} />
-              {home ? <Row icon="family" title={t('পরিবার ও জরুরি যোগাযোগ', 'Family and emergency contacts')} text={t('সদস্য, QR, ফোন নম্বর', 'Members, QR, phone numbers')} href={`/family${q}`} /> : <Row icon="family" title={t('পরিবার নিবন্ধন করুন', 'Register your family')} href={`/register${q}`} />}
-              <Row icon="list" title={t('আমার SOS', 'My SOS requests')} href="/my" />
-            </div>
-          </section>
-          <Section title={t('সেটিংস', 'Settings')}><div className="card rows">
-            <div className="p-4"><p className="mb-2.5 flex items-center gap-3 font-medium"><Icon name="globe" size={23} className="text-deep" />{t('ভাষা', 'Language')}</p><div className="seg" role="group" aria-label={t('ভাষা', 'Language')}><button aria-pressed={lang === 'bn'} lang="bn" onClick={() => setLang('bn')}>বাংলা</button><button aria-pressed={lang === 'en'} lang="en" onClick={() => setLang('en')}>English</button></div></div>
-            <div className="p-4"><div className="flex items-center gap-3"><Icon name="bell" size={23} className="text-deep" /><div className="min-w-0 flex-1 leading-snug"><p className="font-medium">{t('ফোনে নোটিফিকেশন', 'Phone notifications')}</p><p className="text-[14.5px] text-soft">{t('পানি বাড়লে জিজ্ঞেস করব: আপনি কি নিরাপদ?', 'When the water rises we ask: are you safe?')}</p></div>
-              {push && <Tag tone="green">{t('চালু', 'On')}</Tag>}</div>
-              {!home && <p className="mt-2 text-[14.5px] text-soft">{t('আগে পরিবার নিবন্ধন করতে হবে।', 'Register your family first.')}</p>}{push && <p className="mt-2 text-[14.5px] text-soft">{t('বন্ধ করতে ফোনের Settings থেকে ResQNet এর নোটিফিকেশন বন্ধ করুন।', 'To turn it off, open the phone’s Settings and block notifications from ResQNet.')}</p>}
-              {home && !push && <div className="mt-3"><PushSwitch home={home} small /></div>}</div>
-            {app.can && <Row icon="plus" title={t('হোম স্ক্রিনে যোগ করুন', 'Add to the home screen')} text={t('ইন্টারনেট ছাড়াও অ্যাপের মতো খুলবে', 'Opens like an app, even with no internet')} onClick={() => void app.install()} />}
-          </div></Section>
+      {me === undefined ? <Bones rows={4} /> : !me ? (
+        <div className="mx-auto max-w-[560px] space-y-5">
+          <section className="card p-5"><h2 className="text-[19px] font-bold">{t('আপনি লগইন করেননি', 'You are not logged in')}</h2><p className="mt-1 text-soft">{t('SOS পাঠাতে একাউন্ট লাগে না। একাউন্ট থাকলে নাম আর নম্বর নিজে থেকেই যায়, কাছের স্বেচ্ছাসেবী দেখা যায়, আর SOS-এর খবর নোটিফিকেশনে আসে।', 'An SOS needs no account. With an account your name and number go along, you see nearby volunteers, and news about your SOS comes as a notification.')}</p><div className="mt-4 grid grid-cols-2 gap-3"><Link href="/login" className="btn btn-main">{t('লগইন', 'Log in')}</Link><Link href="/signup" className="btn">{t('সাইন আপ', 'Sign up')}</Link></div></section>
+          {family}
+          <div className="card rows"><Row icon="gear" title={t('সেটিংস', 'Settings')} text={t('ভাষা, লোকেশন, নোটিফিকেশন', 'Language, location, notifications')} href="/settings" /></div>
         </div>
-        <div className="space-y-5">
-          <Section title={t('গোপনীয়তা', 'Privacy')}><div className="card rows">
-            <Row icon="shield" title={t('আমার তথ্য কোথায় থাকে', 'Where my details are kept')} onClick={() => setSafe(true)} />
-            {home && <Row icon="trash" tone="text-sosdark" title={t('এই ফোন থেকে পরিবার সরান', 'Remove the family from this phone')} onClick={() => setAsk('home')} />}
-          </div></Section>
-          <Section title={t('স্বেচ্ছাসেবীদের জন্য', 'For volunteers')}><div className="card rows">
-            {me ? <><Row icon="user" title={me.name} text={say(ROLE[me.role])} end={<Tag tone="green">{t('সাইন ইন করা', 'Signed in')}</Tag>} />
-              {me.role === 'responder' ? <Row icon="boat" title={t('আমার কাজ', 'My task')} href="/team" /> : <Row icon="list" title={t('কন্ট্রোল রুম', 'Control room')} href="/control" />}
-              <Row icon="exit" tone="text-sosdark" title={t('সাইন আউট', 'Sign out')} onClick={async () => { const w = ((await kvGet<unknown[]>('todo')) ?? []).length; setAsk(w ? 'late' : 'out') }} end={<span />} /></>
-              : <Row icon="user" title={t('স্বেচ্ছাসেবী সাইন ইন', 'Volunteer sign in')} text={t('সাহায্য চাইতে সাইন ইন লাগে না', 'Nobody needs to sign in to ask for help')} href="/login" />}
-          </div></Section>
-          <Section title={t('ResQNet সম্পর্কে', 'About ResQNet')}><div className="card rows">{FOOT.filter((x) => !['/control', '/team'].includes(x.href)).map((x) => <Row key={x.href} icon={x.icon} title={t(x.bn, x.en)} href={x.href} />)}</div></Section>
+      ) : <>
+        {msg && <div className="mb-4"><Note tone="good">{msg}</Note></div>}
+        {fresh && me.approval === 'pending' && <div className="mb-4"><Note tone="good">{t('একাউন্ট খোলা হয়েছে, আবেদন কন্ট্রোল রুমে গেছে। একজন অ্যাডমিন আপনার নম্বরে ফোন করবেন।', 'Your account is ready and your request is with the control room. An admin will call your number.')}</Note></div>}
+        <div className="grid grid-cols-1 items-start gap-x-6 gap-y-5 lg:grid-cols-2">
+          <div className="space-y-5">
+            <section className="card">
+              <div className="flex items-center gap-4 p-4"><span aria-hidden className="grid size-14 shrink-0 place-items-center rounded-full bg-pale text-deep"><Icon name={me.role === 'responder' ? (me.kind ?? 'boat') : me.role === 'citizen' ? 'user' : 'shield'} size={28} /></span><div className="min-w-0 flex-1"><h2 className="text-[19px] leading-snug font-bold break-words">{me.name}</h2><p className="text-[15px] text-soft">{say(ROLE_LABEL[me.role])}{me.volunteer_no && <span className="tnum"> · {me.volunteer_no}</span>}</p></div></div>
+              <div className="rows border-t border-line">
+                <Row icon="phone" title={t('নাম, মোবাইল, ইমেইল', 'Name, mobile, e-mail')} text={<span className="tnum">{[me.phone && n(showPhone(me.phone)), realMail(me.email)].filter(Boolean).join(' · ') || empty}</span>} onClick={open('me')} end={pen} />
+                <Row icon="pin" title={me.approval ? t('কাজের এলাকা', 'Area of work') : t('আমার সাধারণ জায়গা', 'My usual place')} text={[me.place, d && (lang === 'bn' ? d.bn : d.en)].filter(Boolean).join(', ') || (me.lat != null ? t('ম্যাপে দেওয়া আছে', 'Set on the map') : empty)} onClick={open('place')} end={pen} />
+                <Row icon="people" title={t('জরুরি যোগাযোগ', 'Emergency contact')} text={<span className="tnum">{[me.contact_name, me.contact_phone && n(showPhone(me.contact_phone))].filter(Boolean).join(' · ') || empty}</span>} onClick={open('contact')} end={pen} />
+                <Row icon="key" title={t('পাসওয়ার্ড বদলান', 'Change the password')} onClick={open('password')} />
+              </div>
+            </section>
+            {me.approval && <Section title={t('স্বেচ্ছাসেবী', 'Volunteer')}><div className="card rows">
+              <div className="flex items-start gap-3 p-4"><Icon name="shield" size={23} className={me.approval === 'approved' ? 'text-leaf' : 'text-warndark'} /><div className="min-w-0 flex-1 leading-snug"><p className="font-medium">{t('যাচাই', 'Verification')}</p><p className="text-[14.5px] text-soft">{me.approval === 'approved' ? <>{me.volunteer_no && <span className="tnum block">{t('নম্বর', 'Number')}: {me.volunteer_no}</span>}{me.reviewed_at && clock(me.reviewed_at)}</> : me.approval === 'pending' ? t('একজন অ্যাডমিন ফোন করে যাচাই করবেন। তার আগে SOS দেখা বা কাজ নেওয়া যায় না।', 'An admin will call and check. Before that you cannot see an SOS or take a task.') : me.approval === 'suspended' ? t('কাজ আপাতত বন্ধ রাখা হয়েছে। কন্ট্রোল রুমে কথা বলুন।', 'Your work is paused. Talk to the control room.') : t('আবেদন মঞ্জুর হয়নি। তথ্য ঠিক করে কন্ট্রোল রুমে কথা বলুন।', 'The request was not approved. Correct your details and talk to the control room.')}</p></div><Tag tone={me.approval === 'approved' ? 'green' : me.approval === 'pending' ? 'amber' : 'red'}>{say(APPROVAL_LABEL[me.approval])}</Tag></div>
+              <Row icon={me.kind ?? 'boat'} title={me.kind ? say(KIND_LABEL[me.kind]) : t('উদ্ধারে কীভাবে যান', 'How you move')} text={me.skills?.length ? me.skills.map((s) => say(SKILLS[s])).join(', ') : t('দক্ষতা দেওয়া হয়নি', 'No skills added')} onClick={open('work')} end={pen} />
+              {me.role === 'responder' && <Row icon="clock" title={t('কাজে আছি কি না, জায়গা দেখানো', 'Availability and sharing my place')} href="/team?tab=duty" />}
+            </div></Section>}
+            {!me.approval && me.role === 'citizen' && <p className="px-1 text-[15px] text-soft">{t('উদ্ধারে সাহায্য করতে চান? কন্ট্রোল রুমে জানান, অথবা অন্য নম্বর দিয়ে স্বেচ্ছাসেবী হিসেবে সাইন আপ করুন।', 'Want to help in rescues? Tell the control room, or sign up as a volunteer with another number.')}</p>}
+          </div>
+          <div className="space-y-5">
+            {me.role === 'citizen' ? family : <Section title={t('আমার কাজ', 'My work')}><div className="card rows">{me.role === 'responder' ? <Row icon="boat" title={t('উদ্ধার কাজ', 'Rescues')} href="/team" /> : <Row icon="list" title={t('কন্ট্রোল রুম', 'Control room')} href="/control" />}<Row icon="alert" title={t('এই ফোন থেকে পাঠানো SOS', 'SOS sent from this phone')} href="/my" />{home && <Row icon="family" title={t('পরিবার', 'Family')} href="/family" />}</div></Section>}
+            <div className="card rows"><Row icon="gear" title={t('সেটিংস', 'Settings')} text={t('ভাষা, লোকেশন, নোটিফিকেশন', 'Language, location, notifications')} href="/settings" /><Row icon="exit" tone="text-sosdark" title={t('লগ আউট', 'Log out')} onClick={async () => setAsk(((await kvGet<unknown[]>('todo')) ?? []).length ? 'late' : 'out')} end={<span />} /></div>
+          </div>
         </div>
-      </div>
-      <Sheet open={draft != null} onClose={() => setDraft(null)} title={t('আমার ফোন নম্বর', 'My phone number')}>
-        <form className="space-y-4" onSubmit={(e) => { e.preventDefault(); const v = (draft ?? '').trim(); try { if (v) localStorage.setItem('rq-phone', v); else localStorage.removeItem('rq-phone') } catch { /* private mode */ } setPhone(v); setDraft(null) }}>
-          <div><label className="label" htmlFor="my-phone">{t('ফোন নম্বর', 'Phone number')}</label><input id="my-phone" className="field tnum" inputMode="tel" autoComplete="tel" maxLength={20} placeholder="01XXX-XXXXXX" value={draft ?? ''} onChange={(e) => setDraft(e.target.value)} /><p className={`mt-1 text-[14.5px] ${draft && !isMobile(draft) ? 'text-warndark' : 'text-soft'}`}>{draft && !isMobile(draft) ? t('নম্বরটি আরেকবার দেখুন', 'Check the number once more') : t('SOS এর সাথে যাবে, যাতে আমরা ফোন করতে পারি', 'It goes with your SOS so we can call you')}</p></div>
-          <button className="btn btn-main w-full">{t('রাখুন', 'Save')}</button>
-        </form>
-      </Sheet>
-      <Sheet open={safe} onClose={() => setSafe(false)} title={t('আমার তথ্য কোথায় থাকে', 'Where my details are kept')}>
-        <ul className="space-y-3">{[t('SOS আর নিবন্ধনের তথ্য শুধু কন্ট্রোল রুম আর আপনাকে উদ্ধার করতে আসা দল দেখে।', 'Only the control room and the team sent to rescue you can see your SOS and registration.'), t('পরিবারের মানুষের নাম আর নম্বর শুধু এই ফোনে থাকে।', 'The names and numbers of family members stay on this phone.'), t('সবার ম্যাপে শুধু ইউনিয়ন ধরে SOS এর সংখ্যা থাকে, কারও বাড়ি বা নাম থাকে না।', 'The public map shows only a count for each union, never a home or a name.'), t('নাম আর ফোন নম্বর AI-এর কাছে যায় না।', 'Names and phone numbers are never sent to the AI.')].map((x) => <li key={x} className="flex gap-3"><Icon name="check" size={20} className="mt-0.5 text-leaf" />{x}</li>)}</ul>
-        <Link href="/about" className="btn mt-5 w-full">{t('বিস্তারিত', 'Read more')}</Link>
-      </Sheet>
+      </>}
+      <Sheet open={!!form && !!me} onClose={() => setForm(null)} title={form ? TITLE[form] : ''}>{form && me && <Edit key={form} me={me} form={form} onDone={(m) => { setForm(null); setMsg(m); scrollTo({ top: 0 }) }} />}</Sheet>
       <Ask open={ask === 'home'} onClose={() => setAsk('')} title={t('পরিবার সরাবেন?', 'Remove the family?')} text={t(`আইডি ${home?.code ?? ''} আগে লিখে রাখুন। কন্ট্রোল রুমে নিবন্ধন থাকবে, কিন্তু এই ফোন থেকে আর জানানো যাবে না।`, `Write down the ID ${home?.code ?? ''} first. The control room keeps the registration, but this phone can no longer update it.`)} yes={t('সরান', 'Remove')} onYes={async () => { await kvDel(`home:${mode}`); await kvSet(`last:${mode}`, null); setHome(null) }} />
-      <Ask open={ask === 'out' || ask === 'late'} onClose={() => setAsk('')} title={t('সাইন আউট করবেন?', 'Sign out?')} text={ask === 'late' ? t('কিছু আপডেট এখনো পাঠানো হয়নি। বের হলে সেগুলো হারিয়ে যাবে।', 'Some updates are not sent yet. They are lost if you sign out.') : t('এই ফোনে আর স্বেচ্ছাসেবীর কাজ দেখা যাবে না।', 'This phone will no longer show volunteer work.')} yes={t('সাইন আউট', 'Sign out')} onYes={() => void signOut()} />
+      <Ask open={ask === 'out' || ask === 'late'} onClose={() => setAsk('')} title={t('লগ আউট করবেন?', 'Log out?')} text={ask === 'late' ? t('কিছু আপডেট এখনো পাঠানো হয়নি। বের হলে সেগুলো হারিয়ে যাবে।', 'Some updates are not sent yet. They are lost if you log out.') : t('এই ফোনে জমা থাকা SOS আর পরিবারের তথ্য থেকে যাবে।', 'The SOS and the family saved on this phone stay here.')} yes={t('লগ আউট', 'Log out')} onYes={() => void signOut()} />
     </Shell>
   )
 }

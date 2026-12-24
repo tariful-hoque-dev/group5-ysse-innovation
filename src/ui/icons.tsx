@@ -49,6 +49,22 @@ const P: Record<string, string> = {
   chart: '<path d="M4 20V4M4 20h16M8.500 16v-4M13 16V8M17.500 16v-6" />',
   plus: '<path d="M12 4v16M4 12h16" />',
   minus: '<path d="M4 12h16" />',
+  menu: '<path d="M4 6.500h16M4 12h16M4 17.500h16" />',
+  fire: '<path d="M12 3c1 3.500 5.500 5.500 5.500 11a5.500 5.500 0 0 1-11 0c0-2.500 1.200-4 2.300-5.200.3 1.500 1 2.200 1.700 2.500C10.300 8 10.500 5.500 12 3z" />',
+  police: '<path d="M12 3l7.500 2.500v6c0 5-3.200 8-7.500 9.500-4.300-1.500-7.500-4.500-7.500-9.500v-6z" /><path d="M12 8l1.200 2.500 2.700.3-2 1.900.5 2.700L12 14l-2.400 1.400.5-2.700-2-1.900 2.700-.3z" />',
+  cyclone: '<circle cx="12" cy="12" r="3" /><path d="M12 5a7 7 0 0 1 7 7c0 4-3 8-9 9M12 19a7 7 0 0 1-7-7c0-4 3-8 9-9" />',
+  gear: '<circle cx="12" cy="12" r="3" /><path d="M12 2.500v3M12 18.500v3M2.500 12h3M18.500 12h3M5.300 5.300l2.100 2.100M16.600 16.600l2.100 2.100M18.700 5.300l-2.100 2.100M7.400 16.600l-2.100 2.100" />',
+  news: '<path d="M4 5h13v14H6a2 2 0 0 1-2-2zM17 9h3v8a2 2 0 0 1-2 2h-1M7.500 9h6M7.500 12.500h6M7.500 16h4" />',
+  compass: '<circle cx="12" cy="12" r="9" /><path d="M15.500 8.500l-2 5-5 2 2-5z" />',
+  key: '<circle cx="8" cy="15.500" r="4" /><path d="M11 12.500L19.500 4M16 7.500l3 3M13.500 10l2 2" />',
+  history: '<path d="M4 12a8 8 0 1 0 2.500-5.800M4 4v4h4M12 8v4.500l3 2" />',
+  search: '<circle cx="10.500" cy="10.500" r="6.500" /><path d="M15.500 15.500L21 21" />',
+  eye: '<path d="M2.500 12C5 7.500 8.300 5.500 12 5.500s7 2 9.500 6.500c-2.500 4.500-5.800 6.500-9.500 6.500S5 16.500 2.500 12z" /><circle cx="12" cy="12" r="2.800" />',
+  up: '<path d="M12 20V5M5.500 11L12 4.500 18.500 11" />',
+  turn_right: '<path d="M6 20v-7a4 4 0 0 1 4-4h9M14.500 4.500L19 9l-4.500 4.500" />',
+  turn_left: '<path d="M18 20v-7a4 4 0 0 0-4-4H5M9.500 4.500L5 9l4.500 4.500" />',
+  uturn: '<path d="M17 20V9.500a5 5 0 0 0-10 0V17M3.500 13.500L7 17l3.500-3.500" />',
+  round: '<circle cx="12" cy="9" r="4.500" /><path d="M12 21v-7.500M16.500 9H21M18.500 6.500L21 9l-2.500 2.500" />',
 }
 const ATTR = { viewBox: '0 0 24 24', fill: 'none', stroke: 'currentColor', strokeWidth: 2, strokeLinecap: 'round', strokeLinejoin: 'round' } as const
 export const Icon = ({ name, size = 22, className = '' }: { name: string; size?: number; className?: string }) => (

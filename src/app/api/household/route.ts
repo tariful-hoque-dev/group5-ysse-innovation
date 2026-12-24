@@ -12,7 +12,7 @@ const freshCode = () => `RQ${randomInt(1000, 100000)}`
 
 export const POST = route(async (req) => {
   const b = await body(req), who = await whoIs(req), ip = caller(req)
-  if (!who && !(await withinLimit(`home:${ip}`, 60, 3600))) return refuse(429, 'এখন অনেক নিবন্ধন হচ্ছে। একটু পরে চেষ্টা করুন।', 'Too many registrations right now. Please try again later.')
+  if ((!who || who.role === 'citizen') && !(await withinLimit(`home:${ip}`, 60, 3600))) return refuse(429, 'এখন অনেক নিবন্ধন হচ্ছে। একটু পরে চেষ্টা করুন।', 'Too many registrations right now. Please try again later.')
   if (b.consent !== true) throw new Bad('সম্মতি দিতে হবে', 'Consent is needed')
   const lat = real(b.lat), lng = real(b.lng), spot = lat != null && lng != null && inBangladesh({ lat, lng }) ? { lat, lng } : null
   const union = (spot && areaAt(spot)) || unionById(text(b.union_id, 60))

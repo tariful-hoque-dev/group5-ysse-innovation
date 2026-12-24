@@ -19,7 +19,7 @@ beforeAll(async () => {
   db = new PGlite()
   await db.exec(`create role anon; create role authenticated; create role service_role bypassrls; create schema auth; create table auth.users (id uuid primary key); create publication supabase_realtime;
     create function auth.uid() returns uuid language sql stable as $$ select null::uuid $$; create schema storage; create table storage.buckets (id text primary key, name text, public boolean, file_size_limit bigint, allowed_mime_types text[])`)
-  for (const f of ['0001_schema', '0003_ecosystem', '0004_live_first']) await db.exec(readFileSync(`supabase/migrations/${f}.sql`, 'utf8'))
+  for (const f of ['0001_schema', '0003_ecosystem', '0004_live_first', '0005_accounts']) await db.exec(readFileSync(`supabase/migrations/${f}.sql`, 'utf8'))
 }, 60000)
 
 describe('one event, seven channels, from the first word to the shelter', () => {

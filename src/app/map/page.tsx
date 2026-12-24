@@ -9,16 +9,19 @@ import { sosId } from '@/core/id'
 import type { Trip } from '@/core/roads'
 import type { LatLng, RoadBlock } from '@/core/types'
 import { HOSPITALS } from '@/data/hospitals'
+import { SERVICE_KINDS, type ServiceKind } from '@/core/services'
 import { knownFromFacts } from '@/core/tally'
 import { useFacts, useMine } from '@/lib/citizen'
 import { nearest, useHere, wayTo, type Here } from '@/lib/here'
 import { ROUGH_M, useGpsWords } from '@/ui/place'
 import { useAgo, useLang } from '@/lib/lang'
 import { myHome, type MyHome } from '@/lib/store'
+import { useNear } from '@/lib/near'
 import { useMode } from '@/lib/usemode'
 import { Icon } from '@/ui/icons'
 import { Note, Shell } from '@/ui/kit'
 import type { Line, Pin } from '@/ui/map'
+import { EmergencyMap } from '@/ui/places'
 import { areaPin, incidentPin, mePin, placePin, roundPin } from '@/ui/pins'
 import { Sheet } from '@/ui/sheet'
 import { Sketch } from '@/ui/sketch'
@@ -28,6 +31,7 @@ const FeniMap = dynamic(() => import('@/ui/map'), { ssr: false, loading: Coming 
 // The map file is asked for before the page itself is ready.
 if (typeof window !== 'undefined') { void import('@/ui/map').catch(() => {}); if (new URLSearchParams(location.search).get('view') === 'bd') void import('@/ui/country').catch(() => {}) }
 const country = () => import('@/ui/country'), CountryMap = dynamic(country, { ssr: false, loading: Coming })
+type View = 'all' | 'feni' | 'bd'
 type Kind = 'shelter' | 'hospital' | 'block' | 'river' | 'area'
 type Item = LatLng & { id: string; kind: Kind | 'mine'; title: string; lines: string[]; radius?: number; way?: boolean }
 const TONE: Record<Kind, string> = { shelter: '#014c2b', hospital: '#2b7ba6', block: '#b3261e', river: '#2b7ba6', area: '#d93636' }
@@ -36,9 +40,11 @@ export default function LiveMap() {
   const [home, setHome] = useState<MyHome | null>(null), { here, state, why, ask } = useHere(home), words = useGpsWords(), [on, setOn] = useState<Record<Kind, boolean>>({ shelter: true, hospital: true, block: true, river: true, area: true })
   const [sel, setSel] = useState<string | null>(null), [street, setStreet] = useState(false), [focus, setFocus] = useState<LatLng | null>(null), [info, setInfo] = useState(false), [told, setTold] = useState(false)
   useEffect(() => { if (ready) void myHome(mode).then((h) => setHome(h ?? null)) }, [mode, ready])
+  const near = useNear(mode, ready)
   // The way to a hospital or shelter, worked out on the phone from our own roads. A person outside Feni can tap a place to start from.
-  const [all, setAll] = useState(false); useEffect(() => { setAll(new URLSearchParams(location.search).get('view') === 'bd') }, [])
-  const show = (x: boolean) => { setAll(x); setSel(null); setRoute(false); const q = new URLSearchParams(location.search); if (x) q.set('view', 'bd'); else q.delete('view'); history.replaceState(null, '', `/map${q.size ? `?${q}` : ''}`) }
+  const [view, setView] = useState<View>('all'), [first, setFirst] = useState<ServiceKind | null | undefined>(), all = view === 'bd'
+  useEffect(() => { const q = new URLSearchParams(location.search), v = q.get('view'), k = q.get('kind') as ServiceKind; setView(v === 'bd' ? 'bd' : v === 'feni' || q.has('to') ? 'feni' : 'all'); setFirst(SERVICE_KINDS.includes(k) ? k : null) }, [])
+  const show = (x: View) => { setView(x); setSel(null); setRoute(false); const q = new URLSearchParams(location.search); q.delete('to'); q.delete('kind'); if (x !== 'all') q.set('view', x); else q.delete('view'); history.replaceState(null, '', `/map${q.size ? `?${q}` : ''}`) }
   const [route, setRoute] = useState(false), [start, setStart] = useState<LatLng | null>(null), [choose, setChoose] = useState(false), [trip, setTrip] = useState<Trip | null>(null)
   const from: LatLng | null = start ?? (here && inServiceArea(here) ? here : null)
   const goTo = useCallback((id: string, h: Here | null) => { setSel(id); setTold(false); setRoute(true); setChoose(false); if (!h) void ask() }, [ask])
@@ -73,10 +79,10 @@ export default function LiveMap() {
   const total = (data?.areas ?? []).reduce((a, b) => a + b.count, 0)
   const chips: [Kind, string, string, number | null][] = [['shelter', 'shelter', t('আশ্রয়কেন্দ্র', 'Shelters'), data?.shelters.length ?? null], ['hospital', 'hospital', t('হাসপাতাল', 'Hospitals'), HOSPITALS.length], ['area', 'alert', t('SOS এলাকা', 'SOS areas'), data ? total : null], ['block', 'block', t('বন্ধ রাস্তা', 'Closed roads'), data?.road_blocks.length ?? null], ['river', 'drop', t('নদীর পানি', 'River level'), data?.water_levels.length ?? null]]
   return (
-    <Shell title={t('ম্যাপ', 'Map')} full>
+    <Shell title={t('জরুরি ম্যাপ', 'Emergency map')} full>
       <div className="flex h-full flex-col">
-      <div role="group" aria-label={t('কোন ম্যাপ', 'Which map')} className="flex shrink-0 border-b border-line bg-white">{([[false, t('ফেনী', 'Feni')], [true, t('সারা বাংলাদেশ', 'All Bangladesh')]] as [boolean, string][]).map(([k, l]) => <button key={l} type="button" aria-pressed={all === k} className={`min-h-11 flex-1 border-b-[3px] text-[15.5px] font-semibold ${all === k ? 'border-deep text-deep' : 'border-transparent text-soft'}`} onClick={() => show(k)}>{l}</button>)}</div>
-      {all ? <CountryMap className="flex-1" onHome={() => show(false)} own={{ state: data ? 'ok' : loading ? 'busy' : 'away', known, at, again: () => void again(), drill: mode === 'drill', notices: (data?.alerts ?? []).filter((a) => a.ends_at > now) }} /> : <div className="relative min-h-0 flex-1">
+      <div role="group" aria-label={t('কোন ম্যাপ', 'Which map')} className="flex shrink-0 border-b border-line bg-white">{([['all', t('জরুরি সেবা', 'Emergency services')], ['bd', t('৬৪ জেলা', '64 districts')], ['feni', t('ফেনী', 'Feni')]] as [View, string][]).map(([k, l]) => <button key={k} type="button" aria-pressed={view === k} className={`min-h-11 flex-1 border-b-[3px] text-[15.5px] font-semibold ${view === k ? 'border-deep text-deep' : 'border-transparent text-soft'}`} onClick={() => show(k)}>{l}</button>)}</div>
+      {view === 'all' ? <div className="min-h-0 flex-1">{first !== undefined && <EmergencyMap facts={data} here={here} ask={() => void ask()} busy={state === 'busy'} near={near} drill={mode === 'drill'} first={first} />}{state === 'fail' && <p role="alert" className="card absolute inset-x-3 bottom-8 z-[900] mx-auto max-w-[420px] px-4 py-3">{words(why)}</p>}</div> : all ? <CountryMap className="flex-1" onHome={() => show('feni')} own={{ state: data ? 'ok' : loading ? 'busy' : 'away', known, at, again: () => void again(), drill: mode === 'drill', notices: (data?.alerts ?? []).filter((a) => a.ends_at > now) }} /> : <div className="relative min-h-0 flex-1">
       <FeniMap pins={pins} lines={lines} fit={path} shade={shade} focus={focus} street={street} className="h-full" onPick={(p) => { if (choose) { setStart(p); setChoose(false); return } setSel(null); setRoute(false); setTold(false) }} />
       <div className="pointer-events-none absolute inset-x-0 top-0 z-[500] [&_button]:pointer-events-auto [&_.scroll-x]:pointer-events-auto">
         {mode === 'drill' && <div className="bg-white shadow-1"><div className="tape" /><p className="flex items-center gap-3 px-4 text-[14px] font-semibold"><span className="flex-1">{t('মহড়ার ম্যাপ। হাসপাতাল ছাড়া সব বানানো।', 'Drill map. All but the hospitals is made up.')}</span><a href="?" className="pointer-events-auto grid min-h-11 min-w-11 place-items-center text-deep underline">{t('মহড়া ছাড়ুন', 'Leave')}</a></p></div>}
@@ -88,7 +94,7 @@ export default function LiveMap() {
         </div>
       </div>
       {state === 'fail' && !pick && <p role="alert" className="card absolute inset-x-3 bottom-8 z-[500] mx-auto max-w-[420px] px-4 py-3">{words(why)}</p>}
-      {told && !pick && state === '' && here?.from === 'gps' && here.m != null && <p role="status" className="card absolute inset-x-3 bottom-8 z-[500] mx-auto flex max-w-[420px] items-center gap-3 px-4 py-3"><Icon name="gps" size={20} className="text-[#1f6fd1]" /><span>{!inServiceArea(here) ? <>{t('আপনি ফেনীর বাইরে আছেন। এই ম্যাপ শুধু ফেনীর।', 'You are outside Feni. This map is only for Feni.')} <button className="min-h-11 font-semibold text-deep underline" onClick={() => show(true)}>{t('সারা বাংলাদেশের ম্যাপ', 'Map of all Bangladesh')}</button></> : <>{t('আপনি নীল দাগের', 'You are')} {exact(here.m)}{t(' আছেন।', ' of the blue mark.')}{here.m > ROUGH_M && ` ${t('এটি আনুমানিক জায়গা।', 'This is a rough place.')}`}</>}</span></p>}
+      {told && !pick && state === '' && here?.from === 'gps' && here.m != null && <p role="status" className="card absolute inset-x-3 bottom-8 z-[500] mx-auto flex max-w-[420px] items-center gap-3 px-4 py-3"><Icon name="gps" size={20} className="text-[#1f6fd1]" /><span>{!inServiceArea(here) ? <>{t('আপনি ফেনীর বাইরে আছেন। এই ম্যাপ শুধু ফেনীর।', 'You are outside Feni. This map is only for Feni.')} <button className="min-h-11 font-semibold text-deep underline" onClick={() => show('all')}>{t('সারা বাংলাদেশের ম্যাপ', 'Map of all Bangladesh')}</button></> : <>{t('আপনি নীল দাগের', 'You are')} {exact(here.m)}{t(' আছেন।', ' of the blue mark.')}{here.m > ROUGH_M && ` ${t('এটি আনুমানিক জায়গা।', 'This is a rough place.')}`}</>}</span></p>}
       {!data && !loading && !pick && state !== 'fail' && <p role="status" className="card absolute inset-x-3 bottom-8 z-[500] mx-auto max-w-[420px] px-4 py-3">{t('নতুন তথ্য আনা যায়নি। হাসপাতাল দেখা যাচ্ছে।', 'New information could not be fetched. Hospitals are still shown.')} <button className="font-semibold text-deep underline" onClick={() => void again()}>{t('আবার চেষ্টা', 'Try again')}</button></p>}
       {pick && (
         <section key={pick.id} aria-live="polite" className="card rise absolute inset-x-3 bottom-7 z-[600] mx-auto max-w-[460px] p-4 shadow-2 md:right-auto md:left-4 md:w-[380px]">

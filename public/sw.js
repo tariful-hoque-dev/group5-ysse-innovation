@@ -3,9 +3,9 @@
  * Saving takes about 13 seconds on a phone line. If the line is cut before that, it goes on from the same place the next time there is internet:
  * the page asks for it ("save") each time it opens, comes back to the front or gets its line back. A page counts as saved only with all its parts.
  */
-const V = 'resqnet-v4'
-const PAGES = ['/', '/sos', '/my', '/carry', '/map', '/family', '/profile', '/alerts', '/register', '/check', '/team', '/drill', '/results', '/about']
-const FILES = ['/logo.webp', '/mark.webp', '/icons/192.png', '/manifest.webmanifest']
+const V = 'resqnet-v5'
+const PAGES = ['/', '/sos', '/my', '/carry', '/map', '/family', '/profile', '/alerts', '/register', '/check', '/team', '/drill', '/results', '/about', '/numbers', '/info', '/navigate', '/floods', '/volunteers', '/login', '/signup', '/reset', '/settings']
+const FILES = ['/logo.webp', '/mark.webp', '/icons/192.png', '/manifest.webmanifest', '/services.json']
 
 /** Looks in the newest store first, then in what an older version of the app has left. */
 const find = async (url) => (await (await caches.open(V)).match(url)) ?? (await caches.match(url))
@@ -94,14 +94,23 @@ const noteAsked = () => new Promise((ok, no) => {
   r.onerror = no
   r.onsuccess = () => { const tx = r.result.transaction('kv', 'readwrite'); tx.objectStore('kv').put(new Date().toISOString(), 'asked'); tx.oncomplete = () => { r.result.close(); ok() }; tx.onerror = no }
 })
+/* The server sends only a kind. These words say nothing about a person or a place, because a locked phone shows them to everybody. */
+const SAY = {
+  sos: ['কাছে নতুন SOS · New SOS nearby', 'কোথায়, দেখতে খুলুন। Open to see where.', '/team?tab=near'],
+  task: ['আপনার জন্য একটি কাজ · A task for you', 'নিতে পারবেন কি না, জানান। Open and answer.', '/team?tab=task'],
+  status: ['আপনার SOS-এর নতুন খবর · News about your SOS', 'কী হচ্ছে, দেখতে খুলুন। Open to see it.', '/my'],
+  approved: ['আপনি অনুমোদিত স্বেচ্ছাসেবী · You are approved', 'এখন কাজে নামতে পারবেন। You can go on duty now.', '/team?tab=duty'],
+}
 self.addEventListener('push', (e) => {
   let d = {}
   try { d = e.data.json() } catch { /* empty message */ }
   e.waitUntil((async () => {
+    const x = SAY[d.kind]
+    if (x) return self.registration.showNotification((d.mode === 'drill' ? 'মহড়া (Drill): ' : '') + x[0], { body: x[1], icon: '/icons/192.png', badge: '/icons/badge.png', tag: 'resqnet-' + d.kind, renotify: true, data: { to: x[2] } })
     await noteAsked().catch(() => {})
-    await self.registration.showNotification('আপনি কি নিরাপদ? · Are you safe?', { body: 'এক চাপে জানান। Tap to answer.', icon: '/icons/192.png', badge: '/icons/badge.png', tag: 'resqnet-check', requireInteraction: true })
+    await self.registration.showNotification('আপনি কি নিরাপদ? · Are you safe?', { body: 'এক চাপে জানান। Tap to answer.', icon: '/icons/192.png', badge: '/icons/badge.png', tag: 'resqnet-check', requireInteraction: true, data: { to: '/check' } })
     // The phone has it now, so the control room may say "delivered".
     if (d.ack) await fetch('/api/checkin', { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify({ ack: d.ack }) }).catch(() => {})
   })())
 })
-self.addEventListener('notificationclick', (e) => { e.notification.close(); e.waitUntil(clients.openWindow('/check')) })
+self.addEventListener('notificationclick', (e) => { e.notification.close(); e.waitUntil(clients.openWindow(e.notification.data?.to || '/check')) })

@@ -65,7 +65,7 @@ export const blankReport = (r: Partial<Report> & Pick<Report, 'mode' | 'channel'
     id: newId(), raw_text: '', created_at: now, received_at: now, carried_by: null, sender_name: null, phone: null,
     household_code: null, people: null, children: null, elderly: null, sick: null, water_level: null, danger: null,
     lat: null, lng: null, radius_m: null, loc_source: 'none', union_id: null, place_text: null, status: 'saved',
-    incident_id: null, suggested_incident_id: null, match_score: null, read_by: null, flags: [], text_key: null, device_id: null, org_id: null, photo_path: null,
+    incident_id: null, suggested_incident_id: null, match_score: null, read_by: null, flags: [], text_key: null, device_id: null, org_id: null, photo_path: null, user_id: null,
     ...r,
   }
 }

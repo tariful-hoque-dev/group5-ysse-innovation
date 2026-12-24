@@ -1,31 +1,46 @@
 'use client'
+import Link from 'next/link'
 import { useRouter } from 'next/navigation'
 import { useEffect, useState } from 'react'
-import { supa } from '@/lib/auth'
+import { isEmail, landing, mobile, phoneAddress } from '@/core/account'
+import { signIn, useAccount } from '@/lib/account'
 import { useLang } from '@/lib/lang'
-import { useStaff } from '@/lib/usestaff'
+import { Field, Password } from '@/ui/account'
+import { Icon } from '@/ui/icons'
 import { Note, Shell } from '@/ui/kit'
+import { useReady } from '@/lib/ready'
 
+type As = 'user' | 'volunteer' | 'control'
 export default function Login() {
-  const { t } = useLang(), go = useRouter(), me = useStaff(), [email, setEmail] = useState(''), [pass, setPass] = useState(''), [err, setErr] = useState(''), [busy, setBusy] = useState(false)
-  useEffect(() => { if (me) go.replace(me.role === 'responder' ? '/team' : '/control') }, [me, go])
+  const { t } = useLang(), up = useReady(), go = useRouter(), me = useAccount(), [as, setAs] = useState<As>('user'), [id, setId] = useState(''), [pass, setPass] = useState(''), [err, setErr] = useState(''), [busy, setBusy] = useState(false), [fresh, setFresh] = useState('')
+  useEffect(() => { if (me && !busy) go.replace(landing(me.role)) }, [me, go]) // eslint-disable-line react-hooks/exhaustive-deps
+  useEffect(() => { const q = new URLSearchParams(location.search); setFresh(q.has('made') ? 'made' : q.has('new') ? 'new' : ''); const a = q.get('as'); if (a === 'volunteer' || a === 'control') setAs(a) }, [])
+  const submit = async () => {
+    const who = id.trim(), phone = mobile(who), address = isEmail(who) ? who : phone ? phoneAddress(phone) : null
+    if (!address) return setErr(as === 'control' ? t('সঠিক ইমেইল লিখুন।', 'Enter a correct e-mail address.') : t('১১ সংখ্যার মোবাইল নম্বর লিখুন।', 'Enter a mobile number with 11 digits.'))
+    setBusy(true); setErr('')
+    const r = await signIn(address, pass)
+    // The page is loaded fresh, so nothing of the person before stays in memory.
+    if (r.ok) return location.assign(r.to)
+    setBusy(false)
+    setErr(r.why === 'net' ? t('ইন্টারনেট পাওয়া যায়নি। আবার চেষ্টা করুন।', 'There is no internet connection. Try again.') : r.why === 'wrong' ? t('নম্বর, ইমেইল বা পাসওয়ার্ড ঠিক নেই।', 'The number, the e-mail or the password is wrong.') : r.why === 'off' ? t('এই একাউন্ট বন্ধ আছে। অ্যাডমিনকে বলুন।', 'This account is turned off. Ask the admin.') : t('এখন লগইন করা যাচ্ছে না। একটু পরে চেষ্টা করুন।', 'Could not log in now. Try again shortly.'))
+  }
   return (
-    <Shell title={t('স্বেচ্ছাসেবী সাইন ইন', 'Volunteer sign in')} back="/profile">
-      <p className="mb-4 text-soft">{t('সাহায্য চাইতে সাইন ইন লাগে না। এটি শুধু কন্ট্রোল রুম, উদ্ধারকারী দল আর স্বেচ্ছাসেবীদের জন্য।', 'Nobody needs to sign in to ask for help. This is only for the control room, rescue teams and volunteers.')}</p>
-      <form className="card space-y-4 p-4" onSubmit={async (e) => {
-        e.preventDefault(); setBusy(true); setErr('')
-        const s = supa(), r = s ? await s.auth.signInWithPassword({ email: email.trim(), password: pass }).catch(() => null) : null
-        if (!r) setErr(t('ইন্টারনেট পাওয়া যায়নি।', 'There is no internet connection.'))
-        else if (r.error) setErr(!r.error.status ? t('ইন্টারনেট পাওয়া যায়নি।', 'There is no internet connection.') : r.error.status === 400 ? t('ইমেইল বা পাসওয়ার্ড ঠিক নেই।', 'The e-mail or the password is wrong.') : t('সাইন ইন করা যায়নি। একটু পরে চেষ্টা করুন।', 'Could not sign in. Try again shortly.'))
-        else { const p = await s!.from('profiles').select('role, active').eq('user_id', r.data.user.id).maybeSingle(); if (p.error) { await s!.auth.signOut({ scope: 'local' }); setErr(t('সংযোগ কেটে গেছে। আবার সাইন ইন করুন।', 'The connection was lost. Please sign in again.')) } else if (!p.data?.active) { await s!.auth.signOut({ scope: 'local' }); setErr(t('এই একাউন্টে এখনো কোনো দায়িত্ব দেওয়া হয়নি। অ্যাডমিনকে বলুন।', 'This account has no role yet. Ask the admin.')) } else location.assign(p.data.role === 'responder' ? '/team' : '/control') }
-        setBusy(false)
-      }}>
-        <div><label className="label" htmlFor="email">{t('ইমেইল', 'E-mail')}</label><input id="email" className="field" type="email" autoComplete="username" required value={email} onChange={(e) => setEmail(e.target.value)} /></div>
-        <div><label className="label" htmlFor="pass">{t('পাসওয়ার্ড', 'Password')}</label><input id="pass" className="field" type="password" autoComplete="current-password" required value={pass} onChange={(e) => setPass(e.target.value)} /></div>
-        {err && <Note tone="bad">{err}</Note>}
-        <button className="btn btn-main w-full" disabled={busy}>{busy ? t('দেখা হচ্ছে…', 'Checking…') : t('সাইন ইন', 'Sign in')}</button>
-      </form>
-      <p className="mt-5">{t('একাউন্ট নেই? ', 'No account? ')}<a className="font-bold text-leafdark underline" href="/drill">{t('মহড়ায় কন্ট্রোল রুম চালিয়ে দেখুন', 'Try the control room in the Drill')}</a></p>
+    <Shell title={t('লগইন', 'Log in')} back="/">
+      <div className="mx-auto max-w-[440px]">
+        {fresh && <div className="mb-4"><Note tone="good">{fresh === 'made' ? t('একাউন্ট খোলা হয়েছে। এখন লগইন করুন।', 'Your account is ready. Now log in.') : t('পাসওয়ার্ড তৈরি হয়েছে। এখন লগইন করুন।', 'Your password is ready. Now log in.')}</Note></div>}
+        <form className="card space-y-4 p-5" onSubmit={(e) => { e.preventDefault(); void submit() }}>
+          <div className="seg" role="group" aria-label={t('আপনি কে?', 'Who are you?')}>{([['user', t('ব্যবহারকারী', 'User')], ['volunteer', t('স্বেচ্ছাসেবী', 'Volunteer')], ['control', t('অ্যাডমিন', 'Admin')]] as [As, string][]).map(([k, l]) => <button type="button" key={k} className="!px-1 text-[15px]" aria-pressed={as === k} onClick={() => { setAs(k); setErr('') }}>{l}</button>)}</div>
+          <Field id="who" label={as === 'control' ? t('ইমেইল', 'E-mail') : t('মোবাইল নম্বর', 'Mobile number')} help={as === 'volunteer' ? t('কন্ট্রোল রুম ইমেইল দিয়ে একাউন্ট খুলে দিলে সেই ইমেইল লিখুন।', 'If the control room made your account with an e-mail, write that e-mail.') : undefined}>{(x) => <input {...x} className="field" type={as === 'control' ? 'email' : 'text'} inputMode={as === 'user' ? 'tel' : undefined} autoComplete="username" autoCapitalize="none" maxLength={120} required placeholder={as === 'control' ? '' : '01XXXXXXXXX'} value={id} onChange={(e) => setId(e.target.value)} />}</Field>
+          <Field id="pass" label={t('পাসওয়ার্ড', 'Password')}>{(x) => <Password {...x} value={pass} set={setPass} />}</Field>
+          {err && <Note tone="bad">{err}</Note>}
+          <button className="btn btn-main w-full" disabled={!up || busy}>{busy ? t('দেখা হচ্ছে…', 'Checking…') : t('লগইন', 'Log in')}</button>
+          <Link href={as === 'control' ? '/reset?as=control' : '/reset'} className="press mx-auto flex min-h-11 w-fit items-center rounded-sm px-2 font-semibold text-deep underline">{t('পাসওয়ার্ড ভুলে গেছেন?', 'Forgot your password?')}</Link>
+        </form>
+        {as === 'control' ? <p className="mt-4 text-center text-[15px] text-soft">{t('অ্যাডমিনের একাউন্ট শুধু আরেকজন অ্যাডমিন খুলতে পারেন।', 'Only another admin can make an admin account.')}</p>
+          : <Link href={as === 'volunteer' ? '/signup?as=volunteer' : '/signup'} className="btn mt-4 w-full">{as === 'volunteer' ? t('স্বেচ্ছাসেবী হিসেবে সাইন আপ', 'Sign up as a volunteer') : t('নতুন একাউন্ট খুলুন', 'Make a new account')}</Link>}
+        <p className="mt-5 flex items-center justify-center gap-2 text-[15px]"><Icon name="alert" size={19} className="text-sos" /><Link href="/sos" className="min-h-11 content-center font-semibold text-sosdark underline">{t('বিপদে পড়লে লগইন ছাড়াই SOS পাঠান', 'In danger, send an SOS without logging in')}</Link></p>
+      </div>
     </Shell>
   )
 }

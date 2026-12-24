@@ -9,9 +9,10 @@ import { readSilence } from './silence'
 import { matchScore } from './score'
 import { smsId } from './smstrail'
 import { phoneKey, readSms } from './text'
-import type { Assignment, Checkin, Household, Incident, LatLng, Offer, Organization, Patch, PublicAlert, Report, Resource, RoadBlock, Shelter, Sms, Team, Water, WaterLevel, World } from './types'
+import type { Assignment, Checkin, FloodMark, Household, Incident, LatLng, Offer, Organization, Patch, PublicAlert, Report, Resource, RoadBlock, Shelter, Sms, Team, Water, WaterLevel, World } from './types'
 
-export type Role = 'admin' | 'operator' | 'responder' | 'volunteer'
+/** A citizen has an account but no right to decide anything. A volunteer who waits for approval is a citizen. */
+export type Role = 'admin' | 'operator' | 'responder' | 'volunteer' | 'citizen'
 export type Actor = { name: string; role: Role; team_id: string | null }
 type Row<T> = Partial<T> & { id?: string }
 export type Action =
@@ -22,9 +23,13 @@ export type Action =
   | { type: 'decline'; assignment_id: string; reason: DeclineReason }
   | { type: 'duty'; team_id: string; on: boolean }
   | { type: 'offer'; incident_id: string; team_id: string }
+  | { type: 'take'; incident_id: string; team_id: string }
+  | { type: 'share'; team_id: string; on: boolean }
+  | { type: 'flood'; row: Row<FloodMark> }
+  | { type: 'end_flood'; mark_id: string }
   | { type: 'issue'; resource_id: string; team_id: string; qty: number }
   | { type: 'org'; row: Row<Organization> }
-  | { type: 'alert'; level: PublicAlert['level']; bn: string; en: string | null; union_ids: string[]; hours: number; source: string | null }
+  | { type: 'alert'; level: PublicAlert['level']; bn: string; en: string | null; union_ids: string[]; hours: number; source: string | null; title_bn?: string | null; title_en?: string | null; verified?: boolean; source_url?: string | null; steps_bn?: string | null; steps_en?: string | null }
   | { type: 'end_alert'; alert_id: string }
   | { type: 'here'; team_id: string; lat: number; lng: number }
   | { type: 'road_blocked'; block_id?: string; assignment_id: string; lat: number; lng: number; affects: RoadBlock['affects']; label?: string }
@@ -54,13 +59,13 @@ export class Refused extends Error {
 }
 const no = (bn: string, en: string): never => { throw new Refused(bn, en) }
 
-const FIELD: Action['type'][] = ['progress', 'road_blocked', 'block', 'here', 'accept', 'decline', 'duty', 'offer']
+const FIELD: Action['type'][] = ['progress', 'road_blocked', 'block', 'here', 'accept', 'decline', 'duty', 'offer', 'take', 'share']
 export function allowed(a: Action, who: Actor): boolean {
   if (who.role === 'admin') return true
   // Only an admin decides which organisation is trusted.
   if (who.role === 'operator') return a.type !== 'org'
   if (who.role === 'responder') return FIELD.includes(a.type) || a.type === 'report'
-  return a.type === 'report' || a.type === 'step'
+  return who.role === 'volunteer' && (a.type === 'report' || a.type === 'step')
 }
 
 function release(c: Ctx, a: Assignment, back = true) {
@@ -215,6 +220,44 @@ export function act(w: World, a: Action, who: Actor, now: string): Patch {
       d.log('offer', i.code, t.name)
       break
     }
+    case 'take': {
+      // The volunteer who presses first goes. The control room sees it at once and can still call them back.
+      if (who.role === 'responder' && a.team_id !== who.team_id) no('এটি অন্য দল', 'This is another team')
+      const t = d.get('teams', a.team_id) ?? no('দলটি পাওয়া যায়নি', 'Team not found'), i = incident(a.incident_id)
+      if (i.status === 'assigned') no('আরেকজন আগেই এই কাজ নিয়েছেন', 'Somebody else has already taken this case')
+      stillOpen(i)
+      if (i.lat == null) no('জায়গাটি এখনো জানা যায়নি। কন্ট্রোল রুম আগে ফোন করে জানবে।', 'The place is not known yet. The control room will find it out by phone first.')
+      if (t.status === 'busy') no('আগে হাতের কাজ শেষ করুন', 'Finish your task first')
+      if (t.status !== 'free') no('আগে নিজেকে খালি দেখান', 'Show yourself as available first')
+      const left = Math.max(1, i.people - i.rescued_count), x = send(c, i, t, pickShelter({ ...w, shelters: d.all('shelters') }, i as LatLng, Math.min(left, t.capacity), i.sick > 0)?.id ?? null, left)
+      d.put('assignments', { ...x, accepted_at: now })
+      d.log('take', i.code, t.name)
+      break
+    }
+    case 'share': {
+      if (who.role === 'responder' && a.team_id !== who.team_id) no('এটি অন্য দল', 'This is another team')
+      const t = d.get('teams', a.team_id) ?? no('দলটি পাওয়া যায়নি', 'Team not found')
+      if (!!t.share === a.on) return {}
+      // Turning it off also takes back the time of the last place, so nobody can see "was here ten minutes ago".
+      d.edit('teams', t.id, { share: a.on, seen_at: null })
+      d.log('share', t.name, a.on ? 'location shared' : 'location not shared')
+      break
+    }
+    case 'flood': {
+      const old = d.get('flood_marks', a.row.id), r = { ...old, ...a.row }
+      if (!r.name?.trim() || r.lat == null || r.lng == null || !r.radius_m) return no('নাম, জায়গা আর এলাকা লাগবে', 'Name, place and size are needed')
+      if (!r.source?.trim()) return no('খবরের উৎস লিখুন', 'Write where this comes from')
+      d.put('flood_marks', { id: old?.id ?? newId(), mode: w.mode, level: r.level === 'watch' ? 'watch' : 'flooded', verified: r.verified === true, name: r.name.trim().slice(0, 120), lat: r.lat, lng: r.lng, radius_m: Math.max(100, Math.min(30000, Math.round(r.radius_m))), union_id: r.union_id !== undefined && unionById(r.union_id) ? r.union_id : areaAt(r as LatLng)?.id ?? null, source: r.source.trim().slice(0, 160), source_url: r.source_url ?? null, note: r.note?.trim().slice(0, 300) || null, marked_by: old?.marked_by ?? who.name, marked_at: old?.marked_at ?? now, ended_at: null })
+      d.log('flood', r.name.trim().slice(0, 120), r.verified ? 'verified' : 'not verified')
+      break
+    }
+    case 'end_flood': {
+      const x = d.get('flood_marks', a.mark_id) ?? no('এলাকাটি পাওয়া যায়নি', 'Area not found')
+      if (x.ended_at) return {}
+      d.put('flood_marks', { ...x, ended_at: now })
+      d.log('end_flood', x.name)
+      break
+    }
     case 'issue': {
       const r = d.get('resources', a.resource_id) ?? no('সরঞ্জাম পাওয়া যায়নি', 'Supplies not found'), t = d.get('teams', a.team_id) ?? no('দলটি পাওয়া যায়নি', 'Team not found'), q = Math.floor(a.qty)
       if (r.team_id) no('এটি গুদামের জিনিস নয়', 'This is not in the store')
@@ -237,7 +280,9 @@ export function act(w: World, a: Action, who: Actor, now: string): Patch {
     case 'alert': {
       const bn = a.bn.trim().slice(0, 300), hours = Math.max(1, Math.min(72, Math.round(a.hours) || 12))
       if (bn.length < 5) no('বার্তাটি লিখুন', 'Write the message')
-      d.put('public_alerts', { id: newId(), mode: w.mode, level: ['info', 'watch', 'danger'].includes(a.level) ? a.level : 'info', bn, en: a.en?.trim().slice(0, 300) || null, union_ids: [...new Set(a.union_ids)].filter((u) => unionById(u)).slice(0, 60), source: a.source?.trim().slice(0, 160) || null, created_by: who.name, created_at: now, ends_at: new Date(Date.parse(now) + hours * 3600e3).toISOString() })
+      if (a.verified && !a.source?.trim()) no('যাচাই করা খবরের সূত্র লিখুন', 'Name the source of a verified alert')
+      d.put('public_alerts', { id: newId(), mode: w.mode, level: ['info', 'watch', 'danger'].includes(a.level) ? a.level : 'info', bn, en: a.en?.trim().slice(0, 300) || null, union_ids: [...new Set(a.union_ids)].filter((u) => unionById(u)).slice(0, 60), source: a.source?.trim().slice(0, 160) || null, created_by: who.name, created_at: now, ends_at: new Date(Date.parse(now) + hours * 3600e3).toISOString(),
+        title_bn: a.title_bn?.trim().slice(0, 120) || null, title_en: a.title_en?.trim().slice(0, 120) || null, verified: a.verified ?? null, source_url: a.source_url ?? null, steps_bn: a.steps_bn?.trim().slice(0, 300) || null, steps_en: a.steps_en?.trim().slice(0, 300) || null })
       d.log('alert', a.level, bn.slice(0, 120))
       break
     }
@@ -251,8 +296,11 @@ export function act(w: World, a: Action, who: Actor, now: string): Patch {
     case 'here': {
       if (who.role === 'responder' && a.team_id !== who.team_id) no('এটি অন্য দল', 'This is another team')
       const t = d.get('teams', a.team_id) ?? no('দলটি পাওয়া যায়নি', 'Team not found')
-      if (distanceM(t, a) < 60) return {}
-      d.edit('teams', t.id, { lat: a.lat, lng: a.lng })
+      // A volunteer who does not share, or who is off duty, is never followed, whatever the phone sends.
+      if (t.person && (!t.share || t.status === 'offline')) return {}
+      const old = !t.seen_at || Date.parse(now) - Date.parse(t.seen_at) > 240e3
+      if (distanceM(t, a) < 60 && !(t.person && old)) return {}
+      d.edit('teams', t.id, { lat: a.lat, lng: a.lng, ...(t.person ? { seen_at: now } : {}) })
       break
     }
     case 'road_blocked': {
@@ -380,7 +428,7 @@ export function act(w: World, a: Action, who: Actor, now: string): Patch {
       } else {
         const r = a.row
         if (!r.name || r.lat == null || r.lng == null || !r.capacity) return no('নাম, জায়গা আর ধারণক্ষমতা লাগবে', 'Name, place and capacity are needed')
-        d.put('teams', { id: newId(), mode: w.mode, name: r.name.slice(0, 80), kind: r.kind ?? 'boat', capacity: Math.max(1, Math.min(200, r.capacity)), lat: r.lat, lng: r.lng, status: 'free', phone: r.phone ?? null, can_treat: !!r.can_treat, version: 1 })
+        d.put('teams', { id: newId(), mode: w.mode, name: r.name.slice(0, 80), kind: r.kind ?? 'boat', capacity: Math.max(1, Math.min(200, r.capacity)), lat: r.lat, lng: r.lng, status: 'free', phone: r.phone ?? null, can_treat: !!r.can_treat, version: 1, person: null, share: null, seen_at: null })
         refresh(c)
       }
       d.log('team', a.row.name ?? old?.name ?? null, a.row.status ?? null)
@@ -488,6 +536,37 @@ function moveArrivals(c: Ctx, id: string) {
     if (to) d.edit('shelters', to.id, { reserved: to.reserved + x.people_planned })
     d.edit('assignments', x.id, { shelter_id: to?.id ?? null, note: to ? 'new_shelter' : 'no_shelter' })
   }
+}
+
+/**
+ * The person who sent an SOS says that no help is needed any more. The case closes only when nobody else reported it.
+ * A boat that is already there finishes its work, because the people on the spot see more than a button does.
+ */
+export function withdraw(w: World, reportId: string, now: string): { patch: Patch; result: 'closed' | 'kept' | 'over' } {
+  const c = context(w, now, 'sender'), { d } = c, r = d.get('reports', reportId)
+  if (!r) return { patch: {}, result: 'over' }
+  if (r.flags.includes('withdrawn')) return { patch: {}, result: 'over' }
+  const i = d.get('incidents', r.incident_id)
+  d.put('reports', { ...r, flags: [...r.flags, 'withdrawn'], ...(i ? {} : { status: 'rejected' as const }) })
+  if (!i) { const q = d.get('processing_queue', r.id); if (q) d.put('processing_queue', { ...q, state: 'done' }); d.log('withdraw', null, 'before it became a case'); return { patch: d.patch, result: 'closed' } }
+  if (i.status !== 'open' && i.status !== 'assigned') return { patch: d.patch, result: 'over' }
+  const others = (c.byIncident.get(i.id) ?? []).some((x) => x.id !== r.id && !x.flags.includes('withdrawn')), jobs = d.all('assignments').filter((x) => x.incident_id === i.id && isActive(x))
+  if (others || jobs.some((x) => x.status === 'arrived')) { d.log('withdraw', i.code, others ? 'others still need help' : 'the team is already there'); return { patch: d.patch, result: 'kept' } }
+  for (const x of jobs) { release(c, x); d.edit('assignments', x.id, { status: 'cancelled', updated_at: now, note: 'withdrawn' }) }
+  for (const o of d.all('offers')) if (o.incident_id === i.id && o.state === 'open') d.put('offers', { ...o, state: 'gone' })
+  d.edit('incidents', i.id, { status: 'false', closed_at: now })
+  d.log('withdraw', i.code, 'the sender no longer needs help')
+  return { patch: d.patch, result: 'closed' }
+}
+/** An approved volunteer becomes a team of one, so the same rules, screens and rights work for them. */
+export function volunteerTeam(w: World, v: { id: string | null; name: string; kind: Team['kind']; phone: string | null; lat: number; lng: number; can_treat: boolean }, by: string, now: string): { patch: Patch; team_id: string } {
+  const c = context(w, now, by), { d } = c, old = d.get('teams', v.id), row = { name: v.name.slice(0, 80), kind: v.kind, phone: v.phone, can_treat: v.can_treat }
+  const id = old?.id ?? newId()
+  if (old) d.edit('teams', id, { ...row, status: old.status === 'busy' ? 'busy' : 'offline' })
+  // Off duty and not shared: the volunteer turns both on themselves.
+  else d.put('teams', { id, mode: w.mode, ...row, capacity: { boat: 6, truck: 8, ambulance: 3, foot: 2 }[v.kind], lat: v.lat, lng: v.lng, status: 'offline', org_id: null, version: 1, person: true, share: false, seen_at: null })
+  d.log('volunteer', v.name, 'approved')
+  return { patch: d.patch, team_id: id }
 }
 
 /** Teams on the way get a new route, or are released when no way is left. */

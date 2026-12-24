@@ -48,6 +48,18 @@ Built by Group 5 for YSSE INNOVATION 1.0, Problem 04 (DisasterTech). It covers a
 </tr>
 </table>
 
+## Three kinds of accounts
+
+An SOS never needs an account. An account adds the rest.
+
+| Account | How it starts | What it opens |
+|---|---|---|
+| **User** | Signs up with a mobile number | SOS with name and number, my SOS list on every phone, volunteers nearby, way to a hospital or shelter, profile |
+| **Volunteer** | Signs up, then waits. An admin phones the number and approves | Incoming SOS, cases nearby, my task, navigation, on or off duty, sharing a place (to about 1 km) only when the volunteer says so |
+| **Admin or operator** | Made only by an admin, never by sign-up | Dashboard, all SOS, map, incidents, flood monitoring, services, teams. Only an admin sees users and approves volunteers |
+
+The server and the database check the role each time. The menu only follows it.
+
 ## What it does
 
 | Step | What happens |
@@ -62,6 +74,8 @@ Built by Group 5 for YSSE INNOVATION 1.0, Problem 04 (DisasterTech). It covers a
 | **Silence** | Asks registered homes "Are you safe?" and shows areas that are unusually quiet. Silence alone never sends a boat. |
 | **Where to look first** | Every area gets a risk score with its reasons: people waiting, children, elderly and sick, the river, and quiet homes. |
 | **What to carry** | Water, food, ORS, first aid and life jackets for each case, and what the store lacks for one day. |
+| **The way to safety** | A real road route to a hospital, fire station, police station or shelter, on foot or by car, with the steps. It goes around flooded areas and closed roads that the control room knows. It never says that a way is safe. |
+| **Floods with a source** | The control room marks a flooded area with its source. It is red only after a person has checked it. Newspaper headlines are shown beside it, marked as not checked. |
 | **Alerts for everybody** | The control room publishes a warning with its source and end time. It shows on the home page. |
 | **Every SMS followed** | Arrived, read, on the map, team, safe. The reply is written for the operator and says only what is true. |
 
@@ -69,15 +83,20 @@ Built by Group 5 for YSSE INNOVATION 1.0, Problem 04 (DisasterTech). It covers a
 
 | Screen | Address | What is on it |
 |---|---|---|
+| Welcome, log in, sign up | `/`, `/login`, `/signup`, `/reset` | Shown first on a new phone, with the SOS button always there. A forgotten password is set again with a code that an admin reads out by phone |
 | Home | `/` | Alerts, your place, SOS button, 999, flood status, closed roads, nearest hospitals and open shelters, family status |
 | SOS | `/sos` | Danger, water level, people, place by GPS or marked on the map, with its address, contact, photo |
 | My SOS | `/my` | SOS number, status and every step |
-| Map | `/map` | Shelters, hospitals, closed roads, river levels, your own SOS, and a count of open SOS for each union. A second tab shows all 64 districts and 8 divisions with their official borders: search, filter, flood risk, past floods, flood alerts now and open SOS as separate layers ([how it was made and checked](docs/GIS_MAP.md)) |
+| Map | `/map` | 4,134 hospitals, clinics, fire stations, police stations and shelters of all Bangladesh from OpenStreetMap and REACH, with search, filters, details and layers. A tab for Feni with closed roads, river levels and open SOS for each union. Another tab shows all 64 districts and 8 divisions with their official borders: search, filter, flood risk, past floods, flood alerts now and open SOS as separate layers ([how it was made and checked](docs/GIS_MAP.md)) |
+| Way to safety | `/navigate` | From where, to where, distance, time, steps, warning. The last way stays on the phone |
+| Floods | `/floods` | Checked alerts, headlines of four newspapers, past floods with their sources |
+| Volunteers | `/volunteers` | Checked volunteers on duty nearby, without phone numbers |
+| Numbers and advice | `/numbers`, `/info` | Official emergency numbers with their source, and what to do in a flood. Both open without internet |
 | Family | `/family` | Family ID, QR for a second phone, members kept on the phone, emergency contacts |
 | Notifications | `/alerts` | SOS steps, warnings, family check-in |
-| Profile | `/profile` | Phone number, language, notifications, privacy, volunteer sign-in |
-| Rescue team | `/team` | Accept or refuse, one task, the route, open cases, past tasks, on or off duty, works offline |
-| Control room | `/control`, `/drill` | Overview, cases, map with filters, inbox, teams, organisations, supplies, alerts, log. The Drill needs no login |
+| Profile | `/profile` | Name, number, contact person, area, password. Language, location and notifications are in `/settings` |
+| Rescue team | `/team` | Home, incoming SOS, cases nearby, accept or refuse, one task, the route, open cases, past tasks, on or off duty, works offline |
+| Control room | `/control`, `/drill` | Dashboard, all SOS, users, volunteers, cases, map with filters, flood monitoring, services, inbox, teams, organisations, supplies, alerts, log. The Drill needs no login |
 
 Add `?mode=drill` to a citizen page to use it with made-up data.
 
@@ -133,7 +152,7 @@ ResQNet was better in 20 of 20 floods. These are computer tests, not results fro
 
 ```bash
 npm install
-npm test                      # 352 tests: engine, SMS reading, database rules, and what happens when Gemini, SMS or the internet fails
+npm test                      # 423 tests: engine, SMS reading, accounts and roles, database rules, and what happens when Gemini, SMS or the internet fails
 npm run scenarios             # the ten scenarios, writes docs/TEST_SCENARIOS.md
 npm run evaluate -- final     # makes the table above again, about one minute
 npm run livecheck -- https://your-site 1000   # the live server test, Drill data only
@@ -155,7 +174,7 @@ Full setup with database, SMS phone and e-mail: [SETUP.md](SETUP.md).
 
 ## What it cannot do yet
 
-An SOS is taken from all 64 districts, but the rescue teams, roads, unions and hospitals in it are only those of Feni, the pilot district. Elsewhere the app says so and tells people to call 999 first. It is for floods only. No control room SIM phone is connected yet, so a real SMS cannot arrive. It has not been tested with a real rescue team, has no agreement with 999, and has not been tested over satellite. River levels are typed in by an operator. The rain and river forecast is an estimate by a computer model. In the Drill, calls to 999 and Facebook posts are simulated. The full list is on the [Limits and sources](https://resqnet-bd.vercel.app/about) page.
+An SOS is taken from all 64 districts, but the prepared rescue teams, the road map inside the app and the unions are only those of Feni, the pilot district. Volunteers can sign up from every district. The list of hospitals and stations covers the country but is not complete: about one in three fire stations is in it. A mobile number is not checked by SMS, so an admin phones a volunteer before the approval. Elsewhere the app says so and tells people to call 999 first. It is for floods only. No control room SIM phone is connected yet, so a real SMS cannot arrive. It has not been tested with a real rescue team, has no agreement with 999, and has not been tested over satellite. River levels are typed in by an operator. The rain and river forecast is an estimate by a computer model. In the Drill, calls to 999 and Facebook posts are simulated. The full list is on the [Limits and sources](https://resqnet-bd.vercel.app/about) page.
 
 ## Team
 
@@ -180,4 +199,4 @@ Instructor: Chowdhury Jameul Azim, Junior Associate.
 
 ## Credits
 
-Data: OpenStreetMap contributors (ODbL), BBS / OCHA through geoBoundaries (CC BY 3.0 IGO), district borders from BBS / OCHA COD-AB (CC BY 3.0 IGO), flood risk from INFORM Bangladesh 2022 (CC BY), flood alerts from GDACS, addresses by Nominatim (OpenStreetMap), forecast by Open-Meteo (CC BY 4.0, free for non-commercial use). Built with Next.js, React, Tailwind CSS, Supabase, Leaflet, Gemini API, qrcode, jsQR, web-push and the Roboto and Noto Sans Bengali fonts. AI coding tools were used while building.
+Data: OpenStreetMap contributors (ODbL), BBS / OCHA through geoBoundaries (CC BY 3.0 IGO), district borders from BBS / OCHA COD-AB (CC BY 3.0 IGO), flood risk from INFORM Bangladesh 2022 (CC BY), flood alerts from GDACS, cyclone shelters from REACH through HDX, addresses by Nominatim (OpenStreetMap), routes by Valhalla (FOSSGIS) and OSRM, flood picture from NASA GIBS, headlines from the public feeds of Prothom Alo, Jago News 24, The Daily Star and The Business Standard, forecast by Open-Meteo (CC BY 4.0, free for non-commercial use). Built with Next.js, React, Tailwind CSS, Supabase, Leaflet, Gemini API, qrcode, jsQR, web-push and the Roboto and Noto Sans Bengali fonts. AI coding tools were used while building.

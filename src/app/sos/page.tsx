@@ -42,7 +42,7 @@ export default function Sos() {
   const [photo, setPhoto] = useState<{ blob: Blob; url: string } | null>(null), [shot, setShot] = useState<'' | 'busy' | 'bad'>('')
   const take = async (f: File) => { setShot('busy'); try { const blob = await smallPhoto(f); setPhoto((old) => { if (old) URL.revokeObjectURL(old.url); return { blob, url: URL.createObjectURL(blob) } }); setShot('') } catch { setShot('bad') } }
   // One press is one SOS: the lock stays on until the next page is open. The button is grey until the page can really answer it.
-  const [up, setUp] = useState(false), lock = useRef(false), late = useRef<ReturnType<typeof setTimeout>>(undefined), words = useGpsWords(), [back, setBack] = useState(false), sent = useRef(false)
+  const [up, setUp] = useState(false), lock = useRef(false), late = useRef<ReturnType<typeof setTimeout>>(undefined), words = useGpsWords(), [back, setBack] = useState(false), [kept, setKept] = useState(false), sent = useRef(false)
   useEffect(() => {
     const m: Mode = new URLSearchParams(location.search).get('mode') === 'drill' ? 'drill' : 'live'
     setMode(m); setUp(true)
@@ -67,9 +67,11 @@ export default function Sos() {
     water_level: water, danger: sick && danger === 'trapped' ? ('medical' as const) : danger, people: total || null, children: children || null, elderly: elderly || null, sick: sick || null,
     household_code: home?.code ?? null, phone: phone || null, raw_text: text, union_id: s ? null : union || null, ...(!s && unionById(union)?.wide && address.trim() ? { place_text: address.trim() } : {}), ...(s ? { lat: s.lat, lng: s.lng, radius_m: s.radius_m, loc_source: s.by === 'map' ? ('landmark' as const) : ('gps' as const), place_text: s === spot ? address.trim() || null : null } : {}),
   })
-  const open = (o: Outgoing) => {
-    go.push(`/my#${o.id}`)
-    if (!o.loose) late.current = setTimeout(() => location.assign(`/my#${o.id}`), 6000)
+  const open = async (o: Outgoing) => {
+    const to = `/my#${o.id}`, saved = async () => { try { return !!(await caches.match('/my')) } catch { return false } }
+    // A page that the phone does not have yet cannot be opened without a line. Then this page stays, says that the SOS is saved, and goes on trying.
+    const hop = async () => { if (navigator.onLine || (await saved())) return location.assign(to); setKept(true); late.current = setTimeout(() => void hop(), 3000) }
+    if (o.loose || navigator.onLine || (await saved())) { go.push(to); if (!o.loose) late.current = setTimeout(() => void hop(), 6000) } else void hop()
   }
   async function sos() {
     if (lock.current) return
@@ -89,7 +91,7 @@ export default function Sos() {
       const o = await writeReport(build(s), mode, photo?.blob)
       sent.current = true; dropDraft(mode)
       if (navigator.onLine) await Promise.race([sendNow(), new Promise((ok) => setTimeout(ok, 6000))])
-      gone = true; open(o)
+      gone = true; void open(o)
     } finally { if (!gone) { lock.current = false; setBusy(false) } }
   }
   async function bySms() {
@@ -100,7 +102,7 @@ export default function Sos() {
     sent.current = true; dropDraft(mode)
     await mark(o.id, { sms_opened_at: new Date().toISOString() })
     location.href = `sms:${NUMBER}${/iPhone|iPad/.test(navigator.userAgent) ? '&' : '?'}body=${encodeURIComponent(sms)}`
-    setTimeout(() => open(o), 900)
+    setTimeout(() => void open(o), 900)
   }
   const at = spot ?? (home?.lat != null ? { lat: home.lat, lng: home.lng! } : unionById(union || home?.union_id) ?? null), oddPhone = phone.trim().length > 0 && !isMobile(phone)
   const pin = useMemo(() => (at ? [{ id: 'me', kind: 'me' as const, lat: at.lat, lng: at.lng, html: mePin(), label: t('আপনার জায়গা', 'Your place') }] : []), [at?.lat, at?.lng, t]) // eslint-disable-line react-hooks/exhaustive-deps
@@ -109,6 +111,7 @@ export default function Sos() {
     <Shell title={t('SOS পাঠান', 'Send an SOS')}>
       {mode === 'drill' && <DrillBar text={t('এটি মহড়া। এখানে পাঠানো SOS আসল নয়।', 'This is a Drill. An SOS sent here is not real.')} />}
       <p className="mb-4 flex items-start gap-3 rounded bg-pale px-4 py-3 text-deep"><Icon name="info" size={22} className="mt-0.5" /><span><b>{t('তাড়া থাকলে এখনই নিচের লাল বোতাম চাপুন।', 'In a hurry? Press the red button below right now.')}</b> {t('শুধু জায়গা জানলেই SOS যাবে। বাকি ঘরগুলো না দিলেও চলবে।', 'A place is all that is needed. Everything else is optional.')}</span></p>
+      {kept && <div className="mb-4"><Note tone="bad">{t('SOS এই ফোনে জমা আছে, এখনো পাঠানো যায়নি। এই পাতা খোলা রাখুন, ইন্টারনেট এলে নিজে থেকেই যাবে। দেরি হলে ৯৯৯ এ ফোন করুন।', 'The SOS is saved on this phone and is not sent yet. Keep this page open: it goes by itself when there is internet. If it takes long, call 999.')}</Note></div>}
       <div className="space-y-4">
         {!online && <Note>{NUMBER ? t('এখন ইন্টারনেট নেই। SMS সবচেয়ে দ্রুত। সিগন্যালও না থাকলে QR দিয়ে নৌকার ফোনে দিন।', 'There is no internet now. SMS is fastest. With no signal at all, hand it to a boat by QR.') : t('এখন ইন্টারনেট নেই। SOS এই ফোনে জমা থাকবে, ইন্টারনেট এলে নিজে যাবে। নৌকা এলে QR দেখান।', 'There is no internet now. Your SOS stays on this phone and goes when internet is back. Show the QR if a boat comes.')}</Note>}
         {back && <div className="card flex items-center gap-3 px-4 py-2" role="status"><Icon name="check" size={20} className="text-leaf" /><p className="flex-1 text-[15px]">{t('আগে যা লিখেছিলেন, ফিরিয়ে আনা হয়েছে। দেখে নিন।', 'What you typed before is back. Please check it.')}</p><button type="button" className="min-h-11 px-1 text-[15px] font-semibold text-deep underline" onClick={startEmpty}>{t('নতুন করে', 'Start empty')}</button></div>}
