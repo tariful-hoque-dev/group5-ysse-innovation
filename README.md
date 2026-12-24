@@ -2,16 +2,51 @@
 
 <h3 align="center">One network for flood rescue in Bangladesh: every SOS on one map, the most urgent first, even when the internet is gone.</h3>
 
+<h3 align="center">Live: <a href="https://resqnet-bd.vercel.app">resqnet-bd.vercel.app</a></h3>
+
 <p align="center">
-<a href="https://resqnet-bd.vercel.app">Open ResQNet</a> ·
 <a href="https://resqnet-bd.vercel.app/drill">Run the Drill (no login)</a> ·
 <a href="https://resqnet-bd.vercel.app/results">Test results</a> ·
-<a href="https://resqnet-bd.vercel.app/about">Limits and sources</a>
+<a href="https://resqnet-bd.vercel.app/about">Limits and sources</a> ·
+<a href="#documents">All documents</a>
 </p>
+
+<p align="center"><a href="https://resqnet-bd.vercel.app/drill"><img src="docs/images/control-room.webp" alt="Control room in the Drill: cases sorted by priority, a map of Feni, and a suggested boat that a person approves" width="900"></a></p>
+<p align="center"><sub>The control room in the Drill. The map of Feni is real, the people are made up.</sub></p>
 
 Built by Group 5 for YSSE INNOVATION 1.0, Problem 04 (DisasterTech). It covers all 43 unions and 5 municipalities of Feni.
 
 > In danger, call **999**. ResQNet is not connected to any government rescue team yet.
+
+## Try it now
+
+<img align="right" src="docs/images/qr.png" alt="QR code of the live site" width="130">
+
+| Open | What you can do there |
+|---|---|
+| [Home](https://resqnet-bd.vercel.app) | See the app as people in Feni see it. "English" is at the top |
+| [Drill](https://resqnet-bd.vercel.app/drill) | Be the control room for a made-up flood. Press "Start the Drill", open the top case, send a boat |
+| [SOS in the Drill](https://resqnet-bd.vercel.app/sos?mode=drill) | Send a practice SOS and follow it |
+| [Rescue team practice](https://resqnet-bd.vercel.app/team?try=1) | Be the crew on the boat. It keeps working in airplane mode |
+| [Map in the Drill](https://resqnet-bd.vercel.app/map?mode=drill) | Shelters, hospitals and closed roads |
+| [Test results](https://resqnet-bd.vercel.app/results) | The numbers below, and how they were measured |
+
+**Please practise only in the Drill.** An SOS sent without `?mode=drill` goes to the real list.
+
+<table>
+<tr>
+<td><img src="docs/images/home-bn.webp" alt="Home page in Bangla with the SOS button and 999" width="210"></td>
+<td><img src="docs/images/sos.webp" alt="SOS form: what is wrong, where is the water" width="210"></td>
+<td><img src="docs/images/map.webp" alt="Map of Feni with shelters and hospitals" width="210"></td>
+<td><img src="docs/images/team.webp" alt="Rescue team page with one task and the route" width="210"></td>
+</tr>
+<tr>
+<td align="center">Home, Bangla first</td>
+<td align="center">SOS</td>
+<td align="center">Map</td>
+<td align="center">Rescue team</td>
+</tr>
+</table>
 
 ## What it does
 
@@ -134,7 +169,14 @@ It is for floods in Feni only. No control room SIM phone is connected yet, so a 
 
 Instructor: Chowdhury Jameul Azim, Junior Associate.
 
-More: [checked against the question](docs/COMPLIANCE.md) · [the four parts, one by one](docs/PILLARS.md) · [the algorithms with formulas](docs/ALGORITHMS.md) · [measured results](docs/EVALUATION.md) · [ten test scenarios](docs/TEST_SCENARIOS.md) · [security and reliability](docs/SECURITY.md) · [database design](docs/DATABASE.md) · [the 18 points and their status](docs/STATUS_18.md) · [architecture and tables](docs/ARCHITECTURE.md) · [API](docs/API.md) · [every point of the question, with proof](ANSWERS.md) · [80-point checklist](CHECKLIST.md) · [phone test report](TEST_REPORT.md) · [newest mobile round](docs/MOBILE_TEST_REPORT.md) · [test it on your phone](docs/PHONE_CHECKLIST.md) · [setup guide](SETUP.md) · [how we work together](CONTRIBUTING.md)
+## Documents
+
+| About | Read |
+|---|---|
+| The question | [Checked against the question](docs/COMPLIANCE.md) · [Every point, with proof](ANSWERS.md) · [The 18 points and their status](docs/STATUS_18.md) · [80-point checklist](CHECKLIST.md) |
+| How it is built | [The four parts](docs/PILLARS.md) · [Architecture](docs/ARCHITECTURE.md) · [Algorithms with formulas](docs/ALGORITHMS.md) · [Database](docs/DATABASE.md) · [API](docs/API.md) |
+| Tests | [Measured results](docs/EVALUATION.md) · [Ten test scenarios](docs/TEST_SCENARIOS.md) · [Phone test report](TEST_REPORT.md) · [Newest mobile round](docs/MOBILE_TEST_REPORT.md) · [Test it on your own phone](docs/PHONE_CHECKLIST.md) |
+| Safety and setup | [Security and reliability](docs/SECURITY.md) · [Setup guide](SETUP.md) · [How we work together](CONTRIBUTING.md) · [License](LICENSE) |
 
 ## Credits
 
