@@ -2,7 +2,7 @@ import { CONFIG } from './config'
 import { distanceM, findPlace, unionAt, unionById } from './geo'
 import { newId, textHash } from './id'
 import { Router } from './roads'
-import { matchScore, needsCall, priority, reliability, severity, DANGER_LABEL, WATER_LABEL, type Match } from './score'
+import { matchScore, needsCall, priority, reliability, severity, sourceKey, DANGER_LABEL, WATER_LABEL, type Match } from './score'
 import { banglaDigits, phoneKey, readText, type Details } from './text'
 import type { Audit, Danger, Household, Incident, LatLng, Link, Patch, QueueItem, Reason, Report, Table, Water, World } from './types'
 
@@ -116,9 +116,10 @@ function complete(r: Report, home: Household | undefined, read: Details | null, 
 }
 
 const worst = (rs: Report[]): Danger => {
-  let best: Danger = 'other'
-  for (const r of rs) if (r.danger && CONFIG.priority.severity[r.danger] > CONFIG.priority.severity[best]) best = r.danger
-  return best
+  // Start from nothing, not from "other": hunger weighs less than "other" and would never be named.
+  let best: Danger | null = null
+  for (const r of rs) if (r.danger && (!best || CONFIG.priority.severity[r.danger] > CONFIG.priority.severity[best])) best = r.danger
+  return best ?? 'other'
 }
 
 export type Ctx = { d: Draft; router: Router; homes: Map<string, Household>; byIncident: Map<string, Report[]> }
@@ -149,7 +150,11 @@ export function recalc(c: Ctx, id: string, why?: { bn: string; en: string }): In
     next.people = people || CONFIG.priority.defaultPeople
     next.children = pick('children') ?? 0; next.elderly = pick('elderly') ?? 0; next.sick = pick('sick') ?? 0
     const wl = [...rs].reverse().find((r) => r.water_level != null)
-    next.water_level = (spoken.find((r) => r.water_level != null) ?? wl)?.water_level ?? null
+    const saidWater = spoken.find((r) => r.water_level != null)
+    next.water_level = (saidWater ?? wl)?.water_level ?? null
+    // Two people disagree a lot about the water: plan for the worse one until somebody has checked.
+    const each = new Map(rs.filter((r) => r.water_level != null).map((r) => [sourceKey(r), r.water_level!])), seen = [...each.values()]
+    if (!saidWater && next.verify !== 'confirmed' && seen.length > 1 && Math.max(...seen) - Math.min(...seen) >= 3) next.water_level = Math.max(...seen) as Water
     const said = spoken.find((r) => r.danger)
     next.danger = said?.danger ?? worst(rs)
     if (next.sick > 0 && CONFIG.priority.severity[next.danger] < CONFIG.priority.severity.medical) next.danger = 'medical'

@@ -34,7 +34,37 @@ If Gemini or Open-Meteo is away, the dotted lines stop and everything else goes 
 6. **Suggest** team, route, shelter and what to carry, for all teams together (Hungarian method).
 7. **A person approves.** The crew accepts, or says why it cannot go, and the plan is made again.
 
+Every formula is in [ALGORITHMS.md](ALGORITHMS.md).
+
+## The way of one SOS
+
+```mermaid
+sequenceDiagram
+  participant P as Citizen's phone
+  participant S as Server
+  participant D as Database
+  participant E as Engine
+  participant O as Control room
+  participant T as Rescue crew
+  P->>P: make the ID, save on the phone, show "waiting"
+  P->>S: SOS with the ID (again and again until answered)
+  S->>D: report and queue place, together
+  S-->>P: these IDs are saved
+  P->>P: show "received"
+  S->>E: read the words, join, score, plan
+  E->>D: case, reasons, links (with version check)
+  D-->>O: a new case appears
+  O->>S: a person approves a team
+  S->>D: task, reserved places, log, all or nothing
+  D-->>T: the task appears
+  T->>S: accepted, on the way, arrived, rescued (kept on the phone without network)
+  P->>S: what is the state?
+  S-->>P: team sent, on the way, rescued
+```
+
 ## Tables
+
+The rules inside the database and the checks on incoming data are in [DATABASE.md](DATABASE.md).
 
 ```mermaid
 erDiagram
@@ -80,10 +110,18 @@ Every team, case, shelter, store item and task has a version number. If two peop
 
 ## Growing
 
-- The engine has no server code in it, so it can move to stronger servers without changes.
-- The desk loads the last 3 days and what is still open; older log pages are fetched one by one.
-- New districts need new border and road files in `src/data/`; the code does not change.
-- Before real use: a paid database plan with daily backups, a monitored server, an independent security review. On the free plan, a copy can be made by hand with `supabase db dump`.
+What we know: 1,000 reports at once were on the live map after 11 seconds, on free servers, and 3,000 went through a local Postgres with none lost. What we have not tried: more than that, or many operators at the same time.
+
+| When this grows | What gives way first | What to do |
+|---|---|---|
+| Reports per minute | One worker reads them in turn | One worker per district. The queue already hands out groups safely |
+| Open cases on one desk | Loading all of them on each change | One desk per upazila, and send only what changed |
+| Teams and cases in one plan | Pairing time grows with the cube of the number (0.07 s for 583 cases now) | Plan each upazila on its own |
+| Districts | Only Feni is drawn | New border and road files in `src/data/`; the code does not change |
+| Other disasters | Water depth is part of the rules | New danger kinds and weights, tested with people who know them |
+| Being trusted with lives | Free plan: no backups, one database | A paid plan with daily backups, a second database, monitoring, an independent security review |
+
+The engine has no server code in it, so it can move to stronger servers without changes. The desk loads the last 3 days and what is still open; older log pages come one by one.
 
 ## Why these tools
 

@@ -1,0 +1,448 @@
+{
+ "madeAt": "2026-12-24T01:13:15.048Z",
+ "rows": [
+  {
+   "id": "S1.1",
+   "scenario": "Normal emergency",
+   "objective": "The SOS is stored before the phone hears \"received\"",
+   "input": "5 people, 2 children, water at the roof, GPS, phone number",
+   "expected": "HTTP 200, the ID under \"received\", 1 row in the database",
+   "actual": "HTTP 200, received true, 1 row",
+   "result": "PASS"
+  },
+  {
+   "id": "S1.2",
+   "scenario": "Normal emergency",
+   "objective": "The engine makes a case with a place, a priority and reasons",
+   "input": "The same SOS",
+   "expected": "A case in Fulgazi, named Critical or High, with reasons for both scores",
+   "actual": "FUL-001, fulgazi, priority 54 (high), reliability 53, 5 + 2 reasons",
+   "result": "PASS"
+  },
+  {
+   "id": "S1.3",
+   "scenario": "Normal emergency",
+   "objective": "The control room gets a suggestion with reasons",
+   "input": "1 boat with 8 seats, 1 shelter with 60 places",
+   "expected": "Boat 1 to Fulgazi School, with reasons, nothing sent yet",
+   "actual": "Boat 1 to Fulgazi School: Arrives in about 6 minutes; Room for 8, needed for 5. Tasks: 0",
+   "result": "PASS"
+  },
+  {
+   "id": "S1.4",
+   "scenario": "Normal emergency",
+   "objective": "Admin sends, crew works, and the family sees every step",
+   "input": "Approve, accept, on the way, arrived, 5 rescued",
+   "expected": "The crew sees 1 task; the family sees open, approved, on_way, arrived, done/rescued",
+   "actual": "Crew sees 1 task; family saw open, approved, on_way, arrived, done/rescued",
+   "result": "PASS"
+  },
+  {
+   "id": "S1.5",
+   "scenario": "Normal emergency",
+   "objective": "The books agree at the end",
+   "input": "The finished task",
+   "expected": "Shelter 5 inside and 0 reserved, boat free, case rescued with 5 people",
+   "actual": "Shelter 5 inside, 0 reserved; boat free; case rescued with 5",
+   "result": "PASS"
+  },
+  {
+   "id": "S2.1",
+   "scenario": "Duplicate SOS",
+   "objective": "Four people report the same house",
+   "input": "4 phones within 75 m, 6 people, water at the chest; one carried by a boat",
+   "expected": "1 case, 4 reports kept, 4 separate sources",
+   "actual": "1 case, 4 reports kept, 4 sources, reliability 77",
+   "result": "PASS"
+  },
+  {
+   "id": "S2.2",
+   "scenario": "Duplicate SOS",
+   "objective": "Each join has a number behind it",
+   "input": "The same reports",
+   "expected": "3 joins, each at 67% or more",
+   "actual": "Match 93%, 93%, 93%",
+   "result": "PASS"
+  },
+  {
+   "id": "S2.3",
+   "scenario": "Duplicate SOS",
+   "objective": "A different emergency close by stays separate, and the reason is shown",
+   "input": "2 people, 1 sick, water at the knee, about 300 m away",
+   "expected": "2 cases, with the reasons",
+   "actual": "2 cases. 41% match: 290 m apart; 0 minutes apart; Different danger: sick or injured and trapped; People: 2 and 6",
+   "result": "PASS"
+  },
+  {
+   "id": "S2.4",
+   "scenario": "Duplicate SOS",
+   "objective": "The same words from two places are two emergencies",
+   "input": "The same sentence from Fulgazi and Sonagazi",
+   "expected": "Two different cases",
+   "actual": "FUL-003 and SON-004",
+   "result": "PASS"
+  },
+  {
+   "id": "S2.5",
+   "scenario": "Duplicate SOS",
+   "objective": "One post copied five times is one source",
+   "input": "The same Facebook text typed in 5 times",
+   "expected": "1 case, 1 source, marked as copied",
+   "actual": "1 case, 1 source, The same text was copied",
+   "result": "PASS"
+  },
+  {
+   "id": "S3.1",
+   "scenario": "Conflicting reports",
+   "objective": "Two neighbours disagree about the water",
+   "input": "First \"roof\", then another phone says \"ankle\", same house",
+   "expected": "1 case, marked Conflicting, with the reason",
+   "actual": "1 case, \"conflicting\", The reports contradict each other (-12)",
+   "result": "PASS"
+  },
+  {
+   "id": "S3.2",
+   "scenario": "Conflicting reports",
+   "objective": "Until somebody checks, the plan is made for the worse of the two",
+   "input": "The same case",
+   "expected": "Water stays at the roof, the case stays Critical or High",
+   "actual": "Water level 5 then 5, priority 19 then 20 (high)",
+   "result": "PASS"
+  },
+  {
+   "id": "S3.3",
+   "scenario": "Conflicting reports",
+   "objective": "A phone call settles it",
+   "input": "The operator calls, sets \"knee\" and presses Confirmed",
+   "expected": "Water at the knee, Verified, the check is written down",
+   "actual": "Water level 2, \"verified\", 1 check by operator",
+   "result": "PASS"
+  },
+  {
+   "id": "S3.4",
+   "scenario": "Conflicting reports",
+   "objective": "When the difference is too big, a person is asked",
+   "input": "3 people, then 20 people from the same spot",
+   "expected": "Not joined by the machine; the Inbox asks",
+   "actual": "Report is \"review\", 65% match",
+   "result": "PASS"
+  },
+  {
+   "id": "S3.5",
+   "scenario": "Conflicting reports",
+   "objective": "A rumour is not treated as a fact",
+   "input": "One Facebook post: \"200 people drowning in Sonagazi\"",
+   "expected": "May be misleading, call first, counted as 20, no team suggested, not deleted",
+   "actual": "\"misleading\", Call to verify first; People, counted as 20 until somebody confirms; case open",
+   "result": "PASS"
+  },
+  {
+   "id": "S4.1",
+   "scenario": "Inaccurate location",
+   "objective": "Only the union is known",
+   "input": "No GPS, \"Munshirhat\" chosen from the list",
+   "expected": "A wide circle on the map, no boat, one question to ask",
+   "actual": "Circle 2236 m, 0 suggestions, \"Location is vague, ask one question\"",
+   "result": "PASS"
+  },
+  {
+   "id": "S4.2",
+   "scenario": "Inaccurate location",
+   "objective": "The operator corrects the place by hand",
+   "input": "A tap on the map during the call",
+   "expected": "The circle shrinks and a boat is suggested",
+   "actual": "Circle 80 m, 1 suggestion, 4 min",
+   "result": "PASS"
+  },
+  {
+   "id": "S4.3",
+   "scenario": "Inaccurate location",
+   "objective": "GPS outside the area is not believed",
+   "input": "A point in Paris, union Lemua chosen",
+   "expected": "The union is used instead",
+   "actual": "Union lemua, source union",
+   "result": "PASS"
+  },
+  {
+   "id": "S4.4",
+   "scenario": "Inaccurate location",
+   "objective": "No place at all",
+   "input": "\"I do not know where I am, please help\"",
+   "expected": "Not lost: a case without a place that asks for a call, and no boat",
+   "actual": "Case FNI-003: \"Location unknown, call first\"",
+   "result": "PASS"
+  },
+  {
+   "id": "S4.5",
+   "scenario": "Inaccurate location",
+   "objective": "Two vague reports are never joined by the machine",
+   "input": "A second report that names only Lemua",
+   "expected": "A separate case",
+   "actual": "FEN-002 and FEN-004",
+   "result": "PASS"
+  },
+  {
+   "id": "S5.1",
+   "scenario": "Several emergencies at once",
+   "objective": "Six different emergencies arrive in the same second",
+   "input": "House collapsing, 6 people, 3 children; Drowning, 4 people; Sick person, 3 people; Trapped, 8 people, water at the waist; Trapped, 2 people, water at the knee; No food, 5 people, water at the ankle",
+   "expected": "6 cases; collapsing house and drowning first, hunger and knee-deep water last",
+   "actual": "House collapsing, 6 people, 3 children: 72 (critical); Drowning, 4 people: 52 (high); Trapped, 8 people, water at the waist: 48 (high); Sick person, 3 people: 36 (high); Trapped, 2 people, water at the knee: 10 (low); No food, 5 people, water at the ankle: 9 (low)",
+   "result": "PASS"
+  },
+  {
+   "id": "S5.2",
+   "scenario": "Several emergencies at once",
+   "objective": "Six boats are free",
+   "input": "6 boats, one with first aid",
+   "expected": "One boat for each case that a boat can reach, and first aid goes to the sick person",
+   "actual": "5 suggestions, 5 different boats; the sick person gets Boat 6 (Arrives in about 11 minutes; Room for 10, needed for 3; Carries medical supplies); No team can reach it: not enough water for a boat",
+   "result": "PASS"
+  },
+  {
+   "id": "S6.1",
+   "scenario": "Not enough teams",
+   "objective": "Six cases, two boats",
+   "input": "The six cases above, Boat A and Boat B with 8 seats each",
+   "expected": "2 suggestions for danger to life, 4 cases wait and each one says why",
+   "actual": "Goes: House collapsing, 6 people, 3 children and Drowning, 4 people. Waits: Sick person, 3 people (The free teams are needed more elsewhere. You can still choose one yourself); Trapped, 8 people, water at the waist (The free teams are needed more elsewhere. You can still choose one yourself); Trapped, 2 people, water at the knee (The free teams are needed more elsewhere. You can still choose one yourself); No food, 5 people, water at the ankle (No team can reach it: not enough water for a boat)",
+   "result": "PASS"
+  },
+  {
+   "id": "S6.2",
+   "scenario": "Not enough teams",
+   "objective": "Both boats are away",
+   "input": "The two suggestions approved",
+   "expected": "No third team is invented; the rest stay on the list",
+   "actual": "0 suggestions, 4 waiting: Every suitable team is busy; No team can reach it: not enough water for a boat",
+   "result": "PASS"
+  },
+  {
+   "id": "S6.3",
+   "scenario": "Not enough teams",
+   "objective": "One boat comes back",
+   "input": "Boat A finishes",
+   "expected": "It is suggested at once for the next best case",
+   "actual": "Next: Trapped, 8 people, water at the waist, arrives in about 12 minutes",
+   "result": "PASS"
+  },
+  {
+   "id": "S6.4",
+   "scenario": "Not enough teams",
+   "objective": "One boat is too small",
+   "input": "14 people, boats with 6 and 10 seats",
+   "expected": "Both boats go, and together they take all 14",
+   "actual": "Small takes 6, Large takes 8",
+   "result": "PASS"
+  },
+  {
+   "id": "S6.5",
+   "scenario": "Not enough teams",
+   "objective": "The nearest boat is not always sent, and the reason is written",
+   "input": "A sick person; the nearer boat has no first aid",
+   "expected": "The boat with first aid, and why",
+   "actual": "Has first aid: Arrives in about 11 minutes; Room for 8, needed for 3; Carries medical supplies; Near, no first aid is closer (3 min), but it has no medical supplies",
+   "result": "PASS"
+  },
+  {
+   "id": "S7.1",
+   "scenario": "Conditions change",
+   "objective": "The water rises",
+   "input": "The same phone: knee, later roof",
+   "expected": "Priority goes up, trust does not fall, the change is explained",
+   "actual": "Priority 24 then 32, reliability 53 then 53, \"Water knee to roof\"",
+   "result": "PASS"
+  },
+  {
+   "id": "S7.2",
+   "scenario": "Conditions change",
+   "objective": "The way is blocked while the boat is moving",
+   "input": "The crew presses \"Blocked\" halfway",
+   "expected": "A new way around, or the boat is released and the case is open again",
+   "actual": "Task on_way (new_route), 22 min before, 31 min now, 1 closed way on every map",
+   "result": "PASS"
+  },
+  {
+   "id": "S7.3",
+   "scenario": "Conditions change",
+   "objective": "A much worse case appears while the only boat is under way",
+   "input": "2 people at the knee; then 7 people drowning nearby",
+   "expected": "The system offers to move the boat and does not move it by itself",
+   "actual": "Going to FUL-002 would help about 17.1 times more; the task is still \"approved\" for the first case",
+   "result": "PASS"
+  },
+  {
+   "id": "S7.4",
+   "scenario": "Conditions change",
+   "objective": "The operator agrees",
+   "input": "Press \"Move\"",
+   "expected": "The boat goes to the worse case, the first case is open again",
+   "actual": "First case open, worse case assigned",
+   "result": "PASS"
+  },
+  {
+   "id": "S8.1",
+   "scenario": "Network failure",
+   "objective": "No network, then a good one",
+   "input": "40 phones, 79 SOS written with no network",
+   "expected": "All arrive, each once, and no phone says \"received\" too early",
+   "actual": "79 of 79 arrived, 79 rows, 0 answers lost after saving, 0 false \"received\"; on average 1 tries, at most 1",
+   "result": "PASS"
+  },
+  {
+   "id": "S8.2",
+   "scenario": "Network failure",
+   "objective": "A bad network: 30% of requests and 30% of answers are lost",
+   "input": "40 phones, 79 SOS written with no network",
+   "expected": "All arrive, each once, and no phone says \"received\" too early",
+   "actual": "79 of 79 arrived, 79 rows, 15 answers lost after saving, 0 false \"received\"; on average 1.9 tries, at most 7",
+   "result": "PASS"
+  },
+  {
+   "id": "S8.3",
+   "scenario": "Network failure",
+   "objective": "A bad network: 60% of requests and 60% of answers are lost",
+   "input": "40 phones, 79 SOS written with no network",
+   "expected": "All arrive, each once, and no phone says \"received\" too early",
+   "actual": "79 of 79 arrived, 79 rows, 72 answers lost after saving, 0 false \"received\"; on average 6.1 tries, at most 20",
+   "result": "PASS"
+  },
+  {
+   "id": "S9.1",
+   "scenario": "Who may do what",
+   "objective": "Nobody without a valid sign-in can decide",
+   "input": "Approve with no token, then with a made-up one",
+   "expected": "HTTP 401 twice, no task",
+   "actual": "HTTP 401 and 401, 0 tasks",
+   "result": "PASS"
+  },
+  {
+   "id": "S9.2",
+   "scenario": "Who may do what",
+   "objective": "Crew and volunteers cannot do the work of the control room",
+   "input": "Approve by a crew and a volunteer; \"False\" by a crew",
+   "expected": "Refused three times",
+   "actual": "HTTP 409, 409, 409: \"Your role does not allow this\"",
+   "result": "PASS"
+  },
+  {
+   "id": "S9.3",
+   "scenario": "Who may do what",
+   "objective": "A crew cannot touch the task of another crew",
+   "input": "Boat 2 tries to finish the task of Boat 1",
+   "expected": "Refused, the task does not change",
+   "actual": "HTTP 409: \"This task belongs to another team\", task approved",
+   "result": "PASS"
+  },
+  {
+   "id": "S9.4",
+   "scenario": "Who may do what",
+   "objective": "Only an admin makes accounts, resets the Drill or trusts an organisation",
+   "input": "The same requests by an operator, a crew and a volunteer",
+   "expected": "HTTP 403 or refused",
+   "actual": "Accounts 403, 403, 403; Drill 403; organisation 409",
+   "result": "PASS"
+  },
+  {
+   "id": "S9.5",
+   "scenario": "Who may do what",
+   "objective": "The database itself hides private data",
+   "input": "The same question to the database by an operator, the crew and a volunteer",
+   "expected": "Operator 2 cases, crew only its own, volunteer none",
+   "actual": "Cases and reports: operator 2/2, crew 1/1, volunteer 0/0",
+   "result": "PASS"
+  },
+  {
+   "id": "S9.6",
+   "scenario": "Who may do what",
+   "objective": "The public sees no private data, and no browser can write",
+   "input": "Read reports without sign-in; write a table as admin; ask for the SOS status",
+   "expected": "Refused, refused, and a status without name or phone",
+   "actual": "\"permission denied for table reports\"; \"permission denied for table incidents\"; status holds a name or phone: false",
+   "result": "PASS"
+  },
+  {
+   "id": "S10.1",
+   "scenario": "Data integrity",
+   "objective": "The same SOS sent ten times",
+   "input": "6 times in a row, 4 times at once",
+   "expected": "1 report, 1 case, 1 link",
+   "actual": "1 report, 1 case, 1 link",
+   "result": "PASS"
+  },
+  {
+   "id": "S10.2",
+   "scenario": "Data integrity",
+   "objective": "Two operators press \"Send\" at the same moment",
+   "input": "The same boat and case, twice",
+   "expected": "One task, 4 places reserved, the second is told why",
+   "actual": "HTTP 200 and 409, 1 task, 4 reserved. \"That team is no longer free\"",
+   "result": "PASS"
+  },
+  {
+   "id": "S10.3",
+   "scenario": "Data integrity",
+   "objective": "Steps in the wrong order or twice",
+   "input": "\"On the way\" after \"Arrived\"; \"Done\" twice; cancel after the end",
+   "expected": "The task never goes back, and 4 people are counted once",
+   "actual": "After \"on the way\": arrived; at the end done; cancel HTTP 409, refuse HTTP 409; rescued 4, shelter 4",
+   "result": "PASS"
+  },
+  {
+   "id": "S10.4",
+   "scenario": "Data integrity",
+   "objective": "Everybody sees the same end",
+   "input": "The finished task on the three screens",
+   "expected": "Control room, crew and family agree",
+   "actual": "Control room: rescued, 4; crew: done, 4; family: rescued, done",
+   "result": "PASS"
+  },
+  {
+   "id": "S10.5",
+   "scenario": "Data integrity",
+   "objective": "Every decision is written down and cannot be removed",
+   "input": "Try to delete the log with the highest rights",
+   "expected": "Refused, the entries are still there",
+   "actual": "\"audit log cannot be changed\", 19 entries",
+   "result": "PASS"
+  }
+ ],
+ "sync": [
+  {
+   "loss": 0,
+   "phones": 40,
+   "sos": 79,
+   "delivered": 79,
+   "stored": 79,
+   "twice": 0,
+   "wrong": 0,
+   "lostAnswers": 0,
+   "meanTries": 1,
+   "mostTries": 1
+  },
+  {
+   "loss": 0.3,
+   "phones": 40,
+   "sos": 79,
+   "delivered": 79,
+   "stored": 79,
+   "twice": 0,
+   "wrong": 0,
+   "lostAnswers": 15,
+   "meanTries": 1.9,
+   "mostTries": 7
+  },
+  {
+   "loss": 0.6,
+   "phones": 40,
+   "sos": 79,
+   "delivered": 79,
+   "stored": 79,
+   "twice": 0,
+   "wrong": 0,
+   "lostAnswers": 72,
+   "meanTries": 6.1,
+   "mostTries": 20
+  }
+ ]
+}

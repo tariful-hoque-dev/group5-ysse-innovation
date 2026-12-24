@@ -1,6 +1,6 @@
 # ResQNet: 80 points, one by one
 
-Checked on 24 December 2026 against the code, the 210 automated tests and the live site.
+Checked on 24 December 2026 against the code, the 224 automated tests and the live site.
 
 - **Done**: built and tested.
 - **Done, needs a real phone**: built and tested on a computer. The last proof needs a real phone, SIM card or mail account.
@@ -121,7 +121,7 @@ Live site: <https://resqnet-bd.vercel.app>. The Drill at [/drill](https://resqne
 | 68 | SMS fails | Done | Wrong key, server down, phone stopped: 6 tests |
 | 69 | No team, medicine or shelter | Done | `tests/areas.test.ts` |
 | 70 | 1,000 reports | Done | Live server: saved in 2.5 s, on the map in 11 s, 0 lost |
-| 71 | First come, first served against ResQNet | Done | 313 against 175 minutes in severe cases (computer test) |
+| 71 | First come, first served against ResQNet | Done | 313 against 176 minutes in severe cases (computer test) |
 | 72 | Results page | Done | `/results` |
 | 73 | Test evidence | Done | `/results` lists every test. Made by `npm run proof` |
 

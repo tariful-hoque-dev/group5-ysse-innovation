@@ -1,5 +1,5 @@
 {
- "madeAt": "2026-12-24T00:34:31.211Z",
+ "madeAt": "2026-12-24T01:12:50.898Z",
  "seeds": 20,
  "busy": {
   "setup": {
@@ -25,33 +25,54 @@
     "incidents": 41.8,
     "people60": 68.4,
     "people120": 132.3,
-    "people": 270.7
+    "people": 270.7,
+    "busy": 95.9,
+    "perTrip": 3
    },
    "fcfs_incidents": {
-    "meanWaitAll": 246.8,
-    "meanWaitGrave": 253.7,
-    "p90Grave": 429.1,
+    "meanWaitAll": 246.3,
+    "meanWaitGrave": 252.3,
+    "p90Grave": 427.2,
     "graveIn60": 10.4,
     "wasted": 23.4,
     "trips": 81.6,
-    "never": 2.9,
+    "never": 2.8,
     "incidents": 41.8,
     "people60": 87,
-    "people120": 162.3,
-    "people": 270.7
+    "people120": 162.9,
+    "people": 270.7,
+    "busy": 85.7,
+    "perTrip": 3.1
+   },
+   "nearest": {
+    "meanWaitAll": 233.2,
+    "meanWaitGrave": 232.5,
+    "p90Grave": 488.2,
+    "graveIn60": 11.1,
+    "wasted": 48.9,
+    "trips": 100.7,
+    "never": 6.2,
+    "incidents": 41.8,
+    "people60": 89.7,
+    "people120": 176,
+    "people": 270.7,
+    "busy": 89.5,
+    "perTrip": 2.6
    },
    "resqnet": {
-    "meanWaitAll": 178.3,
-    "meanWaitGrave": 175.2,
-    "p90Grave": 360.2,
+    "meanWaitAll": 178.6,
+    "meanWaitGrave": 175.9,
+    "p90Grave": 359.9,
     "graveIn60": 16.5,
-    "wasted": 20.2,
-    "trips": 70.4,
+    "wasted": 19,
+    "trips": 69.3,
     "never": 2.6,
     "incidents": 41.8,
-    "people60": 116.3,
-    "people120": 230,
-    "people": 270.7
+    "people60": 115.8,
+    "people120": 230.4,
+    "people": 270.7,
+    "busy": 74.8,
+    "perTrip": 3.7
    }
   },
   "better": 20
@@ -80,64 +101,109 @@
     "incidents": 121.8,
     "people60": 63.9,
     "people120": 138.9,
-    "people": 785.4
+    "people": 785.4,
+    "busy": 97.8,
+    "perTrip": 3.4
    },
    "fcfs_incidents": {
-    "meanWaitAll": 420.1,
-    "meanWaitGrave": 421,
-    "p90Grave": 534.9,
+    "meanWaitAll": 420.8,
+    "meanWaitGrave": 421.8,
+    "p90Grave": 534.8,
     "graveIn60": 3.7,
-    "wasted": 22.8,
-    "trips": 96.7,
+    "wasted": 23,
+    "trips": 96.6,
     "never": 76,
     "incidents": 121.8,
-    "people60": 86.7,
-    "people120": 179.4,
-    "people": 785.4
+    "people60": 86.6,
+    "people120": 178.8,
+    "people": 785.4,
+    "busy": 98.3,
+    "perTrip": 3.1
+   },
+   "nearest": {
+    "meanWaitAll": 419.7,
+    "meanWaitGrave": 412.4,
+    "p90Grave": 568.8,
+    "graveIn60": 3.9,
+    "wasted": 57,
+    "trips": 114.8,
+    "never": 91.1,
+    "incidents": 121.8,
+    "people60": 92.2,
+    "people120": 187.5,
+    "people": 785.4,
+    "busy": 98.4,
+    "perTrip": 2.7
    },
    "resqnet": {
-    "meanWaitAll": 343.9,
-    "meanWaitGrave": 335.3,
-    "p90Grave": 555.2,
-    "graveIn60": 6.2,
-    "wasted": 12.8,
-    "trips": 111.8,
-    "never": 53.7,
+    "meanWaitAll": 345,
+    "meanWaitGrave": 335.8,
+    "p90Grave": 555.9,
+    "graveIn60": 6.3,
+    "wasted": 12.9,
+    "trips": 110.8,
+    "never": 54.1,
     "incidents": 121.8,
     "people60": 160.8,
-    "people120": 365.9,
-    "people": 785.4
+    "people120": 362.1,
+    "people": 785.4,
+    "busy": 98.3,
+    "perTrip": 5.1
    }
   },
   "better": 20
  },
  "dup": {
-  "precision": 93.4,
-  "recall": 61.1,
-  "tp": 2493,
-  "fp": 177,
-  "fn": 1587,
-  "asked": 511,
-  "askedRight": 183,
+  "precision": 93.3,
+  "recall": 61.4,
+  "f1": 74.1,
+  "tp": 2505,
+  "fp": 179,
+  "fn": 1575,
+  "stp": 2700,
+  "sfp": 2054,
+  "sfn": 1380,
+  "exact": 2603,
+  "exactFound": 2502,
+  "asked": 522,
+  "askedRight": 188,
   "reports": 4000,
   "truth": 1845,
-  "incidents": 2503
+  "incidents": 2498,
+  "exactRecall": 96.1,
+  "simple": {
+   "precision": 56.8,
+   "recall": 66.2,
+   "f1": 61.1
+  }
  },
  "scores": {
-  "reliabilityAuc": 87.2,
+  "reliabilityAuc": 87.1,
   "falseAlarms": 108,
   "falseCalledFirst": 100,
-  "realIncidents": 2395,
-  "realCalledFirst": 21,
+  "realIncidents": 2390,
+  "realCalledFirst": 21.1,
   "severe": 1703,
-  "severeNamedHigh": 95.7,
-  "others": 692,
-  "othersNamedHigh": 42.2
+  "severeNamedHigh": 95.6,
+  "others": 687,
+  "othersNamedHigh": 41.9,
+  "callFirst": {
+   "precision": 17.6,
+   "recall": 100,
+   "f1": 30
+  },
+  "severeNamed": {
+   "precision": 85,
+   "recall": 95.6,
+   "f1": 90
+  },
+  "falseDoubted": 98.1,
+  "realDoubted": 5.5
  },
  "speed": {
-  "readMs": 918,
-  "planMs": 76,
-  "incidents": 584
+  "readMs": 932,
+  "planMs": 73,
+  "incidents": 583
  },
  "settings": {
   "linkAt": 0.67,

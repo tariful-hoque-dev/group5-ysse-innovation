@@ -66,8 +66,11 @@ export function matchScore(r: Report, inc: Incident, linked: Report[]): Match {
     { key: 'time', bn: `${banglaDigits(Math.round(when * 60))} মিনিটের ব্যবধান`, en: `${Math.round(when * 60)} minutes apart` },
   )
   if (danger === 1) reasons.push({ key: 'danger', bn: 'একই ধরনের বিপদ', en: 'Same kind of danger' })
+  else if (r.danger) reasons.push({ key: 'other_danger', bn: `বিপদ আলাদা: ${DANGER_LABEL[r.danger].bn} ও ${DANGER_LABEL[inc.danger].bn}`, en: `Different danger: ${DANGER_LABEL[r.danger].en.toLowerCase()} and ${DANGER_LABEL[inc.danger].en.toLowerCase()}` })
   if (both) reasons.push({ key: 'people', bn: `মানুষ: ${banglaDigits(r.people!)} ও ${banglaDigits(inc.people)}`, en: `People: ${r.people} and ${inc.people}` })
   if (like > 0.35) reasons.push({ key: 'text', bn: 'লেখা প্রায় একই', en: 'Very similar words' })
+  if (otherHome) reasons.push({ key: 'other_home', bn: 'আলাদা নিবন্ধিত বাড়ি', en: 'Different registered homes' })
+  if (dist === 0) reasons.push({ key: 'too_far', bn: 'এত দূরে হলে এক ঘটনা ধরা হয় না', en: 'Too far apart to be one incident' })
   return { score: clamp(score, 0, 1), reasons, sure: false, vague }
 }
 

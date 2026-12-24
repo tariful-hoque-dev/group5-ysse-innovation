@@ -1,6 +1,7 @@
 'use client'
 import R from '@/data/results.json'
 import liveJson from '@/data/live.json'
+import evidence from '@/data/evidence.json'
 import { SCENARIOS } from '@/data/scenarios'
 import testsJson from '@/data/tests.json'
 import { useLang } from '@/lib/lang'
@@ -9,13 +10,13 @@ import { Shell } from '@/ui/kit'
 
 const live = liveJson as { madeAt?: string; reports?: number; lost?: number; saveSeconds?: number; allReadSeconds?: number; onMap?: number; appSeconds?: number }
 const T = testsJson as unknown as { madeAt: string; total: number; passed: number; groups: Record<string, [string, number][]> }
-type Way = 'fcfs_reports' | 'fcfs_incidents' | 'resqnet'
+type Way = 'fcfs_reports' | 'fcfs_incidents' | 'nearest' | 'resqnet'
 type Load = typeof R.busy
 export default function Results() {
   const { t, n } = useLang(), f = (x: number) => n(Math.round(x))
-  const NAME: Record<Way, string> = { fcfs_reports: t('যে আগে এসেছে সে আগে', 'First come, first served'), fcfs_incidents: t('একই নিয়ম, তবে একই ঘটনার রিপোর্ট জোড়া লাগানো', 'The same rule, with duplicate reports joined'), resqnet: 'ResQNet' }
+  const NAME: Record<Way, string> = { fcfs_reports: t('যে আগে এসেছে সে আগে', 'First come, first served'), fcfs_incidents: t('একই নিয়ম, তবে একই ঘটনার রিপোর্ট জোড়া লাগানো', 'The same rule, with duplicate reports joined'), nearest: t('আমাদের অগ্রাধিকার, তবে সবচেয়ে কাছের দল', 'Our priority, but simply the nearest team'), resqnet: 'ResQNet' }
   const Bars = ({ load, k, unit, best }: { load: Load; k: 'meanWaitGrave' | 'people60'; unit: string; best: 'low' | 'high' }) => {
-    const v = (['fcfs_reports', 'fcfs_incidents', 'resqnet'] as const).map((w) => [w, load.table[w][k]] as const), max = Math.max(...v.map((x) => x[1]))
+    const v = (['fcfs_reports', 'fcfs_incidents', 'nearest', 'resqnet'] as const).map((w) => [w, load.table[w][k]] as const), max = Math.max(...v.map((x) => x[1]))
     return <ul className="space-y-2.5">{v.map(([w, x]) => <li key={w}><p className="flex justify-between gap-3 text-[16px] leading-snug"><span className={w === 'resqnet' ? 'font-bold' : ''}>{NAME[w]}</span><b className="tnum shrink-0">{f(x)} {unit}</b></p><div className="mt-1 h-5 bg-mist"><div className={`h-full ${w === 'resqnet' ? 'bg-leaf' : 'bg-[#a9b5c2]'}`} style={{ width: `${(x / max) * 100}%` }} /></div></li>)}<li className="text-[14px] text-soft">{best === 'low' ? t('কম হলে ভালো', 'Lower is better') : t('বেশি হলে ভালো', 'Higher is better')}</li></ul>
   }
   const cut = Math.round((1 - R.busy.table.resqnet.meanWaitGrave / R.busy.table.fcfs_reports.meanWaitGrave) * 100)
@@ -23,7 +24,7 @@ export default function Results() {
   return (
     <Shell wide title={t('পরীক্ষার ফল', 'Test results')} back="/profile">
       <h1 className="max-w-[26ch] text-[26px] font-bold text-deep sm:text-[32px]">{t(`পরীক্ষায় মারাত্মক ঘটনার অপেক্ষা ${n(cut)}% কম`, `In our tests, severe cases wait ${cut}% less`)}</h1>
-      <p className="mt-3 max-w-[62ch] text-[19px]">{t(`${n(R.seeds)}টি বানানো বন্যায় তিন নিয়মে উদ্ধার চালিয়ে দেখেছি। একই মানুষ, একই নৌকা, একই রাস্তা; শুধু কে আগে যাবে সেই সিদ্ধান্ত আলাদা। ResQNet-এর নিয়ম ঠিক করা হয়েছে অন্য বন্যা দিয়ে, এই ${n(R.seeds)}টি আগে দেখা হয়নি।`, `We ran the rescue in ${R.seeds} made-up floods, three ways. The people, boats and roads are the same; only the decision of who goes where is different. ResQNet was tuned on other floods, and had not seen these ${R.seeds} before.`)}</p>
+      <p className="mt-3 max-w-[62ch] text-[19px]">{t(`${n(R.seeds)}টি বানানো বন্যায় চার নিয়মে উদ্ধার চালিয়ে দেখেছি। একই মানুষ, একই নৌকা, একই রাস্তা; শুধু কে আগে যাবে সেই সিদ্ধান্ত আলাদা। ResQNet-এর নিয়ম ঠিক করা হয়েছে অন্য বন্যা দিয়ে, এই ${n(R.seeds)}টি আগে দেখা হয়নি।`, `We ran the rescue in ${R.seeds} made-up floods, four ways. The people, boats and roads are the same; only the decision of who goes where is different. ResQNet was tuned on other floods, and had not seen these ${R.seeds} before.`)}</p>
       <p className="mt-3 max-w-[62ch] rounded bg-sand px-4 py-3 font-medium">{t('এগুলো কম্পিউটারে চালানো পরীক্ষা, আসল উদ্ধারের ফল নয়। আসল বন্যায় ফল অন্যরকম হতে পারে।', 'These are computer tests, not results from a real rescue. A real flood may give different numbers.')}</p>
       {loads.map(([l, title]) => (
         <section key={title} className="card mt-5 p-4 sm:p-6">
@@ -33,8 +34,8 @@ export default function Results() {
             <div><h3 className="mb-3 text-[19px] font-bold">{t('মারাত্মক ঘটনায় একজন মানুষের গড় অপেক্ষা', 'Average wait of a person in a severe case')}</h3><Bars load={l} k="meanWaitGrave" unit={t('মিনিট', 'min')} best="low" /></div>
             <div><h3 className="mb-3 text-[19px] font-bold">{t('প্রথম ৩ ঘণ্টায় উদ্ধার', 'People rescued in the first 3 hours')}</h3><Bars load={l} k="people60" unit={t('জন', 'people')} best="high" /></div>
           </div>
-          <div className="mt-6 overflow-x-auto"><table className="w-full min-w-[600px] text-left text-[16px]"><thead><tr className="border-b-2 border-deep">{['', t('সব মানুষের গড় অপেক্ষা (মিনিট)', 'Average wait, everyone (min)'), t('মারাত্মক ঘটনার ৯০% শেষ হতে (মিনিট)', '90% of severe cases done in (min)'), t('বৃথা যাত্রা', 'Wasted trips'), t('মোট যাত্রা', 'All trips'), t('১০ ঘণ্টায়ও বাকি', 'Unfinished after 10 h')].map((h, i) => <th key={i} className="py-2 pr-4 align-bottom font-semibold">{h}</th>)}</tr></thead>
-            <tbody>{(['fcfs_reports', 'fcfs_incidents', 'resqnet'] as const).map((w) => { const r = l.table[w]; return <tr key={w} className={`border-b border-line ${w === 'resqnet' ? 'bg-pale font-bold' : ''}`}><th className="max-w-[210px] py-2 pr-4 pl-1 font-semibold">{NAME[w]}</th>{[r.meanWaitAll, r.p90Grave, r.wasted, r.trips, r.never].map((x, i) => <td key={i} className="tnum py-2 pr-4">{f(x)}</td>)}</tr> })}</tbody></table></div>
+          <div className="mt-6 overflow-x-auto"><table className="w-full min-w-[720px] text-left text-[16px]"><thead><tr className="border-b-2 border-deep">{['', t('সব মানুষের গড় অপেক্ষা (মিনিট)', 'Average wait, everyone (min)'), t('মারাত্মক ঘটনার ৯০% শেষ হতে (মিনিট)', '90% of severe cases done in (min)'), t('বৃথা যাত্রা', 'Wasted trips'), t('মোট যাত্রা', 'All trips'), t('১০ ঘণ্টায়ও বাকি', 'Unfinished after 10 h'), t('এক যাত্রায় উদ্ধার', 'Rescued per trip'), t('দল কাজে ছিল', 'Teams in use')].map((h, i) => <th key={i} className="py-2 pr-4 align-bottom font-semibold">{h}</th>)}</tr></thead>
+            <tbody>{(['fcfs_reports', 'fcfs_incidents', 'nearest', 'resqnet'] as const).map((w) => { const r = l.table[w]; return <tr key={w} className={`border-b border-line ${w === 'resqnet' ? 'bg-pale font-bold' : ''}`}><th className="max-w-[210px] py-2 pr-4 pl-1 font-semibold">{NAME[w]}</th>{[f(r.meanWaitAll), f(r.p90Grave), f(r.wasted), f(r.trips), f(r.never), n(r.perTrip.toFixed(1)), `${f(r.busy)}%`].map((x, i) => <td key={i} className="tnum py-2 pr-4">{x}</td>)}</tr> })}</tbody></table></div>
         </section>
       ))}
       <section className="card mt-5 p-4 sm:p-6">
@@ -45,6 +46,19 @@ export default function Results() {
           <li>{t(`যেগুলো নিজে জোড়া লাগায় তার ${f(R.dup.precision)}% ঠিক। ভুল জোড়া এক চাপে আলাদা করা যায়।`, `Of the pairs it does join, ${f(R.dup.precision)}% are right. A wrong one can be separated with one press.`)}</li>
           <li>{t('নৌকার গতি, ফোন ধরার হার আর ভুয়া খবরের সংখ্যা আমাদের ধারণা, মাপা তথ্য নয়।', 'Boat speed, how often people answer the phone and the number of false alarms are our assumptions, not measured facts.')}</li>
         </ul>
+      </section>
+      <section className="card mt-5 p-4 sm:p-6">
+        <h2 className="text-[20px] font-bold">{t('একই ঘটনা জোড়া লাগানো কতটা ঠিক', 'How well the same incident is joined')}</h2>
+        <p className="mt-1 mb-3 max-w-[62ch] text-soft">{t(`${n(R.dup.reports)}টি বানানো রিপোর্ট, ${n(R.dup.truth)}টি আসল ঘটনা, উত্তর আগে থেকে জানা। তুলনা একটি সহজ নিয়মের সাথে: ১৫০ মিটারের মধ্যে হলেই এক ঘটনা।`, `${R.dup.reports} made-up reports of ${R.dup.truth} real incidents, where the answer is known. Compared with a simple rule: closer than 150 m is the same incident.`)}</p>
+        <div className="overflow-x-auto"><table className="w-full min-w-[480px] text-left text-[16px]"><thead><tr className="border-b-2 border-deep">{['', t('জোড়া ঠিক (precision)', 'Joins that are right (precision)'), t('সব জোড়ার কত ধরা পড়ে (recall)', 'True pairs found (recall)'), 'F1'].map((h, i) => <th key={i} className="py-2 pr-4 align-bottom font-semibold">{h}</th>)}</tr></thead>
+          <tbody>{([[t('শুধু দূরত্ব', 'Distance only'), R.dup.simple], ['ResQNet', R.dup]] as const).map(([l, x], k) => <tr key={l} className={`border-b border-line ${k ? 'bg-pale font-bold' : ''}`}><th className="py-2 pr-4 pl-1 font-semibold">{l}</th>{[x.precision, x.recall, x.f1].map((v, i) => <td key={i} className="tnum py-2 pr-4">{n(v)}%</td>)}</tr>)}</tbody></table></div>
+        <p className="mt-3 max-w-[70ch] text-[18px]">{t(`দুটি রিপোর্টেরই জায়গা ঠিক জানা থাকলে ${n(R.dup.exactRecall)}% জোড়া নিজে ধরা পড়ে। বাকিটা হারায় যখন রিপোর্টে শুধু ইউনিয়নের নাম থাকে; তখন যন্ত্র জোড়া লাগায় না, মানুষ জিজ্ঞেস করে।`, `When both places are known well, ${R.dup.exactRecall}% of the pairs are found. The rest is lost when a report names only a union: then the machine does not join them, and a person asks.`)}</p>
+      </section>
+      <section className="card mt-5 p-4 sm:p-6">
+        <h2 className="text-[20px] font-bold">{t('খারাপ নেটে SOS পৌঁছায়?', 'Does an SOS arrive on a bad network?')}</h2>
+        <p className="mt-1 mb-3 max-w-[62ch] text-soft">{t('৪০টি ফোন নেট ছাড়া SOS লেখে, তারপর খারাপ নেট পায়। অ্যাপের আসল কোড আর আসল ধরনের ডাটাবেস, তবে নেটওয়ার্ক বানানো।', '40 phones write SOS reports with no network, then get a bad one. The code of the app and the database are the real ones; the network is made up.')}</p>
+        <div className="overflow-x-auto"><table className="w-full min-w-[520px] text-left text-[16px]"><thead><tr className="border-b-2 border-deep">{[t('হারানো অনুরোধ ও উত্তর', 'Requests and answers lost'), t('পৌঁছেছে', 'Arrived'), t('দুবার জমা', 'Stored twice'), t('ভুল করে “পেয়েছে” বলা', 'Said "received" too early'), t('গড় চেষ্টা', 'Tries on average')].map((h) => <th key={h} className="py-2 pr-4 align-bottom font-semibold">{h}</th>)}</tr></thead>
+          <tbody>{evidence.sync.map((x) => <tr key={x.loss} className="border-b border-line"><th className="tnum py-2 pr-4 pl-1 font-semibold">{n(Math.round(x.loss * 100))}%</th>{[`${n(x.delivered)}/${n(x.sos)}`, n(x.twice), n(x.wrong), n(x.meanTries)].map((v, i) => <td key={i} className="tnum py-2 pr-4">{v}</td>)}</tr>)}</tbody></table></div>
       </section>
       <section className="card mt-5 p-4 sm:p-6">
         <h2 className="text-[20px] font-bold">{t('দুটি নম্বর কতটা ঠিক', 'How good the two scores are')}</h2>

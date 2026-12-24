@@ -7,10 +7,12 @@ Tested on 24 December 2026, before the feature freeze. All SOS reports in these 
 | Kind of test | What it was |
 |---|---|
 | Browser simulation | Real Microsoft Edge (Chromium) on Windows 10, set to an Android user agent, touch, and phone screens. Slow, broken and missing network, GPS answers and permissions were simulated |
-| Automated tests | 210 tests of the engine, SMS reading and database rules (`npm test`), all passing |
+| Automated tests | 224 tests of the engine, SMS reading and database rules (`npm test`), all passing |
 | Direct requests | Calls to the server and the database to compare what the phone sent with what was stored |
 | Code inspection | Where marked below |
 | **Real Android phone** | **NOT TESTED.** No phone was connected. Nothing in this report is a real-device result |
+
+The ten scenarios with input, expected and real result (45 checks) are in [docs/TEST_SCENARIOS.md](docs/TEST_SCENARIOS.md).
 
 ## Result
 

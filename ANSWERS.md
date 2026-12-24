@@ -7,7 +7,7 @@ Problem 04, DisasterTech. "Drill" means https://resqnet-bd.vercel.app/drill, whi
 | # | Challenge | What we did | See it |
 |---|---|---|---|
 | 1 | Many sources | App (with a photo), SMS, QR, operator (calls, social posts), organisations, volunteers and rescue crews all become one kind of report | Drill: press "Next report". Code: `src/core/pipeline.ts` |
-| 2 | Duplicates | Distance 40%, time 15%, danger 15%, words 15%, people 15%. Sure: joined. Unsure: a person is asked | Drill > Inbox. 93.4% of joined pairs right, 61.1% of true pairs found by themselves |
+| 2 | Duplicates | Distance 40%, time 15%, danger 15%, words 15%, people 15%. Sure: joined. Unsure: a person is asked | Drill > Inbox. 93.3% of joined pairs right, 61.4% of true pairs found by themselves |
 | 3 | Reliability | A score from 5 to 99 with reasons: registered ID, separate sources, GPS, river level, copied text, contradictions | Open any incident. Tests: "reliability and priority stay separate" |
 | 4 | Map | 48 areas of Feni, roads and rivers inside the app. A circle shows how unsure a place is | Drill map, also offline |
 | 5 | Changing priority | Chance × people × severity ÷ travel time, plus waiting. Scored again on every change and every 5 minutes | The numbers under "Priority" |
@@ -34,7 +34,7 @@ Problem 04, DisasterTech. "Drill" means https://resqnet-bd.vercel.app/drill, whi
 
 **2. How should priority change with new information?** The score is always calculated again from all the reports of the incident, never adjusted by hand. If water rises from waist to chest, the case moves up at once. If a call confirms it, trust goes up and so does priority.
 
-**3. How to optimise under limited resources?** We look for the best total for all teams together, not the nearest team for the first case. In 20 made-up floods, severe cases waited 175 minutes instead of 313 with first come, first served.
+**3. How to optimise under limited resources?** We look for the best total for all teams together, not the nearest team for the first case. In 20 made-up floods, severe cases waited 176 minutes instead of 313 with first come, first served.
 
 **4. What if the location is not exact?** Every location carries a radius. GPS is about 40 m, a union name about 2 km. Above 800 m the system does not send a boat blindly. It asks one question: "Where exactly?" Two vague reports are never joined by a machine alone.
 
@@ -48,14 +48,14 @@ Problem 04, DisasterTech. "Drill" means https://resqnet-bd.vercel.app/drill, whi
 |---|---|---|
 | 1 | Problem understanding | `/about`, "How big the problem is" and "Why help comes late"; slide 2 |
 | 2 | Research | `/about`, every source was opened and read on 24 Dec 2026; slides 3 and 4 |
-| 3 | Architecture | README, diagram and "Why we built it this way"; slide 6 |
+| 3 | Architecture | README, diagram and "Why we built it this way"; slide 7 |
 | 4 | Working product | The live link and the Drill |
 | 5 | Real intelligent part | `src/core`: matching, scoring, optimising, routing. AI only reads text |
 | 6 | Data validation | `/about`, source, date, licence and limit of each dataset. Every input is checked in `src/lib/clean.ts` |
-| 7 | Tests | `npm test`: 210 tests with normal, unusual and failing cases, listed on `/results` |
+| 7 | Tests | `npm test`: 224 tests with normal, unusual and failing cases, listed on `/results`; ten scenarios with input, expected and real result in [docs/TEST_SCENARIOS.md](docs/TEST_SCENARIOS.md) |
 | 8 | Measured results | `/results`, with the weak points; `npm run evaluate -- final` |
 | 9 | Security | Row Level Security on every table, server-only writes, locked log, rate limits; `tests/db.test.ts` |
-| 10 | Future | `/about`, "The way to real use"; slide 10 |
+| 10 | Future | `/about`, "The way to real use"; slide 11 |
 
 ## What is simulated
 

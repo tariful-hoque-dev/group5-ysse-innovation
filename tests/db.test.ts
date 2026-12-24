@@ -65,6 +65,14 @@ describe('the same engine works on the real tables', () => {
     for (let k = 0; k < 3; k++) await db.query('select fail_queue($1, $2)', [[r.id], 'x'])
     expect((await db.query<{ status: string }>('select status from reports where id = $1', [r.id])).rows[0].status).toBe('person')
   })
+  it('when a worker dies in the middle, the next one takes over after its 45 seconds, and the report is not lost', async () => {
+    const r = blankReport({ mode: 'live', channel: 'app' }); await commit({ reports: [r], processing_queue: [queueFor(r)] })
+    const claim = async (token: string) => (await db.query<{ report_id: string }>('select report_id from claim_queue($1, 100)', [token])).rows.map((x) => x.report_id)
+    const one = crypto.randomUUID(), two = crypto.randomUUID(); expect(await claim(one)).toContain(r.id); expect(await claim(two)).toEqual([])
+    const left = (await db.query<{ s: number }>('select extract(epoch from expires_at - now())::float s from worker_lease')).rows[0].s; expect(left).toBeGreaterThan(40); expect(left).toBeLessThanOrEqual(45)
+    await db.query("update worker_lease set expires_at = now() - interval '1 second'"); expect(await claim(two)).toContain(r.id)
+    await db.query('select release_worker($1)', [two]); await db.query("update processing_queue set state = 'done' where report_id = $1", [r.id])
+  })
   it('a new Drill clears only Drill rows', async () => {
     const mk = (mode: 'live' | 'drill') => blankReport({ mode, channel: 'app', raw_text: 'reset test', people: 2 })
     const a = mk('live'), b = mk('drill'); await commit({ reports: [a] }); await commit({ reports: [b] })

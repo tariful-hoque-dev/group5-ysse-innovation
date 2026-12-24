@@ -136,6 +136,15 @@ export function makePlan(w: World, now: string, router = new Router(w.road_block
       ]
       if (kit) reasons.push({ key: 'kit', bn: 'চিকিৎসা সামগ্রী সাথে আছে', en: 'Carries medical supplies' })
       if (r.detour) reasons.push({ key: 'detour', bn: 'বন্ধ পথ এড়িয়ে ঘুরে যাবে', en: 'Goes around a blocked waterway' })
+      // When a closer team stays behind, say why, so nobody has to guess.
+      const closer = free.filter((x) => x.id !== t.id && !saidNo.has(x.id + i.id)).map((x) => ({ x, r: trip(x, i) })).filter((y) => y.r.ok && y.r.minutes < r.minutes - 1).sort((a, b) => (a.r as { minutes: number }).minutes - (b.r as { minutes: number }).minutes)[0]
+      if (closer) {
+        const m = Math.round((closer.r as { minutes: number }).minutes), busy = plan.suggestions.some((s) => s.team_id === closer.x.id) || pairs.some((jj, kk) => round[kk].id === closer.x.id && open[jj] && value[kk][jj] > 0)
+        const why = kit && !(closer.x.can_treat && kits.get(closer.x.id)! > 0) ? { bn: 'তার কাছে চিকিৎসা সামগ্রী নেই', en: 'it has no medical supplies' }
+          : closer.x.capacity < people ? { bn: `তার জায়গা মাত্র ${bd(closer.x.capacity)} জনের`, en: `it has room for only ${closer.x.capacity}` }
+            : busy ? { bn: 'তাকে আরেক ঘটনায় বেশি দরকার', en: 'it is needed more at another case' } : { bn: 'সব মিলিয়ে এই ভাগে বেশি উপকার', en: 'this split helps more people in total' }
+        reasons.push({ key: 'closer', bn: `${closer.x.name} আরও কাছে (${bd(m)} মিনিট), কিন্তু ${why.bn}`, en: `${closer.x.name} is closer (${m} min), but ${why.en}` })
+      }
       const warnings: Reason[] = []
       if (medic && !kit) warnings.push({ key: 'no_kit', bn: 'রোগী আছে, কিন্তু ওষুধসহ কোনো দল খালি নেই', en: 'Someone is sick, but no free team has medical supplies' })
       if (!shelter) warnings.push({ key: 'no_shelter', bn: 'কোনো আশ্রয়কেন্দ্রে এতজনের জায়গা নেই', en: 'No shelter has enough free places' })
