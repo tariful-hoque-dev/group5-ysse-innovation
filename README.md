@@ -20,8 +20,6 @@ Built by Group 5 for YSSE INNOVATION 1.0, Problem 04 (DisasterTech). It covers a
 
 ## Try it now
 
-<img align="right" src="docs/images/qr.png" alt="QR code of the live site" width="130">
-
 | Open | What you can do there |
 |---|---|
 | [Home](https://resqnet-bd.vercel.app) | See the app as people in Feni see it. "English" is at the top |
@@ -30,6 +28,7 @@ Built by Group 5 for YSSE INNOVATION 1.0, Problem 04 (DisasterTech). It covers a
 | [Rescue team practice](https://resqnet-bd.vercel.app/team?try=1) | Be the crew on the boat. It keeps working in airplane mode |
 | [Map in the Drill](https://resqnet-bd.vercel.app/map?mode=drill) | Shelters, hospitals and closed roads |
 | [Test results](https://resqnet-bd.vercel.app/results) | The numbers below, and how they were measured |
+| <img src="docs/images/qr.png" alt="QR code of the live site" width="110"> | Scan to open the live site on a phone |
 
 **Please practise only in the Drill.** An SOS sent without `?mode=drill` goes to the real list.
 
