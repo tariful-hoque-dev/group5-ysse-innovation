@@ -1,15 +1,19 @@
 import unionsJson from '../data/unions.json'
 import placesJson from '../data/places.json'
+import areasJson from '../data/areas.json'
 import type { LatLng, LocSource } from './types'
 
 export type Union = {
   id: string; en: string; bn: string; upazila: string; upazila_bn: string
   lat: number; lng: number; r: number; poly: [number, number][]
+  /** A whole district outside Feni, where we know no unions. The value is its division. */ wide?: string
 }
 export type Place = { id: string; en: string; bn: string; kind: string; lat: number; lng: number; union: string }
 export const UNIONS = unionsJson as unknown as Union[]
 export const PLACES = placesJson as unknown as Place[]
-const byId = new Map(UNIONS.map((u) => [u.id, u]))
+/** The other 63 districts. Each one counts as a single, very rough area, so an SOS from there has a name and a place too. */
+export const WIDE: Union[] = (areasJson as unknown as [number, string, string, string, number, number, number][]).map(([id, en, bn, div, lat, lng, r]) => ({ id: `d${id}`, en: `${en} district`, bn: `${bn} জেলা`, upazila: en, upazila_bn: bn, lat, lng, r, poly: [], wide: div }))
+const byId = new Map([...UNIONS, ...WIDE].map((u) => [u.id, u]))
 export const unionById = (id: string | null | undefined) => (id ? byId.get(id) : undefined)
 
 const RAD = Math.PI / 180
@@ -30,7 +34,10 @@ export function insideUnion(p: LatLng, u: Union): boolean {
   return inside
 }
 export const unionAt = (p: LatLng) => UNIONS.find((u) => insideUnion(p, u))
+/** Where we know the unions, the roads and the teams: Feni. An SOS is taken from everywhere in Bangladesh. */
 export const inServiceArea = (p: LatLng) => p.lat > 22.7 && p.lat < 23.32 && p.lng > 91.2 && p.lng < 91.62
+/** Any point in Bangladesh, a little beyond its border. */
+export const inBangladesh = (p: LatLng) => p.lat > 20.5 && p.lat < 26.7 && p.lng > 88 && p.lng < 92.75
 
 export const normal = (s: string) =>
   s.toLowerCase().normalize('NFC').replace(/[^\p{L}\p{M}\p{N}]+/gu, ' ').replace(/\s+/g, ' ').trim()

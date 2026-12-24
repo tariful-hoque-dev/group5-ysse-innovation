@@ -36,18 +36,17 @@ export function matchScore(r: Report, inc: Incident, linked: Report[]): Match {
   const when = Math.min(hours(r.created_at, inc.last_report_at), hours(r.created_at, inc.first_report_at))
   if (r.lat == null || r.lng == null || inc.lat == null || inc.lng == null)
     return { score: phone && linked.some((l) => phoneKey(l.phone) === phone) ? 0.9 : 0, sure: false, reasons }
-  const d = distanceM(r as LatLng, inc as LatLng)
-  if (phone && linked.some((l) => phoneKey(l.phone) === phone) && d < D.maxDistanceM && r.channel !== 'volunteer' && r.channel !== 'call')
+  const d = distanceM(r as LatLng, inc as LatLng), rr = r.radius_m ?? 60, ir = inc.radius_m ?? 60, wide = Math.max(rr, ir) > D.wideM
+  if (phone && linked.some((l) => phoneKey(l.phone) === phone) && d < D.maxDistanceM + (wide ? Math.max(rr, ir) : 0) && r.channel !== 'volunteer' && r.channel !== 'call')
     return { score: 0.95, sure: true, reasons: [{ key: 'same_phone', bn: 'একই ফোন নম্বর', en: 'Same phone number' }] }
 
   if (r.text_key && r.channel === 'social' && linked.some((l) => l.channel === 'social' && l.text_key === r.text_key))
     return { score: 0.9, sure: true, reasons: [{ key: 'same_post', bn: 'হুবহু একই লেখা', en: 'Exactly the same words' }] }
 
-  const rr = r.radius_m ?? 60, ir = inc.radius_m ?? 60
   const vague = rr > D.vagueRadiusM || ir > D.vagueRadiusM
   const limit = D.zeroAtM + (vague ? 0 : Math.min(rr, ir))
   const dist = vague
-    ? d <= rr + ir ? 0.55 : 0
+    ? d <= rr + ir && !wide ? 0.55 : 0
     : clamp(1 - Math.max(0, d - D.sameSpotM) / (limit - D.sameSpotM), 0, 1)
   const time = clamp(1 - when / D.maxHours, 0, 1)
   const danger = !r.danger ? 0.5 : r.danger === inc.danger ? 1 : 0.35

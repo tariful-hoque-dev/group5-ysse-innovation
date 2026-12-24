@@ -1,5 +1,6 @@
 import { CONFIG } from './config'
-import { distanceM, unionAt, unionById } from './geo'
+import { areaAt } from './districts'
+import { distanceM, unionById } from './geo'
 import { newId } from './id'
 import { isActive, makePlan, medkits, pickShelter } from './allocate'
 import { applyPatch, attach, attachNew, blankReport, context, detach, queueFor, recalc, refresh, type Ctx } from './pipeline'
@@ -81,6 +82,7 @@ const reopenIfNeeded = (c: Ctx, id: string) => {
 function send(c: Ctx, inc: Incident, team: Team, shelterId: string | null, people: number) {
   const { d, router } = c
   const trip = router.trip(team, inc as LatLng, team.kind, inc.water_level)
+  if (!trip.ok && trip.why === 'too_far') return no('এই দল অনেক দূরে। কাছের দল যোগ করুন বা ৯৯৯-এ জানান', 'This team is too far away. Add a team nearby or tell 999')
   if (!trip.ok) return no('এই দল সেখানে পৌঁছাতে পারবে না', 'This team cannot reach that place')
   const planned = Math.max(1, Math.min(people, team.capacity))
   let shelter = d.get('shelters', shelterId) ?? null
@@ -294,7 +296,7 @@ export function act(w: World, a: Action, who: Actor, now: string): Patch {
     case 'correct': {
       const i = incident(a.incident_id), k = a.change
       stillOpen(i)
-      const u = k.lat != null && k.lng != null ? unionAt(k as LatLng) : undefined
+      const u = k.lat != null && k.lng != null ? areaAt(k as LatLng) : undefined
       const r = blankReport({
         mode: w.mode, channel: 'call', created_at: now, received_at: now, sender_name: who.name, read_by: 'person', raw_text: '', device_id: `staff:${who.name}`,
         people: k.people ?? null, children: k.children ?? null, elderly: k.elderly ?? null, sick: k.sick ?? null, water_level: k.water_level ?? null, danger: k.danger ?? null,
@@ -450,7 +452,7 @@ export function act(w: World, a: Action, who: Actor, now: string): Patch {
       if (a.reject) d.put('reports', { ...r, status: 'rejected' })
       else {
         const u = unionById(a.union_id)
-        const spot = a.lat != null ? { lat: a.lat, lng: a.lng!, radius_m: 150, loc_source: 'landmark' as const, union_id: unionAt(a as LatLng)?.id ?? null } : u ? { lat: u.lat, lng: u.lng, radius_m: u.r, loc_source: 'union' as const, union_id: u.id } : no('ইউনিয়ন বেছে নিন', 'Choose a union')
+        const spot = a.lat != null ? { lat: a.lat, lng: a.lng!, radius_m: 150, loc_source: 'landmark' as const, union_id: areaAt(a as LatLng)?.id ?? null } : u ? { lat: u.lat, lng: u.lng, radius_m: u.r, loc_source: 'union' as const, union_id: u.id } : no('ইউনিয়ন বেছে নিন', 'Choose a union')
         attachNew(c, { ...r, ...spot, danger: r.danger ?? 'other' })
       }
       d.log('person_report', r.id.slice(0, 8), a.reject ? 'rejected' : null)
@@ -541,7 +543,7 @@ export function takeSms(c: Ctx, s: SmsIn): { sms: Sms; report: Report | null } {
     report = blankReport({
       mode: d.w.mode, channel: 'sms', raw_text: s.body.slice(0, 1000), created_at: s.received_at, received_at: d.now, phone: s.sender, household_code: m.code,
       people: m.people, children: m.children, elderly: m.elderly, sick: m.sick, water_level: m.water_level as Water, danger: m.danger, read_by: 'rules',
-      ...(gps ? { lat: gps.lat, lng: gps.lng, radius_m: 60, loc_source: 'gps' as const, union_id: unionAt(gps)?.id ?? null }
+      ...(gps ? { lat: gps.lat, lng: gps.lng, radius_m: 60, loc_source: 'gps' as const, union_id: areaAt(gps)?.id ?? null }
         : m.place ? { lat: m.place.lat, lng: m.place.lng, radius_m: m.place.radius_m, loc_source: m.place.source, union_id: m.place.union_id, place_text: m.place.name } : {}),
     })
     d.put('reports', report); d.put('processing_queue', queueFor(report))

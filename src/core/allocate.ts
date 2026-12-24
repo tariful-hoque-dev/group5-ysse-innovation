@@ -60,12 +60,13 @@ const WHY = {
   too_shallow: { bn: 'নৌকা চলার মতো পানি নেই', en: 'Not enough water for a boat' },
   no_road: { bn: 'কাছে গাড়ির রাস্তা নেই', en: 'No road close enough' },
   blocked: { bn: 'রাস্তা বন্ধ', en: 'The road is blocked' },
+  too_far: { bn: 'সব দল অনেক দূরে', en: 'Every team is too far away' },
 } as const
 
 export function pickShelter(w: World, from: LatLng, people: number, medical: boolean, taken: Map<string, number> = new Map()) {
   return w.shelters
-    .map((s) => ({ s, free: freePlaces(s) - (taken.get(s.id) ?? 0), d: distanceM(s, from) - (medical && s.has_medical ? 6000 : 0) }))
-    .filter((x) => x.free >= people)
+    .map((s) => ({ s, free: freePlaces(s) - (taken.get(s.id) ?? 0), far: distanceM(s, from), d: distanceM(s, from) - (medical && s.has_medical ? 6000 : 0) }))
+    .filter((x) => x.free >= people && x.far <= CONFIG.team.maxReachM)
     .sort((a, b) => a.d - b.d)[0]?.s ?? null
 }
 
@@ -147,7 +148,8 @@ export function makePlan(w: World, now: string, router = new Router(w.road_block
       }
       const warnings: Reason[] = []
       if (medic && !kit) warnings.push({ key: 'no_kit', bn: 'রোগী আছে, কিন্তু ওষুধসহ কোনো দল খালি নেই', en: 'Someone is sick, but no free team has medical supplies' })
-      if (!shelter) warnings.push({ key: 'no_shelter', bn: 'কোনো আশ্রয়কেন্দ্রে এতজনের জায়গা নেই', en: 'No shelter has enough free places' })
+      if (!shelter) warnings.push({ key: 'no_shelter', bn: 'কাছের কোনো আশ্রয়কেন্দ্রে এতজনের জায়গা নেই', en: 'No shelter nearby has enough free places' })
+      if (r.guess) warnings.push({ key: 'guess', bn: 'এখানকার রাস্তার ম্যাপ আমাদের নেই, তাই সময় আন্দাজে', en: 'We have no road map here, so the time is only an estimate' })
       if (people < left.get(i.id)!) warnings.push({ key: 'two_trips', bn: `আরও ${bd(left.get(i.id)! - people)} জনের জন্য আরেকটি দল লাগবে`, en: `Another team is needed for ${left.get(i.id)! - people} more` })
       if (i.verify === 'no_answer') warnings.push({ key: 'no_answer', bn: 'ফোনে পাওয়া যায়নি, তবু ঝুঁকি আছে', en: 'Nobody answered the call, but the risk remains' })
       plan.suggestions.push({

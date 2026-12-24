@@ -133,7 +133,7 @@ ResQNet was better in 20 of 20 floods. These are computer tests, not results fro
 
 ```bash
 npm install
-npm test                      # 342 tests: engine, SMS reading, database rules, and what happens when Gemini, SMS or the internet fails
+npm test                      # 352 tests: engine, SMS reading, database rules, and what happens when Gemini, SMS or the internet fails
 npm run scenarios             # the ten scenarios, writes docs/TEST_SCENARIOS.md
 npm run evaluate -- final     # makes the table above again, about one minute
 npm run livecheck -- https://your-site 1000   # the live server test, Drill data only
@@ -155,7 +155,7 @@ Full setup with database, SMS phone and e-mail: [SETUP.md](SETUP.md).
 
 ## What it cannot do yet
 
-It is for floods in Feni only. No control room SIM phone is connected yet, so a real SMS cannot arrive. It has not been tested with a real rescue team, has no agreement with 999, and has not been tested over satellite. River levels are typed in by an operator. The rain and river forecast is an estimate by a computer model. In the Drill, calls to 999 and Facebook posts are simulated. The full list is on the [Limits and sources](https://resqnet-bd.vercel.app/about) page.
+An SOS is taken from all 64 districts, but the rescue teams, roads, unions and hospitals in it are only those of Feni, the pilot district. Elsewhere the app says so and tells people to call 999 first. It is for floods only. No control room SIM phone is connected yet, so a real SMS cannot arrive. It has not been tested with a real rescue team, has no agreement with 999, and has not been tested over satellite. River levels are typed in by an operator. The rain and river forecast is an estimate by a computer model. In the Drill, calls to 999 and Facebook posts are simulated. The full list is on the [Limits and sources](https://resqnet-bd.vercel.app/about) page.
 
 ## Team
 

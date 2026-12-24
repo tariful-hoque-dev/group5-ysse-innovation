@@ -1,4 +1,5 @@
 import { unionAt } from './geo'
+export { inBangladesh } from './geo'
 import type { LatLng } from './types'
 
 /** The parts of an address. A part that nobody knows stays null: we never fill it in ourselves. */
@@ -36,5 +37,3 @@ export function oneLine(p: Parts, lang: 'bn' | 'en'): string {
   const house = p.house && (lang === 'bn' ? `বাড়ি ${p.house}` : `House ${p.house}`), no = p.road_no && !p.road?.includes(p.road_no) ? (lang === 'bn' ? `রোড ${p.road_no}` : `Road ${p.road_no}`) : null
   return [...new Set([house, p.road, no, p.area, p.ward, p.union, p.upazila, p.district && (p.postcode ? `${p.district} ${p.postcode}` : p.district)].filter((x): x is string => !!x))].join(', ').slice(0, 160)
 }
-/** Any point in Bangladesh, a little beyond its border. */
-export const inBangladesh = (p: LatLng) => p.lat > 20.5 && p.lat < 26.7 && p.lng > 88 && p.lng < 92.75

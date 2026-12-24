@@ -1,3 +1,4 @@
+import { unionById } from './geo'
 import { latinDigits, phoneKey } from './text'
 import type { Mode } from './types'
 
@@ -52,9 +53,9 @@ export function addNotices(old: Notice[], fresh: (Omit<Notice, 'read'> | null)[]
   return add.length ? [...add, ...old].sort((a, b) => b.at.localeCompare(a.at)).slice(0, 60) : old
 }
 
-/** Messages that still count here. One without unions is for everybody, and one we cannot place is shown rather than hidden. */
+/** Messages that still count here. One without unions is for all of Feni, and one we cannot place is shown rather than hidden. */
 export const alertsFor = (list: PublicFacts['alerts'], union: string | null | undefined, now: number) =>
-  (list ?? []).filter((a) => Date.parse(a.ends_at) > now && (!a.union_ids.length || !union || a.union_ids.includes(union)))
+  (list ?? []).filter((a) => Date.parse(a.ends_at) > now && (!union || (a.union_ids.length ? a.union_ids.includes(union) : !unionById(union)?.wide)))
     .sort((a, b) => ['danger', 'watch', 'info'].indexOf(a.level) - ['danger', 'watch', 'info'].indexOf(b.level) || b.created_at.localeCompare(a.created_at))
 
 export type FloodState = 'danger' | 'watch' | 'normal' | 'unknown'

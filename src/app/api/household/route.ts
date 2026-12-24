@@ -1,5 +1,6 @@
 import { randomBytes, randomInt } from 'node:crypto'
-import { inServiceArea, unionAt, unionById } from '@/core/geo'
+import { areaAt } from '@/core/districts'
+import { inBangladesh, unionById } from '@/core/geo'
 import { newId } from '@/core/id'
 import { phoneKey } from '@/core/text'
 import type { Household, Mode } from '@/core/types'
@@ -13,13 +14,13 @@ export const POST = route(async (req) => {
   const b = await body(req), who = await whoIs(req), ip = caller(req)
   if (!who && !(await withinLimit(`home:${ip}`, 60, 3600))) return refuse(429, 'এখন অনেক নিবন্ধন হচ্ছে। একটু পরে চেষ্টা করুন।', 'Too many registrations right now. Please try again later.')
   if (b.consent !== true) throw new Bad('সম্মতি দিতে হবে', 'Consent is needed')
-  const lat = real(b.lat), lng = real(b.lng), spot = lat != null && lng != null && inServiceArea({ lat, lng }) ? { lat, lng } : null
-  const union = (spot && unionAt(spot)) || unionById(text(b.union_id, 60))
+  const lat = real(b.lat), lng = real(b.lng), spot = lat != null && lng != null && inBangladesh({ lat, lng }) ? { lat, lng } : null
+  const union = (spot && areaAt(spot)) || unionById(text(b.union_id, 60))
   const name = text(b.head_name, 80), phone = text(b.phone, 20), children = whole(b.children, 100) ?? 0, elderly = whole(b.elderly, 100) ?? 0, sick = whole(b.sick, 100) ?? 0, said = whole(b.people, 100), people = said && Math.max(said, children + elderly, sick)
   if (!name) throw new Bad('নাম লিখুন', 'Enter a name')
   if (!phoneKey(phone)) throw new Bad('সঠিক ফোন নম্বর লিখুন', 'Enter a correct phone number')
   if (!people) throw new Bad('কতজন মানুষ লিখুন', 'Enter the number of people')
-  if (!union) throw new Bad('ইউনিয়ন বেছে নিন', 'Choose a union')
+  if (!union) throw new Bad('ইউনিয়ন বা জেলা বেছে নিন', 'Choose a union or a district')
   const email = text(b.email, 120)
   if (email && !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)) throw new Bad('ইমেইল ঠিক নেই', 'The e-mail address is not correct')
   const mode: Mode = b.mode === 'drill' ? 'drill' : 'live', token = randomBytes(18).toString('base64url')

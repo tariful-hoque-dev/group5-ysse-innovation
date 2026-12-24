@@ -1,4 +1,4 @@
-import { districtAt, HOME } from './districts'
+import { districtAt, districtOf, HOME } from './districts'
 import type { PublicFacts } from './citizen'
 import type { LatLng, World } from './types'
 
@@ -9,13 +9,14 @@ export type Case = LatLng & { id: string; code: string; sure: boolean; people: n
 /** `cases` is null on a public screen: there only a number for each union is shown, never a home. */
 export type Known = { by: Map<string, Tally>; unions: Map<string, { open: number; sure: number }>; cases: Case[] | null; spots: Spot[] }
 
-const zero = (staff: boolean): Tally => ({ open: 0, sure: 0, shelters: 0, places: 0, teams: staff ? { all: 0, free: 0 } : null, vehicles: staff ? 0 : null, supplies: staff ? 0 : null })
+/** Nothing yet: a district with no case, team or shelter. */
+export const zero = (staff: boolean): Tally => ({ open: 0, sure: 0, shelters: 0, places: 0, teams: staff ? { all: 0, free: 0 } : null, vehicles: staff ? 0 : null, supplies: staff ? 0 : null })
 const book = (staff: boolean) => { const by = new Map<string, Tally>([[HOME, zero(staff)]]); return { by, get: (id: string) => { let x = by.get(id); if (!x) by.set(id, (x = zero(staff))); return x } } }
 
 /** From the public facts, which hold no name, no phone and no exact place of a case. */
 export function knownFromFacts(f: Pick<PublicFacts, 'areas' | 'shelters'>): Known {
   const { by, get } = book(false), unions: Known['unions'] = new Map(), spots: Spot[] = []
-  for (const a of f.areas) { const sure = Math.min(a.sure ?? 0, a.count), h = get(HOME); h.open += a.count; h.sure += sure; if (a.count) unions.set(a.union_id, { open: a.count, sure }) }
+  for (const a of f.areas) { const sure = Math.min(a.sure ?? 0, a.count), h = get(districtOf(a.union_id)); h.open += a.count; h.sure += sure; if (a.count) unions.set(a.union_id, { open: a.count, sure }) }
   for (const s of f.shelters) { const d = districtAt(s); if (!d) continue; const x = get(d.id); x.shelters++; x.places += Math.max(0, s.free); spots.push({ id: s.id, kind: 'shelter', icon: 'shelter', lat: s.lat, lng: s.lng, bn: `${s.name}: ${Math.max(0, s.free)} জায়গা খালি`, en: `${s.name}: ${Math.max(0, s.free)} places free` }) }
   return { by, unions, cases: null, spots }
 }
@@ -24,7 +25,7 @@ export function knownFromWorld(w: Pick<World, 'incidents' | 'teams' | 'shelters'
   const { by, get } = book(true), unions: Known['unions'] = new Map(), cases: Case[] = [], spots: Spot[] = []
   for (const i of w.incidents) {
     if (i.status !== 'open' && i.status !== 'assigned') continue
-    const sure = i.verify === 'confirmed', at = i.lat != null && i.lng != null ? { lat: i.lat, lng: i.lng } : null, d = at ? districtAt(at)?.id : i.union_id ? HOME : null
+    const sure = i.verify === 'confirmed', at = i.lat != null && i.lng != null ? { lat: i.lat, lng: i.lng } : null, d = at ? districtAt(at)?.id : i.union_id ? districtOf(i.union_id) : null
     if (d) { const x = get(d); x.open++; if (sure) x.sure++ }
     if (i.union_id) { const u = unions.get(i.union_id) ?? { open: 0, sure: 0 }; u.open++; if (sure) u.sure++; unions.set(i.union_id, u) }
     if (at) cases.push({ id: i.id, code: i.code, sure, people: i.people, ...at })

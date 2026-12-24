@@ -1,6 +1,6 @@
 import type { ReactNode } from 'react'
 import { district, division, HOME, ZONES, type District } from '@/core/districts'
-import type { Known } from '@/core/tally'
+import { zero, type Known } from '@/core/tally'
 import { FLOODS } from '@/data/floods'
 import { HOSPITALS } from '@/data/hospitals'
 import { useAgo, useLang } from '@/lib/lang'
@@ -15,7 +15,7 @@ const Part = ({ title, children }: { title: string; children: ReactNode }) => <s
 const Row = ({ k, v, hot }: { k: string; v: ReactNode; hot?: boolean }) => <div className="flex items-baseline justify-between gap-3 py-0.5"><dt className="text-soft">{k}</dt><dd className={`tnum text-right font-semibold ${hot ? 'text-sosdark' : ''}`}>{v}</dd></div>
 
 export function Panel({ d, own, alerts, here, onClose, onPick, onHome }: { d: District; own: Own; alerts: Alerts; /** Alerts whose point lies in this district. */ here: Alerts['list']; onClose: () => void; onPick: (d: District) => void; onHome?: () => void }) {
-  const { t, n, lang } = useLang(), ago = useAgo(), bn = lang === 'bn', v = division(d.div), z = ZONES[d.zone], past = FLOODS.find((x) => x.d === d.id), k = own.known?.by.get(d.id), home = d.id === HOME, step = d.risk == null ? null : stepOf(d.risk)
+  const { t, n, lang } = useLang(), ago = useAgo(), bn = lang === 'bn', v = division(d.div), z = ZONES[d.zone], past = FLOODS.find((x) => x.d === d.id), seen = own.known, k = seen && (seen.by.get(d.id) ?? zero(!!seen.cases)), home = d.id === HOME, step = d.risk == null ? null : stepOf(d.risk)
   const small = 'text-[14px] text-soft'
   return (
     <section aria-label={t('জেলার তথ্য', 'About the district')} className="rise flex max-h-full min-h-0 flex-col rounded-t-2xl border border-line bg-white shadow-2 @3xl:rounded">
@@ -26,8 +26,8 @@ export function Panel({ d, own, alerts, here, onClose, onPick, onHome }: { d: Di
       <div className="min-h-0 flex-1 overflow-y-auto overscroll-contain px-4 pb-3 text-[15px]" tabIndex={0} role="group" aria-label={t('বিস্তারিত', 'Details')}>
         <Part title={t('এখন ResQNet-এ', 'In ResQNet now')}>
           {own.drill && <p className="mb-1.5 rounded-sm bg-sand px-2 py-1 text-[14px] font-semibold text-warndark">{t('মহড়া: নিচের সংখ্যা বানানো।', 'Drill: the numbers below are made up.')}</p>}
-          {!home && !k ? <p>{t('এই জেলা এখনো ResQNet-এর এলাকায় নেই, তাই SOS বা দলের কোনো তথ্য নেই।', 'ResQNet does not work in this district yet, so there is no data on SOS or teams.')}</p>
-            : own.state === 'busy' ? <p role="status" className="text-soft">{t('তথ্য আসছে…', 'Loading…')}</p>
+          {!home && <p className="mb-1.5">{k?.teams?.all ? t('এখান থেকে SOS নেওয়া হয়।', 'An SOS from here is taken.') : t('এখান থেকে SOS নেওয়া হয়, কিন্তু ResQNet-এর কোনো দল এখানে নেই। বিপদে আগে ৯৯৯-এ ফোন করুন।', 'An SOS from here is taken, but ResQNet has no team here. In danger, call 999 first.')}</p>}
+          {own.state === 'busy' ? <p role="status" className="text-soft">{t('তথ্য আসছে…', 'Loading…')}</p>
             : own.state === 'away' || !k ? <p role="alert">{t('এখনকার সংখ্যা আনা যায়নি।', 'The current numbers could not be fetched.')} {own.again && <button type="button" className="min-h-11 font-semibold text-deep underline" onClick={own.again}>{t('আবার চেষ্টা', 'Try again')}</button>}</p>
             : <dl>
                 <Row k={t('চালু SOS', 'Open SOS')} v={n(k.open)} hot={k.open > 0} />

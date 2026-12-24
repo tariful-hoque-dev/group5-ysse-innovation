@@ -22,7 +22,7 @@ export default function About() {
     [t('স্যাটেলাইট SMS', 'Satellite SMS'), <b key="s">{t('পরীক্ষা করা হয়নি', 'Not tested')}</b>, t('আমাদের কাছে পরীক্ষার সুযোগ ছিল না।', 'We had no way to test it.')],
   ]
   const limits = [
-    t('এটি শুধু ফেনীর বন্যার জন্য। ঘূর্ণিঝড়, ভূমিকম্প বা আগুনের জন্য নয়।', 'It is for floods in Feni only. It is not made for cyclones, earthquakes or fires.'),
+    t('সারা বাংলাদেশ থেকে SOS নেওয়া হয়, কিন্তু উদ্ধারকারী দল, রাস্তা আর হাসপাতালের তথ্য এখন শুধু ফেনীর। এটি বন্যার জন্য; ঘূর্ণিঝড়, ভূমিকম্প বা আগুনের জন্য নয়।', 'An SOS is taken from all of Bangladesh, but the teams, roads and hospitals in it are only in Feni for now. It is for floods, not for cyclones, earthquakes or fires.'),
     t('কন্ট্রোল রুমের SMS ফোন এখনো যুক্ত হয়নি, তাই আসল SMS এখন আসে না। ৯৯৯-এর কল আর ফেসবুক পোস্ট একজন অপারেটর হাতে লেখেন।', 'The control room SMS phone is not connected yet, so a real SMS cannot arrive now. Calls to 999 and Facebook posts are typed in by an operator.'),
     t('অনেক নতুন ফোন থেকে একই মিথ্যা খবর এলে নির্ভরযোগ্যতার নম্বর বাড়তে পারে। তাই দল পাঠানোর আগে মানুষ যাচাই করেন।', 'If many new phones send the same lie, the reliability score can rise. That is why a person checks before a team is sent.'),
     t('ResQNet নিজে উদ্ধারকারী দল নয়। কোনো সরকারি সংস্থার সাথে এখনো চুক্তি হয়নি।', 'ResQNet is not a rescue team. There is no agreement with any government agency yet.'),
@@ -33,7 +33,7 @@ export default function About() {
     t('আসল উদ্ধারকারী দলের সাথে এখনো পরীক্ষা হয়নি। ফ্রি সার্ভারে সীমা আছে; আসল কাজে শক্তিশালী সার্ভার লাগবে।', 'It has not been tested with a real rescue team. We use free servers with limits; real use needs stronger ones.'),
   ]
   const phases = [
-    [t('এখন', 'Now'), t('ফেনীর জন্য কাজ করা পণ্য, মহড়াসহ', 'A working product for Feni, with a Drill')],
+    [t('এখন', 'Now'), t('সারা দেশের SOS, উদ্ধার ফেনীতে, মহড়াসহ', 'SOS from the whole country, rescue in Feni, with a Drill')],
     [t('পাইলট', 'Pilot'), t('একটি উপজেলা, প্রশিক্ষিত স্বেচ্ছাসেবী, একটি উদ্ধারকারী সংস্থা। দরকার: অনুমতি, দুটি ফোন, প্রশিক্ষণ', 'One upazila, trained volunteers and one rescue partner. Needs: permission, two phones, training')],
     [t('সংযোগ', 'Connection'), t('999 ও FFWC-এর সাথে অফিসিয়াল সংযোগ, পেইড SMS গেটওয়ে, আশ্রয়কেন্দ্রে স্যাটেলাইট ইন্টারনেট। দরকার: চুক্তি ও বাজেট', 'Official links with 999 and FFWC, a paid SMS gateway, satellite internet at shelters. Needs: agreements and a budget')],
     [t('সারা দেশ', 'Whole country'), t('৬৪ জেলা, পরে ঘূর্ণিঝড়। দরকার: শক্তিশালী সার্ভার, ব্যাকআপ, স্বাধীন নিরাপত্তা পরীক্ষা', '64 districts, then cyclones. Needs: stronger servers, backups, an independent security review')],

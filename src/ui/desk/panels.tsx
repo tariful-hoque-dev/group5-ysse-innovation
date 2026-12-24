@@ -9,6 +9,7 @@ import { useAgo, useLang } from '@/lib/lang'
 import { Call, radioKeys } from '../kit'
 import { Stock } from './stock'
 import { Icon } from '../icons'
+import { areaAt } from '@/core/districts'
 import { UnionSelect } from '../place'
 import { useDesk, usePick } from './desk'
 import { placeName, TEAM_ICON } from './incidents'
@@ -22,7 +23,7 @@ const Panel = ({ children }: { children: ReactNode }) => <div className="min-h-0
 const num = (f: FormData, k: string) => { const v = String(f.get(k) ?? '').trim(); return v === '' ? null : Number(v) }
 
 function PlaceField({ spot, setSpot }: { spot: LatLng | null; setSpot: (p: LatLng) => void }) {
-  const { t, lang } = useLang(), pick = usePick(), u = spot && UNIONS.reduce((a, b) => (distanceM(a, spot) < distanceM(b, spot) ? a : b))
+  const { t, lang } = useLang(), pick = usePick(), u = spot && (areaAt(spot) ?? UNIONS.reduce((a, b) => (distanceM(a, spot) < distanceM(b, spot) ? a : b)))
   return <button type="button" className="btn btn-small w-full" onClick={() => pick(setSpot)}><Icon name="pin" size={18} />{u ? (lang === 'bn' ? u.bn : u.en) : t('ম্যাপে জায়গায় চাপ দিন', 'Tap the place on the map')}</button>
 }
 

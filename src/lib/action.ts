@@ -42,7 +42,7 @@ const HOW: { [K in Exclude<Action['type'], 'report'>]: (a: V, now: number) => ob
   verify: (a) => ({ incident_id: id(a.incident_id), result: one(a.result, ['confirmed', 'no_answer', 'disputed', 'false']), ...pick(a, { note: (v) => (typeof v === 'string' ? plain(v.slice(0, 300)) : wrong()) }) }),
   correct: (a) => {
     const k = obj(a.change), n = (v: unknown) => maybe(v, (x) => count(x, 0, 500))
-    return { incident_id: id(a.incident_id), change: { ...pick(k, { people: n, children: n, elderly: n, sick: n, water_level: (v) => maybe(v, (x) => count(x, 0, 5)), danger: (v) => maybe(v, (x) => one(x, KINDS.danger)), radius_m: (v) => maybe(v, (x) => number(x, 1, 20000)), place_text: (v) => maybe(v, (x) => words(x, 160)) }), ...(k.lat != null || k.lng != null ? point(k) : {}) } }
+    return { incident_id: id(a.incident_id), change: { ...pick(k, { people: n, children: n, elderly: n, sick: n, water_level: (v) => maybe(v, (x) => count(x, 0, 5)), danger: (v) => maybe(v, (x) => one(x, KINDS.danger)), radius_m: (v) => maybe(v, (x) => number(x, 1, 150000)), place_text: (v) => maybe(v, (x) => words(x, 160)) }), ...(k.lat != null || k.lng != null ? point(k) : {}) } }
   },
   merge: (a) => ({ report_id: id(a.report_id), accept: yes(a.accept) }),
   unlink: (a) => ({ report_id: id(a.report_id) }),

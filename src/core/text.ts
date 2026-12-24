@@ -1,4 +1,4 @@
-import { findPlace, inServiceArea, type Found } from './geo'
+import { findPlace, inBangladesh, type Found } from './geo'
 import type { Danger, Water } from './types'
 
 const BN = '০১২৩৪৫৬৭৮৯'
@@ -53,11 +53,11 @@ export function readSms(body: string): SmsRead {
   const code = codeM ? `RQ${codeM[1]}` : null
   const n = (re: RegExp) => { const x = t.match(re); return x ? Math.min(500, +x[1]) : null }
   const word = WATER_WORDS.findIndex((w) => new RegExp(`\\b${w}\\b`).test(t))
-  const gpsM = t.match(/@?\s?(2[23]\.\d{2,6})\s?[, ]\s?(9[12]\.\d{2,6})/)
+  const gpsM = t.match(/@?\s?(2[0-6]\.\d{2,6})\s?[, ]\s?((?:8[89]|9[0-2])\.\d{2,6})/)
   let place: Found | null = null
   if (gpsM) {
     const p = { lat: +gpsM[1], lng: +gpsM[2] }
-    if (inServiceArea(p)) place = { ...p, radius_m: 60, source: 'gps', union_id: '', name: '' }
+    if (inBangladesh(p)) place = { ...p, radius_m: 60, source: 'gps', union_id: '', name: '' }
   }
   const loose = readText(body)
   const fixed = !!m && (!!code || !!gpsM || /\b\d+\s?P\b/.test(t))

@@ -1,4 +1,5 @@
-import { inServiceArea, unionAt, unionById } from '@/core/geo'
+import { areaAt } from '@/core/districts'
+import { inBangladesh, unionById } from '@/core/geo'
 import { blankReport } from '@/core/pipeline'
 import type { Channel, Danger, Mode, Report, Water } from '@/core/types'
 
@@ -15,7 +16,7 @@ export const real = (v: unknown): number | null => (typeof v === 'number' && Num
 
 /** Reports come from phones we do not control, so every field is checked. Times in the future are pulled back. */
 export function cleanReport(v: Record<string, unknown>, mode: Mode, channel: Channel, now: string): Report {
-  const lat = real(v.lat), lng = real(v.lng), spot = lat != null && lng != null && inServiceArea({ lat, lng }) ? { lat, lng } : null
+  const lat = real(v.lat), lng = real(v.lng), spot = lat != null && lng != null && inBangladesh({ lat, lng }) ? { lat, lng } : null
   const made = typeof v.created_at === 'string' ? Date.parse(v.created_at) : NaN, t = Date.parse(now)
   const created = Number.isFinite(made) && made <= t && made > t - 7 * 864e5 ? new Date(made).toISOString() : now
   const union = unionById(text(v.union_id, 60))
@@ -28,7 +29,7 @@ export function cleanReport(v: Record<string, unknown>, mode: Mode, channel: Cha
     household_code: code && /^RQ\d{4,5}$/.test(code) ? code : null,
     people: whole(v.people, 500) || null, children: whole(v.children, 500), elderly: whole(v.elderly, 500), sick: whole(v.sick, 500),
     water_level: water as Water, danger: DANGERS.includes(v.danger as string) ? (v.danger as Danger) : null,
-    ...(spot ? { ...spot, radius_m: Math.max(10, Math.min(5000, whole(v.radius_m, 5000) ?? 60)), loc_source: src, union_id: unionAt(spot)?.id ?? null }
+    ...(spot ? { ...spot, radius_m: Math.max(10, Math.min(5000, whole(v.radius_m, 5000) ?? 60)), loc_source: src, union_id: areaAt(spot)?.id ?? null }
       : union ? { union_id: union.id } : {}),
     place_text: text(v.place_text, 160), device_id: text(v.device_id, 60),
   })

@@ -1,6 +1,6 @@
 import roadsJson from '../data/roads.json'
 import { CONFIG } from './config'
-import { distanceM } from './geo'
+import { distanceM, inServiceArea } from './geo'
 import type { LatLng, RoadBlock, Team, TeamKind, Water } from './types'
 
 type Edge = { a: number; b: number; cls: number; len: number; pts: [number, number][] }
@@ -53,8 +53,8 @@ export const nearestRoad = (p: LatLng) => {
 
 type Snap = { edge: number; share: number; d: number; point: [number, number] }
 export type Trip =
-  | { ok: true; minutes: number; distance_m: number; route: [number, number][]; detour: boolean }
-  | { ok: false; why: 'too_deep' | 'too_shallow' | 'no_road' | 'blocked' }
+  | { ok: true; minutes: number; distance_m: number; route: [number, number][]; detour: boolean; /** Our road map does not reach this place, so time and way are only an estimate. */ guess?: boolean }
+  | { ok: false; why: 'too_deep' | 'too_shallow' | 'no_road' | 'blocked' | 'too_far' }
 
 /** Works the same on the server and offline on a responder's phone. */
 export class Router {
@@ -128,11 +128,16 @@ export class Router {
     if (water != null && water > T.maxWater[kind]) return { ok: false, why: 'too_deep' }
     if (kind === 'boat' && water != null && water < T.boatMinWater) return { ok: false, why: 'too_shallow' }
     const straight = distanceM(from, to)
+    if (straight > T.maxReachM) return { ok: false, why: 'too_far' }
     if (kind === 'boat' || kind === 'foot') {
       const line: [number, number][] = [[from.lat, from.lng], [to.lat, to.lng]]
       const hits = kind === 'boat' ? this.waterBlocks.filter((b) => nearestOnLine(b, line).d <= b.radius_m) : []
       const d = straight * (kind === 'boat' ? T.boatDetour : 1.2) * (1 + 0.4 * hits.length)
       return { ok: true, minutes: (d / 1000 / (kind === 'boat' ? T.boatSpeed : T.footSpeed)) * 60, distance_m: Math.round(d), route: hits.length ? goAround(from, to, hits) : line, detour: hits.length > 0 }
+    }
+    if (!inServiceArea(to) || !inServiceArea(from)) {
+      const d = straight * T.guessDetour
+      return { ok: true, minutes: (d / 1000 / T.road[kind][3]) * 60, distance_m: Math.round(d), route: [[from.lat, from.lng], [to.lat, to.lng]], detour: false, guess: true }
     }
     const end = this.snap(to), t = this.tree(from, kind), start = t.snap
     if (!end || !start || end.d > T.roadReachM) {

@@ -1,6 +1,6 @@
 import { after } from 'next/server'
 import { answerCheckin } from '@/core/actions'
-import { inServiceArea } from '@/core/geo'
+import { inBangladesh } from '@/core/geo'
 import type { Household, Water } from '@/core/types'
 import { real, text, UUID, whole } from '@/lib/clean'
 import { change, db, rows, withinLimit } from '@/lib/server/db'
@@ -33,7 +33,7 @@ export const POST = route(async (req) => {
   const answer = b.answer
   if (answer !== 'safe' && answer !== 'help' && answer !== 'water') throw new Bad('উত্তর বেছে নিন', 'Choose an answer')
   const lat = real(b.lat), lng = real(b.lng)
-  await change(home.mode, (w) => answerCheckin(w, home, answer, whole(b.water_level, 5) as Water, new Date().toISOString(), lat != null && lng != null && inServiceArea({ lat, lng }) ? { lat, lng } : null, typeof b.report_id === 'string' && UUID.test(b.report_id)))
+  await change(home.mode, (w) => answerCheckin(w, home, answer, whole(b.water_level, 5) as Water, new Date().toISOString(), lat != null && lng != null && inBangladesh({ lat, lng }) ? { lat, lng } : null, typeof b.report_id === 'string' && UUID.test(b.report_id)))
   if (answer === 'help' && !b.report_id) after(() => processQueue())
   return json({ ok: true })
 })
