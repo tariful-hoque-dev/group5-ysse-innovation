@@ -25,7 +25,7 @@ Run on 24 December 2026. The numbers are also on [/results](https://resqnet-bd.v
 | People rescued in the first 3 hours | 68 | 87 | 90 | **116** |
 | Wasted trips | 29 | 23 | 46 | **19** |
 | People rescued per trip | 3.0 | 3.1 | 2.6 | **3.7** |
-| Time that teams were in use | 96% | 86% | 90% | 75% |
+| Time that teams were in use | 96% | 86% | 89% | 75% |
 
 ```mermaid
 xychart-beta

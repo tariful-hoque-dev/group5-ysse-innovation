@@ -128,7 +128,7 @@ The engine in [`src/core`](src/core) is plain TypeScript with no server code in 
 
 ResQNet was better in 20 of 20 floods. These are computer tests, not results from a real rescue. Boat speeds and call answers are our assumptions. **Where it is weak:** with far too many calls, 90% of severe cases finish at 555 minutes, slightly later than the 545 of the old rule, and about 39% of matching pairs are not joined by themselves.
 
-**On the live server**, 24 December 2026: 1,000 made-up reports sent at once were saved in 2.5 seconds, all were on the map after 11 seconds, and none was lost. One SOS from a phone appeared on the control room screen in 1.3 seconds. In a rush like this our own rules read the text, because the free Gemini is too slow for it.
+**On the live server**, 24 December 2026: 1,000 made-up reports sent at once were saved in about 2 seconds, all were on the map after 11 seconds, and none was lost. One SOS from a phone appeared on the control room screen in 1.3 seconds. In a rush like this our own rules read the text, because the free Gemini is too slow for it.
 
 ```bash
 npm install
@@ -174,7 +174,7 @@ Instructor: Chowdhury Jameul Azim, Junior Associate.
 |---|---|
 | The question | [Checked against the question](docs/COMPLIANCE.md) · [Every point, with proof](ANSWERS.md) · [The 18 points and their status](docs/STATUS_18.md) · [80-point checklist](CHECKLIST.md) |
 | How it is built | [The four parts](docs/PILLARS.md) · [Architecture](docs/ARCHITECTURE.md) · [Algorithms with formulas](docs/ALGORITHMS.md) · [Database](docs/DATABASE.md) · [API](docs/API.md) |
-| Tests | [Measured results](docs/EVALUATION.md) · [Ten test scenarios](docs/TEST_SCENARIOS.md) · **[Quality test, 26 defects](docs/SQA_REPORT.md)** · [Phone test report](TEST_REPORT.md) · [Newest mobile round](docs/MOBILE_TEST_REPORT.md) · [Test it on your own phone](docs/PHONE_CHECKLIST.md) |
+| Tests | [Measured results](docs/EVALUATION.md) · [Ten test scenarios](docs/TEST_SCENARIOS.md) · **[Quality test, 27 defects](docs/SQA_REPORT.md)** · [Phone test report](TEST_REPORT.md) · [Newest mobile round](docs/MOBILE_TEST_REPORT.md) · [Test it on your own phone](docs/PHONE_CHECKLIST.md) |
 | Safety and setup | [Security and reliability](docs/SECURITY.md) · [Setup guide](SETUP.md) · [License](LICENSE) |
 
 ## Credits

@@ -39,7 +39,7 @@ Checked on 24 December 2026 by our own team with tests and by reading the code. 
 |---|---|
 | 1,000 reports at once, live | Saved in 2 s, on the map after 11 s, none lost |
 | SOS from a phone to the desk, live | 1.3 s |
-| First visit on slow 3G and a slow phone | SOS page visible after about 4 s, **usable after about 8 s: WARNING** |
+| First visit on slow 3G and a slow phone | SOS page visible after 4 to 5 s, **usable after 7 to 12 s: WARNING** |
 | Later visits | 1 to 2 s, from the phone |
 | 194 cases on the desk map | Scrolls normally, grouped pins |
 
