@@ -21,6 +21,8 @@ beforeAll(async () => {
     create table auth.users (id uuid primary key); create publication supabase_realtime;
     create function auth.uid() returns uuid language sql stable as $$ select nullif(current_setting('app.uid', true), '')::uuid $$; grant usage on schema auth to anon, authenticated;`)
   await db.exec(readFileSync('supabase/migrations/0001_schema.sql', 'utf8'))
+  await db.exec('create schema storage; create table storage.buckets (id text primary key, name text, public boolean, file_size_limit bigint, allowed_mime_types text[])')
+  await db.exec(readFileSync('supabase/migrations/0003_ecosystem.sql', 'utf8'))
   for (const id of Object.values(ID)) await db.query('insert into auth.users values ($1)', [id])
 }, 60000)
 
@@ -76,7 +78,7 @@ describe('the same engine works on the real tables', () => {
   })
 })
 describe('who can read what', () => {
-  const tables = ['profiles', 'households', 'household_keys', 'push_subscriptions', 'incidents', 'reports', 'incident_reports', 'sms_messages', 'processing_queue', 'teams', 'resources', 'shelters', 'assignments', 'road_blocks', 'water_levels', 'checkins', 'area_status', 'audit_log', 'app_state', 'rate_hits', 'worker_lease']
+  const tables = ['profiles', 'households', 'household_keys', 'push_subscriptions', 'incidents', 'reports', 'incident_reports', 'sms_messages', 'processing_queue', 'teams', 'resources', 'shelters', 'assignments', 'road_blocks', 'water_levels', 'checkins', 'area_status', 'audit_log', 'app_state', 'rate_hits', 'worker_lease', 'organizations', 'public_alerts', 'offers', 'verifications']
   it.each(tables)('the public cannot read %s', async (t) => { await expect(as(null, `select * from ${t}`)).rejects.toThrow(/permission denied/) })
   it('every table has RLS on', async () => {
     const off = (await db.query("select relname from pg_class where relnamespace = 'public'::regnamespace and relkind = 'r' and not relrowsecurity")).rows
@@ -99,5 +101,62 @@ describe('who can read what', () => {
     await expect(as(ID.vol, "update profiles set role = 'admin'")).rejects.toThrow(/permission denied/)
     await expect(as(ID.admin, "select commit_patch('{}')")).rejects.toThrow(/permission denied/)
     await expect(as(null, "select hit_limit('a',1,1)")).rejects.toThrow(/permission denied/)
+  })
+})
+
+describe('teams, photos, organisations and alerts on the real tables', () => {
+  const go = async (a: Parameters<typeof act>[1], who = admin, m = 'live') => { await commit(act(await load(m), a, who, now())); return load(m) }
+  const crew = async () => ({ name: 'R', role: 'responder' as const, team_id: (await load()).teams[0].id })
+  it('the photo store is private and takes only small JPEG files', async () => {
+    expect((await db.query('select public, file_size_limit, allowed_mime_types from storage.buckets')).rows).toEqual([{ public: false, file_size_limit: 1000000, allowed_mime_types: ['image/jpeg'] }])
+  })
+  it('a slower writer cannot wipe out a photo', async () => {
+    const r = (await load()).reports.find((x) => x.incident_id)!
+    await db.query('update reports set photo_path = $1 where id = $2', ['live/x.jpg', r.id])
+    await commit({ reports: [{ ...r, photo_path: null }] })
+    expect((await load()).reports.find((x) => x.id === r.id)!.photo_path).toBe('live/x.jpg')
+  })
+  it('a responder sees the board without a name, phone, words or exact place', async () => {
+    const r = blankReport({ mode: 'live', channel: 'app', ...gps(U('chithalia')), people: 3, water_level: 4, phone: '01755555555', raw_text: 'secret words', sender_name: 'Secret Name' })
+    await commit({ reports: [r], processing_queue: [queueFor(r)] }); await commit(analyse(await load(), [r.id], now()))
+    const [{ b }] = await as<{ b: { open: Record<string, unknown>[] } }>(ID.team, 'select team_board() b')
+    expect(b.open.length).toBeGreaterThan(0)
+    expect(Object.keys(b.open[0]).sort()).toEqual(['code', 'danger', 'first_report_at', 'id', 'people', 'priority', 'union_id', 'water_level'])
+    expect(JSON.stringify(b)).not.toMatch(/01755555555|secret/i)
+  })
+  it.each(['vol', 'none', 'admin'] as const)('the board is empty for a %s account', async (k) => {
+    const [{ b }] = await as<{ b: { open: unknown[]; past: unknown[] } }>(ID[k], 'select team_board() b'); expect(b).toEqual({ open: [], past: [] })
+  })
+  it('the public cannot call the board', async () => { await expect(as(null, 'select team_board()')).rejects.toThrow(/permission denied/) })
+  it('a finished task moves to the past list, and the case closes for that phone', async () => {
+    let w = await load(); const job = w.assignments[0]
+    await go({ type: 'progress', assignment_id: job.id, status: 'arrived' }, await crew()); w = await go({ type: 'progress', assignment_id: job.id, status: 'done', people_rescued: 6 }, await crew())
+    const [{ b }] = await as<{ b: { past: { people_rescued: number }[] } }>(ID.team, 'select team_board() b')
+    expect(b.past).toHaveLength(1); expect(b.past[0].people_rescued).toBe(6)
+    const [{ w: seen }] = await as<{ w: World }>(ID.team, "select load_world('live') w"); expect(seen.incidents).toHaveLength(0); expect(seen.reports).toHaveLength(0)
+  })
+  it('an offer, a check, an alert and an organisation are saved and read back', async () => {
+    let w = await load(); const i = w.incidents.find((x) => x.status === 'open')!
+    await go({ type: 'offer', incident_id: i.id, team_id: w.teams[0].id }, await crew())
+    await go({ type: 'verify', incident_id: i.id, result: 'disputed', note: 'the neighbour says nobody is there' })
+    await go({ type: 'alert', level: 'watch', bn: 'পানি বাড়ছে, উঁচু জায়গায় যান', en: null, union_ids: ['fulgazi'], hours: 6, source: 'FFWC' })
+    w = await go({ type: 'org', row: { name: 'Helpers', kind: 'ngo', verified: true } })
+    expect([w.offers.length, w.verifications.length, w.public_alerts.length, w.organizations.length]).toEqual([1, 1, 1, 1])
+    w = await go({ type: 'report', report: { channel: 'org', org_id: w.organizations[0].id, people: 4, ...gps(U('lemua')) } }); expect(w.reports.some((r) => r.org_id === w.organizations[0].id && r.flags.includes('org_verified'))).toBe(true)
+  })
+  it('a check cannot be rewritten, not even by the server', async () => { await expect(db.exec("update verifications set result = 'confirmed'")).rejects.toThrow(/cannot be changed/) })
+  it('an offer cannot join Live and the Drill', async () => {
+    const w = await load(); await expect(commit({ offers: [{ ...w.offers[0], id: crypto.randomUUID(), mode: 'drill' }] })).rejects.toThrow(/mix/)
+  })
+  it('a new Drill also clears its organisations, alerts, offers and checks', async () => {
+    await go({ type: 'org', row: { name: 'Practice', kind: 'ngo' } }, admin, 'drill'); await go({ type: 'alert', level: 'info', bn: 'মহড়া চলছে', en: null, union_ids: [], hours: 1, source: null }, admin, 'drill')
+    await db.query('select reset_drill()'); const d = await load('drill'), l = await load()
+    expect([d.organizations, d.public_alerts].flat()).toHaveLength(0); expect(l.organizations).toHaveLength(1); expect(l.verifications).toHaveLength(1)
+  })
+  it('two crews that answer at the same moment cannot both change the task', async () => {
+    let w = await load(); const i = w.incidents.find((x) => x.status === 'open')!, t = w.teams[0]
+    w = await go({ type: 'approve', incident_id: i.id, team_id: t.id, shelter_id: null, people: 2 })
+    const id = w.assignments.find((a) => a.status === 'approved')!.id, yes = act(w, { type: 'accept', assignment_id: id }, await crew(), now()), nope = act(w, { type: 'decline', assignment_id: id, reason: 'crew' }, await crew(), now())
+    await commit(yes); await expect(commit(nope)).rejects.toThrow(/conflict/)
   })
 })

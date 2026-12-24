@@ -32,6 +32,9 @@ export const CONFIG = {
     noDetails: -10,
     socialPost: -8,
     trustedChannel: 14,
+    /** A photo helps, but an old photo can be sent again, so it counts little. */
+    photo: 6,
+    disputed: -15,
     confirmedByCall: 40,
     /** Below this value, call before sending a boat. */
     verifyBelow: 45,
@@ -62,6 +65,10 @@ export const CONFIG = {
     /** A large number in an unchecked report counts only up to here until somebody confirms it. */
     uncheckedPeople: 20,
   },
+  /** Names for the priority number, for people who have to read it fast. Danger to life is never called less than high. */
+  band: { critical: 60, high: 40, medium: 20 },
+  /** What one person needs. Water follows the Sphere handbook (at least 2.5 to 3 litres to drink a day); the rest is our own choice. */
+  supply: { waterLitres: 3, foodPacks: 2, orsPerSick: 6, orsPerChild: 2, jacketFromWater: 3 },
   team: {
     /** Speeds are km/h in flood conditions: our assumption, not a measured value. */
     boatSpeed: 9,

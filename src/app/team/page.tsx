@@ -11,6 +11,7 @@ import { supa } from '@/lib/auth'
 import { useAgo, useLang } from '@/lib/lang'
 import { kvDel, kvGet, kvSet } from '@/lib/store'
 import { post, useStaff, type Me } from '@/lib/usestaff'
+import { CrewReport, TeamBoard } from '@/ui/board'
 import { Field } from '@/ui/field'
 import { Icon } from '@/ui/icons'
 import { Bones, DrillBar, Empty, Note, Shell, useOnline } from '@/ui/kit'
@@ -29,7 +30,7 @@ export default function TeamPage() {
   </Shell>
 }
 function Real({ me }: { me: Me }) {
-  const { t, n } = useLang(), ago = useAgo(), online = useOnline(), [world, setWorld] = useState<World | null>(null), [at, setAt] = useState<string | null>(null), [todo, setTodo] = useState<Todo[]>([]), [msg, setMsg] = useState('')
+  const { t, n } = useLang(), ago = useAgo(), online = useOnline(), [world, setWorld] = useState<World | null>(null), [at, setAt] = useState<string | null>(null), [todo, setTodo] = useState<Todo[]>([]), [msg, setMsg] = useState(''), [tab, setTab] = useState<'task' | 'open' | 'past'>('task')
   const queue = useRef<Todo[]>([]), sending = useRef(false)
   const load = useCallback(async () => {
     if (queue.current.length) return
@@ -83,11 +84,14 @@ function Real({ me }: { me: Me }) {
     } catch (e) { if (e instanceof Refused) setMsg(t(e.bn, e.en)); else throw e }
   }
   if (!world) return <p className="py-6">{online ? t('কাজ আনা হচ্ছে…', 'Getting your task…') : t('ইন্টারনেট নেই, আর এই ফোনে আগের কোনো কাজ জমা নেই।', 'No internet, and no earlier task is saved on this phone.')}</p>
+  const team = world.teams.find((x) => x.id === me.team_id)
   return <>
     {world.mode === 'drill' && <DrillBar text={t('মহড়া', 'Drill')} />}
     <p className="mb-4 flex flex-wrap items-center gap-x-2 text-[16px]"><Icon name={todo.length ? 'clock' : 'check'} size={18} />{todo.length ? <b>{t(`${n(todo.length)}টি আপডেট এই ফোনে জমা, নেটওয়ার্ক পেলে যাবে`, `${todo.length} updates saved on this phone, sent when there is a network`)}</b> : t(`কন্ট্রোল রুমের সাথে মিল আছে, ${at ? ago(at) : ''}`, `In step with the control room, ${at ? ago(at) : ''}`)}</p>
     {msg && <div className="mb-4"><Note tone="bad">{msg}</Note></div>}
-    <Field world={world} teamId={me.team_id ?? ''} act={act} />
+    {team && <><p className="mb-3 text-[15px] text-soft">{me.name} · <b className="text-ink">{team.name}</b> · {t(`${n(team.capacity)} জনের জায়গা`, `room for ${team.capacity}`)}</p>
+      <div role="tablist" className="seg mb-4">{([['task', t('আমার কাজ', 'My task')], ['open', t('খোলা ঘটনা', 'Open cases')], ['past', t('আগের কাজ', 'Past tasks')]] as const).map(([k, l]) => <button key={k} role="tab" aria-selected={tab === k} onClick={() => setTab(k)}>{l}</button>)}</div></>}
+    {tab === 'task' || !team ? <Field world={world} teamId={me.team_id ?? ''} act={act} /> : <>{tab === 'open' && <div className="mb-4 space-y-2"><CrewReport act={act} /></div>}<TeamBoard me={me} team={team} tab={tab} offered={(world.offers ?? []).filter((o) => o.state === 'open').map((o) => o.incident_id)} /></>}
     <button className="mt-8 min-h-11 font-semibold text-soft underline" onClick={async () => { if (queue.current.length && !confirm(t('কিছু আপডেট এখনো পাঠানো হয়নি। তবু বের হবেন?', 'Some updates are not sent yet. Sign out anyway?'))) return; await supa()!.auth.signOut({ scope: 'local' }); await kvDel('todo'); location.assign('/login') }}>{t('বের হোন', 'Sign out')}</button>
   </>
 }

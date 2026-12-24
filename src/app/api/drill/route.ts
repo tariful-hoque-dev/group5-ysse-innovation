@@ -17,6 +17,9 @@ export const POST = route(async (req) => {
     const { data: crew } = await db().from('profiles').select('user_id, team_id').in('team_id', (old ?? []).map((t) => t.id))
     const { error } = await db().rpc('reset_drill')
     if (error) throw new Error(error.message)
+    // Practice photos go with the practice.
+    const { data: pics } = await db().storage.from('sos-photos').list('drill', { limit: 1000 })
+    if (pics?.length) await db().storage.from('sos-photos').remove(pics.map((f) => `drill/${f.name}`))
     const { mode: _, ...w } = drillBase('drill', now)
     await commit(w)
     // Phones that belonged to a practice team stay with the team of the same name.

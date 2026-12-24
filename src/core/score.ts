@@ -96,6 +96,8 @@ export function reliability(inc: Incident, linked: Report[], homes: Map<string, 
   if (sources >= 3) add('three', R.thirdSource, `মোট ${banglaDigits(sources)} জন আলাদা মানুষ জানিয়েছে`, `${sources} separate sources agree`)
   if (inc.loc_source === 'gps') add('gps', R.gps, 'ফোনের GPS আছে', 'Phone GPS location')
   if (linked.some((r) => r.channel === 'volunteer' || r.channel === 'call')) add('trusted', R.trustedChannel, 'স্বেচ্ছাসেবক বা অপারেটরের রিপোর্ট', 'From a volunteer or an operator')
+  else if (linked.some((r) => r.channel === 'org' && r.flags.includes('org_verified'))) add('trusted', R.trustedChannel, 'যাচাই করা সংগঠনের রিপোর্ট', 'From an organisation we have checked')
+  if (linked.some((r) => r.photo_path)) add('photo', R.photo, 'সাথে ছবি আছে (ছবি নিজে প্রমাণ নয়)', 'A photo came with it (a photo alone is not proof)')
   if (linked.length && linked.every((r) => r.channel === 'social')) add('social', R.socialPost, 'শুধু সোশ্যাল মিডিয়া থেকে পাওয়া', 'Only seen on social media')
 
   if (inc.lat != null && inc.water_level != null) {
@@ -118,6 +120,7 @@ export function reliability(inc: Incident, linked: Report[], homes: Map<string, 
     add('conflict', R.contradiction, 'রিপোর্টগুলোর তথ্যে অমিল আছে', 'The reports contradict each other')
   if (!ps.length && !ws.length) add('empty', R.noDetails, 'বিস্তারিত তথ্য নেই', 'No details given')
   if (inc.verify === 'confirmed') add('confirmed', R.confirmedByCall, 'কন্ট্রোল রুম নিশ্চিত করেছে', 'Confirmed by the control room')
+  if (inc.verify === 'disputed') add('disputed', R.disputed, 'কন্ট্রোল রুম তথ্যে গরমিল পেয়েছে', 'The control room found that the facts do not agree')
   const total = clamp(Math.round(out.reduce((s, r) => s + (r.points ?? 0), 0)), 5, 99)
   return { value: total, reasons: out, sources }
 }
@@ -131,7 +134,14 @@ export const weightedPeople = (i: Pick<Incident, 'people' | 'children' | 'elderl
 export const waitFactor = (first: string, now: string) =>
   1 + Math.min(CONFIG.priority.waitCap, hours(first, now) * CONFIG.priority.waitPerHour)
 export const chance = (rel: number) => clamp(rel / 100, 0.15, 0.99)
-export const needsCall = (i: Pick<Incident, 'reliability' | 'verify'>) => i.reliability < CONFIG.reliability.verifyBelow && i.verify === 'none'
+export const needsCall = (i: Pick<Incident, 'reliability' | 'verify'>) => i.reliability < CONFIG.reliability.verifyBelow && (i.verify === 'none' || i.verify === 'disputed')
+export type Band = 'critical' | 'high' | 'medium' | 'low'
+export const BAND_LABEL: Record<Band, { bn: string; en: string }> = { critical: { bn: 'চরম', en: 'Critical' }, high: { bn: 'বেশি', en: 'High' }, medium: { bn: 'মাঝারি', en: 'Medium' }, low: { bn: 'কম', en: 'Low' } }
+/** A name for the number. The order of the list always follows the number, never the name. */
+export function band(i: Pick<Incident, 'priority' | 'danger' | 'water_level'>): Band {
+  const B = CONFIG.band, life = i.danger === 'drowning' || i.danger === 'building' || i.danger === 'medical' || (i.water_level ?? 0) >= 4
+  return i.priority >= B.critical ? 'critical' : i.priority >= B.high || life ? 'high' : i.priority >= B.medium ? 'medium' : 'low'
+}
 /** One post saying "200 people" must not push real families down the list before anybody has checked it. */
 export const counted = (i: Incident, left: number) => (needsCall(i) ? Math.min(left, CONFIG.priority.uncheckedPeople) : left)
 /** chance × people × severity ÷ travel time, with extra weight for waiting. */

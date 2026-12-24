@@ -4,7 +4,8 @@ import { makePlan } from '../src/core/allocate'
 import { CONFIG } from '../src/core/config'
 import { crowd, seeded, type Crowd, type Truth } from '../src/core/crowd'
 import { distanceM, unionById, UNIONS } from '../src/core/geo'
-import { analyse, applyPatch, queueFor } from '../src/core/pipeline'
+import { analyse, applyPatch, needsCall, queueFor } from '../src/core/pipeline'
+import { band } from '../src/core/score'
 import { Router } from '../src/core/roads'
 import { findPlace } from '../src/core/geo'
 import { emptyWorld, type Incident, type LatLng, type Report, type Shelter, type Team, type TeamKind, type Water, type World } from '../src/core/types'
@@ -141,3 +142,23 @@ export function speed(count: number, seed = 42) {
   const read = performance.now() - t0, t1 = performance.now(); makePlan(w, iso(15)); return { readMs: Math.round(read), planMs: Math.round(performance.now() - t1), incidents: w.incidents.length }
 }
 
+/**
+ * How well the two scores agree with the known answer.
+ * Reliability: how often a real incident scores above a false alarm (AUC, 50% = guessing), and who is phoned first.
+ * Priority: how many truly severe incidents are named Critical or High, and how many others are too.
+ */
+export function judge(seed: number, reports = 400) {
+  const c: Crowd = crowd(seed, reports, iso(0), 'drill', 4), truth = new Map(c.truth.map((t) => [t.id, t]))
+  let w: World = { ...emptyWorld('drill'), teams: teamsFor(seed), shelters: shelters() }
+  for (let k = 0; k < c.reports.length; k += 20) { const part = c.reports.slice(k, k + 20), now = part.at(-1)!.received_at!; w = applyPatch(w, { reports: part, processing_queue: part.map(queueFor) }); w = applyPatch(w, analyse(w, part.map((r) => r.id), now)) }
+  const o = { wins: 0, pairs: 0, real: 0, realCalled: 0, fake: 0, fakeCalled: 0, grave: 0, graveHigh: 0, rest: 0, restHigh: 0 }, real: number[] = [], fake: number[] = []
+  for (const i of w.incidents.filter((x) => x.status !== 'merged')) {
+    const ts = w.reports.filter((r) => r.incident_id === i.id).map((r) => c.of.get(r.id)).filter(Boolean).map((id) => truth.get(id!)!)
+    if (!ts.length) { fake.push(i.reliability); o.fake++; if (needsCall(i)) o.fakeCalled++; continue }
+    real.push(i.reliability); o.real++; if (needsCall(i)) o.realCalled++
+    const top = ['critical', 'high'].includes(band(i)), grave = ts.some(isGraveTruth)
+    if (grave) { o.grave++; if (top) o.graveHigh++ } else { o.rest++; if (top) o.restHigh++ }
+  }
+  for (const a of real) for (const b of fake) { o.pairs++; o.wins += a > b ? 1 : a === b ? 0.5 : 0 }
+  return o
+}

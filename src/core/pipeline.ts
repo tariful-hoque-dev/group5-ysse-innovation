@@ -16,7 +16,7 @@ export function applyPatch(w: World, p: Patch): World {
     const k = keyOf(t), rows = p[t] as unknown as Record<string, unknown>[]
     if (!rows?.length) continue
     const fresh = new Map(rows.map((r) => [r[k], r]))
-    const old = w[t] as unknown as Record<string, unknown>[]
+    const old = (w[t] ?? []) as unknown as Record<string, unknown>[]
     const kept = old.map((r) => { const n = fresh.get(r[k]); if (n) fresh.delete(r[k]); return n ?? r });
     (out as Record<string, unknown>)[t] = [...kept, ...fresh.values()]
   }
@@ -31,7 +31,7 @@ export class Draft {
   constructor(readonly w: World, readonly now: string, readonly actor: string) {}
   private table(t: Table) {
     let m = this.index.get(t)
-    if (!m) this.index.set(t, (m = new Map((this.w[t] as unknown as Record<string, string>[]).map((r) => [r[keyOf(t)], r]))))
+    if (!m) this.index.set(t, (m = new Map(((this.w[t] ?? []) as unknown as Record<string, string>[]).map((r) => [r[keyOf(t)], r]))))
     return m
   }
   all<T extends Table>(t: T): World[T] { return [...this.table(t).values()] as unknown as World[T] }
@@ -65,7 +65,7 @@ export const blankReport = (r: Partial<Report> & Pick<Report, 'mode' | 'channel'
     id: newId(), raw_text: '', created_at: now, received_at: now, carried_by: null, sender_name: null, phone: null,
     household_code: null, people: null, children: null, elderly: null, sick: null, water_level: null, danger: null,
     lat: null, lng: null, radius_m: null, loc_source: 'none', union_id: null, place_text: null, status: 'saved',
-    incident_id: null, suggested_incident_id: null, match_score: null, read_by: null, flags: [], text_key: null, device_id: null,
+    incident_id: null, suggested_incident_id: null, match_score: null, read_by: null, flags: [], text_key: null, device_id: null, org_id: null, photo_path: null,
     ...r,
   }
 }

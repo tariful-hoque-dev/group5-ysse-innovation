@@ -11,7 +11,7 @@ import { Room } from './room'
 import { Staff } from './staff'
 import { useToast } from './toast'
 
-const TABLES = ['incidents', 'reports', 'assignments', 'teams', 'shelters', 'resources', 'road_blocks', 'water_levels', 'sms_messages', 'checkins', 'area_status', 'processing_queue']
+const TABLES = ['incidents', 'reports', 'assignments', 'teams', 'shelters', 'resources', 'road_blocks', 'water_levels', 'sms_messages', 'checkins', 'area_status', 'processing_queue', 'organizations', 'public_alerts', 'offers', 'verifications']
 export function LiveDesk() {
   const me = useStaff(), { t } = useLang()
   useEffect(() => { if (me === null) location.replace('/login'); else if (me?.role === 'responder') location.replace('/team') }, [me])

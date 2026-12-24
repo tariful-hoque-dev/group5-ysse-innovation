@@ -84,6 +84,8 @@ export function makePlan(w: World, now: string, router = new Router(w.road_block
   const plan: Plan = { suggestions: [], waiting: [], moves: [] }
   const wait = (i: Incident, key: string, bn: string, en: string) => plan.waiting.push({ incident_id: i.id, why: { key, bn, en } })
   const left = new Map<string, number>()
+  // A crew that said no is not asked about the same case again for an hour.
+  const saidNo = new Set(w.assignments.filter((a) => a.status === 'cancelled' && a.note?.startsWith('declined') && Date.parse(now) - Date.parse(a.updated_at) < 3600e3).map((a) => a.team_id + a.incident_id))
   const ready: Incident[] = []
   for (const i of w.incidents) {
     if (i.status !== 'open' && i.status !== 'assigned') continue
@@ -111,7 +113,7 @@ export function makePlan(w: World, now: string, router = new Router(w.road_block
     const cols = Math.max(open.length, pool.length)
     const value = pool.map((t) => Array.from({ length: cols }, (_, j) => {
       const i = open[j]
-      if (!i) return 0
+      if (!i || saidNo.has(t.id + i.id)) return 0
       const r = trip(t, i)
       return r.ok ? pairValue(w, i, left.get(i.id)!, t, r, now, kits.get(t.id)!) : 0
     }))
@@ -171,7 +173,7 @@ export function makePlan(w: World, now: string, router = new Router(w.road_block
     const now0 = here.ok ? pairValue(w, cur, a.people_planned, t, here, now, medkits(w, t.id) + a.medkits_reserved) : 0
     let best: { i: Incident; v: number; m: number } | null = null
     for (const i of ready) {
-      if (i.id === cur.id || left.get(i.id)! <= 0 || plan.suggestions.some((s) => s.incident_id === i.id)) continue
+      if (i.id === cur.id || saidNo.has(t.id + i.id) || left.get(i.id)! <= 0 || plan.suggestions.some((s) => s.incident_id === i.id)) continue
       const r = trip(t, i)
       if (!r.ok) continue
       const v = pairValue(w, i, left.get(i.id)!, t, r, now, medkits(w, t.id) + a.medkits_reserved)

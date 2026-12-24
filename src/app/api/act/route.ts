@@ -17,9 +17,9 @@ export const POST = route(async (req) => {
   let a = b.action as Action
   if (!a || typeof a !== 'object' || typeof a.type !== 'string') throw new Bad('কাজটি বোঝা যায়নি', 'The action is not clear')
   if (a.type === 'report') {
-    const ch = who.role === 'volunteer' || who.role === 'responder' ? 'volunteer' : a.report?.channel === 'social' ? 'social' : 'call'
+    const ch = who.role === 'volunteer' || who.role === 'responder' ? 'volunteer' : a.report?.channel === 'social' ? 'social' : a.report?.channel === 'org' ? 'org' : 'call'
     const { received_at: _, ...r } = cleanReport((a.report ?? {}) as Record<string, unknown>, mode, ch, now)
-    a = { type: 'report', report: { ...r, device_id: ch === 'social' ? null : `staff:${who.user_id}` } }
+    a = { type: 'report', report: { ...r, org_id: ch === 'org' && typeof a.report?.org_id === 'string' ? a.report.org_id : null, device_id: ch === 'social' ? null : ch === 'org' ? `org:${a.report?.org_id}` : `staff:${who.user_id}` } }
   }
   const patch = await change(mode, (w) => act(w, a, who, now))
   if (patch.processing_queue) after(() => processQueue())

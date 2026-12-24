@@ -13,11 +13,14 @@ import type { Line, Pin } from '../map'
 import { incidentPin, roundPin, squarePin } from '../pins'
 import { PickContext, useDesk } from './desk'
 import { IncidentDetail, IncidentList, placeName, TEAM_ICON } from './incidents'
+import { Alerts } from './alerts'
 import { AreaRisks } from './areas'
+import { MapFilters, NO_FILTER, passes, type MapFilter } from './filter'
+import { Overview } from './overview'
 import { Assets, Inbox, Log, Silence, Writing } from './panels'
 
 const FeniMap = dynamic(() => import('../map'), { ssr: false, loading: () => <div className="h-full bg-mist" /> })
-type Tab = 'incidents' | 'inbox' | 'assets' | 'risk' | 'silence' | 'log' | 'people' | 'write'
+type Tab = 'incidents' | 'inbox' | 'assets' | 'risk' | 'silence' | 'log' | 'people' | 'write' | 'overview' | 'alerts'
 const SHADE = { urgent: '#f3c4c0', check: '#fbe6e3', calm: '#d8f0e2', too_few: '#fff' }
 const HEAT = { high: '#f3c4c0', medium: '#fbe6e3', low: '#e6f4ec' }
 
@@ -30,13 +33,14 @@ export function Room({ top, right, extra }: { top?: ReactNode; right?: ReactNode
   const open = useCallback((id: string) => { setSel(id); setTab('incidents'); const i = world.incidents.find((x) => x.id === id); if (i?.lat != null) setFocus({ lat: i.lat, lng: i.lng! }) }, [world.incidents])
 
   const live = useMemo(() => world.incidents.filter((i) => i.status === 'open' || i.status === 'assigned'), [world.incidents])
+  const [filter, setFilter] = useState<MapFilter>(NO_FILTER), placed = useMemo(() => live.filter((i) => i.lat != null), [live]), shown = useMemo(() => placed.filter((i) => i.id === sel || passes(filter, i)), [placed, filter, sel])
   const pins = useMemo<Pin[]>(() => [
-    ...world.shelters.filter((s) => s.status === 'open').map((s): Pin => ({ id: s.id, kind: 'shelter', lat: s.lat, lng: s.lng, html: squarePin('shelter', '#014c2b'), label: `${s.name}: ${Math.max(0, s.capacity - s.occupied - s.reserved)} ${t('জায়গা খালি', 'places free')}` })),
-    ...world.water_levels.map((s): Pin => ({ id: s.id, kind: 'river', lat: s.lat, lng: s.lng, html: squarePin('drop', s.level_m >= s.danger_m ? '#d93636' : '#2b7ba6'), label: `${s.station}: ${s.level_m} m` })),
-    ...world.road_blocks.filter((b) => !b.cleared_at).map((b): Pin => ({ id: b.id, kind: 'block', lat: b.lat, lng: b.lng, radius: b.radius_m, tone: '#d93636', html: roundPin('block', '#d93636', true), label: `${t('বন্ধ', 'Blocked')}: ${b.label}` })),
-    ...live.filter((i) => i.lat != null).map((i): Pin => { const grave = i.danger === 'drowning' || i.danger === 'building' || (i.water_level ?? 0) >= 4; return { id: i.id, kind: 'incident', lat: i.lat!, lng: i.lng!, radius: i.radius_m ?? undefined, tone: grave ? '#d93636' : '#014c2b', selected: i.id === sel, html: incidentPin(DANGER_ICON[i.danger], n(i.priority), grave ? '#d93636' : '#014c2b', i.id === sel, needsCall(i)), label: `${i.code} ${placeName(i, lang)}`, onClick: () => { setSel(i.id); setTab('incidents'); setAsMap(false) } } }),
-    ...world.teams.filter((x) => x.status !== 'offline').map((x): Pin => ({ id: x.id, kind: 'team', lat: x.lat, lng: x.lng, html: roundPin(TEAM_ICON[x.kind], x.status === 'busy' ? '#25865a' : '#014c2b', x.status === 'busy'), label: `${x.name} (${x.status === 'busy' ? t('কাজে', 'on task') : t('খালি', 'free')})` })),
-  ], [world, live, sel, lang, n, t])
+    ...world.shelters.filter((s) => filter.layers.shelter && s.status === 'open').map((s): Pin => ({ id: s.id, kind: 'shelter', lat: s.lat, lng: s.lng, html: squarePin('shelter', '#014c2b'), label: `${s.name}: ${Math.max(0, s.capacity - s.occupied - s.reserved)} ${t('জায়গা খালি', 'places free')}` })),
+    ...world.water_levels.filter(() => filter.layers.river).map((s): Pin => ({ id: s.id, kind: 'river', lat: s.lat, lng: s.lng, html: squarePin('drop', s.level_m >= s.danger_m ? '#d93636' : '#2b7ba6'), label: `${s.station}: ${s.level_m} m` })),
+    ...world.road_blocks.filter((b) => filter.layers.block && !b.cleared_at).map((b): Pin => ({ id: b.id, kind: 'block', lat: b.lat, lng: b.lng, radius: b.radius_m, tone: '#d93636', html: roundPin('block', '#d93636', true), label: `${t('বন্ধ', 'Blocked')}: ${b.label}` })),
+    ...shown.map((i): Pin => { const grave = i.danger === 'drowning' || i.danger === 'building' || (i.water_level ?? 0) >= 4; return { id: i.id, kind: 'incident', lat: i.lat!, lng: i.lng!, radius: i.radius_m ?? undefined, tone: grave ? '#d93636' : '#014c2b', selected: i.id === sel, html: incidentPin(DANGER_ICON[i.danger], n(i.priority), grave ? '#d93636' : '#014c2b', i.id === sel, needsCall(i)), label: `${i.code} ${placeName(i, lang)}`, onClick: () => { setSel(i.id); setTab('incidents'); setAsMap(false) } } }),
+    ...world.teams.filter((x) => filter.layers.team && x.status !== 'offline').map((x): Pin => ({ id: x.id, kind: 'team', lat: x.lat, lng: x.lng, html: roundPin(TEAM_ICON[x.kind], x.status === 'busy' ? '#25865a' : '#014c2b', x.status === 'busy'), label: `${x.name} (${x.status === 'busy' ? t('কাজে', 'on task') : t('খালি', 'free')})` })),
+  ], [world, shown, filter.layers, sel, lang, n, t])
   const lines = useMemo<Line[]>(() => [
     ...world.assignments.filter((a) => isActive(a) && a.status !== 'arrived' && a.route.length > 1).map((a): Line => ({ id: a.id, pts: a.route, tone: 'active' })),
     ...plan.suggestions.filter((s) => s.incident_id === sel).map((s): Line => ({ id: s.team_id, pts: s.route, tone: 'plan' })),
@@ -49,7 +53,7 @@ export function Room({ top, right, extra }: { top?: ReactNode; right?: ReactNode
   const inbox = world.reports.filter((r) => r.status === 'review' || r.status === 'person').length + world.sms_messages.filter((s) => s.status === 'person').length
   const quiet = world.area_status.filter((a) => a.level === 'urgent').length
   const tabs: [Tab, string, string, number][] = !control ? [['write', 'sms', t('রিপোর্ট লিখুন', 'Write a report'), 0]] : [
-    ['incidents', 'map', t('ঘটনা', 'Incidents'), live.length], ['inbox', 'sms', t('ইনবক্স', 'Inbox'), inbox], ['assets', 'boat', t('দল ও ত্রাণ', 'Teams & supplies'), 0], ['risk', 'alert', t('এলাকার ঝুঁকি', 'Area risk'), areas.filter((a) => a.level === 'high').length], ['silence', 'quiet', t('নীরব এলাকা', 'Quiet areas'), quiet], ['log', 'list', t('খাতা', 'Log'), 0],
+    ['incidents', 'map', t('ঘটনা', 'Incidents'), live.length], ['overview', 'chart', t('সারাংশ', 'Overview'), 0], ['inbox', 'sms', t('ইনবক্স', 'Inbox'), inbox], ['assets', 'boat', t('দল ও ত্রাণ', 'Teams & supplies'), 0], ['risk', 'alert', t('এলাকার ঝুঁকি', 'Area risk'), areas.filter((a) => a.level === 'high').length], ['silence', 'quiet', t('নীরব এলাকা', 'Quiet areas'), quiet], ['alerts', 'bell', t('সতর্কতা', 'Alerts'), (world.public_alerts ?? []).filter((a) => a.ends_at > now).length], ['log', 'list', t('খাতা', 'Log'), 0],
     ...(who.role === 'admin' && extra ? [['people', 'user', t('কর্মী', 'Staff'), 0] as [Tab, string, string, number]] : []),
   ]
   return (
@@ -78,13 +82,15 @@ export function Room({ top, right, extra }: { top?: ReactNode; right?: ReactNode
             {tab === 'risk' && <AreaRisks areas={areas} onOpen={open} onLook={setFocus} />}
             {tab === 'silence' && <Silence />}
             {tab === 'log' && <Log />}
+            {tab === 'overview' && <Overview />}
+            {tab === 'alerts' && <Alerts />}
             {tab === 'write' && <Writing />}
             {tab === 'people' && extra}
           </section>
           <div className={`${asMap ? 'block' : 'hidden lg:block'} relative min-w-0 flex-1`}>
-            <FeniMap className="h-full" pins={pins} lines={lines} shade={shade} focus={focus} onPick={picking ? (p) => { cb.current?.(p); setPicking(false); setAsMap(false) } : undefined} />
+            <FeniMap className="h-full" group pins={pins} lines={lines} shade={shade} focus={focus} onPick={picking ? (p) => { cb.current?.(p); setPicking(false); setAsMap(false) } : undefined} />
             {picking && <div className="absolute inset-x-3 top-3 z-[600] flex items-center gap-3 rounded bg-white px-4 py-3 font-bold shadow-2 sm:right-auto" role="status"><Icon name="pin" />{t('ম্যাপে জায়গাটিতে চাপ দিন', 'Tap the place on the map')}<button className="min-h-9 px-2 underline" onClick={() => { setPicking(false); setAsMap(false) }}>{t('থাক', 'Cancel')}</button></div>}
-            {!picking && <Key />}
+            {!picking && <><Key /><MapFilters value={filter} set={setFilter} shown={shown.length} total={placed.length} /></>}
           </div>
           {sel && tab === 'incidents' && <aside className={`${asMap ? 'hidden lg:flex' : 'flex'} min-h-0 w-full shrink-0 flex-col border-line bg-white lg:w-[410px] lg:border-l`}><IncidentDetail key={sel} id={sel} onClose={() => setSel(null)} /></aside>}
         </div>
