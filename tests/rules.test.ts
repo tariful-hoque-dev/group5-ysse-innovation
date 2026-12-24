@@ -96,9 +96,9 @@ describe('floods and alerts of the control room', () => {
 
 describe('counting people', () => {
   it('the total can always go down, and only what no longer fits goes down with it', () => {
-    expect(fitPeople(2, { children: 1, elderly: 1, sick: 3 })).toEqual({ children: 1, elderly: 1, sick: 2 })
+    expect(leastPeople({ children: 2, elderly: 2, sick: 1 })).toBe(5); expect(fitPeople(4, { children: 1, elderly: 1, sick: 3 })).toEqual({ children: 1, elderly: 1, sick: 2 })
     expect(fitPeople(3, { children: 3, elderly: 1, sick: 0 })).toEqual({ children: 2, elderly: 1, sick: 0 })
-    expect(fitPeople(9, { children: 3, elderly: 1, sick: 2 })).toEqual({ children: 3, elderly: 1, sick: 2 })
+    expect(fitPeople(6, { children: 3, elderly: 1, sick: 2 })).toEqual({ children: 3, elderly: 1, sick: 2 })
     expect(fitPeople(0, { children: 3, elderly: 4, sick: 2 })).toEqual({ children: 0, elderly: 0, sick: 0 })
   })
   it('for every small family the parts fit the new total and never grow', () => {

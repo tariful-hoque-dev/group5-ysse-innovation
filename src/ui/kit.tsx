@@ -230,10 +230,10 @@ export function Stepper({ label, icon, value, onChange, min = 0, max = 500, soft
   )
 }
 /**
- * Everybody in one place, and who among them needs more help. The total follows its parts: three children and two elderly people are at least five.
+ * Everybody in one place, and who among them needs more help. The total is never smaller than its parts added up: two children, two elderly and one sick person are five.
  * It works the other way too: a lower total lowers the parts that no longer fit, and says which ones.
  */
-export function PeopleCount({ people, children, elderly, sick, set, parts = true, min = 0, sickLabel, more }: { people: number; children: number; elderly: number; sick: number; set: (k: 'people' | 'children' | 'elderly' | 'sick', n: number) => void; parts?: boolean; min?: number; sickLabel?: string; more?: ReactNode }) {
+export function PeopleCount({ people, children, elderly, sick, set, parts = true, sickLabel, more }: { people: number; children: number; elderly: number; sick: number; set: (k: 'people' | 'children' | 'elderly' | 'sick', n: number) => void; parts?: boolean; sickLabel?: string; more?: ReactNode }) {
   const { t, n } = useLang(), least = leastPeople({ children, elderly, sick }), total = Math.max(people, least), MOST = 500, [cut, setCut] = useState<('children' | 'elderly' | 'sick')[]>([])
   const sickName = sickLabel ?? t('অসুস্থ বা আহত', 'Sick or injured'), name = { children: t('শিশু', 'Children'), elderly: t('বয়স্ক', 'Elderly'), sick: sickName }, now = { children, elderly, sick }
   const all = (x: number) => {
@@ -243,14 +243,14 @@ export function PeopleCount({ people, children, elderly, sick, set, parts = true
   }
   const part = (k: 'children' | 'elderly' | 'sick') => (x: number) => { setCut([]); set(k, x) }
   return (<>
-    <Stepper label={t('মোট মানুষ', 'People in total')} icon="people" value={total} min={min} max={MOST} soft={least} onChange={all} low={min ? t(`অন্তত ${n(min)} জন`, `At least ${min}`) : undefined} />
+    <Stepper label={t('মোট মানুষ', 'People in total')} icon="people" value={total} max={MOST} soft={least} onChange={all} />
     {parts ? <>
-      <Stepper label={name.children} icon="child" value={children} max={MOST - elderly} onChange={part('children')} />
-      <Stepper label={name.elderly} icon="elder" value={elderly} max={MOST - children} onChange={part('elderly')} />
-      <Stepper label={sickName} icon="sick" value={sick} max={MOST} onChange={part('sick')} />
+      <Stepper label={name.children} icon="child" value={children} max={MOST - elderly - sick} onChange={part('children')} />
+      <Stepper label={name.elderly} icon="elder" value={elderly} max={MOST - children - sick} onChange={part('elderly')} />
+      <Stepper label={sickName} icon="sick" value={sick} max={MOST - children - elderly} onChange={part('sick')} />
       {cut.length > 0
         ? <p role="status" className="border-t border-line pt-2.5 text-[14.5px] text-soft">{t(`মোট ${n(total)} জনের সাথে মেলাতে কমানো হয়েছে: ${cut.map((k) => `${name[k]} ${n(now[k])}`).join(', ')}।`, `Lowered to fit a total of ${total}: ${cut.map((k) => `${name[k].toLowerCase()} ${now[k]}`).join(', ')}.`)}</p>
-        : least > people && <p role="status" className="border-t border-line pt-2.5 text-[14.5px] text-soft">{t(`শিশু, বয়স্ক ও অসুস্থের সংখ্যা মিলিয়ে মোট ${n(total)} জন ধরা হয়েছে।`, `Counted ${total} people in total, to fit the children, elderly and sick.`)}</p>}
+        : least > people && <p role="status" className="border-t border-line pt-2.5 text-[14.5px] text-soft">{t(`${n(children)} + ${n(elderly)} + ${n(sick)} = মোট ${n(total)} জন। সুস্থ বড়রা থাকলে মোট বাড়ান। একজনকে একবারই গুনুন।`, `${children} + ${elderly} + ${sick} = ${total} people in total. If there are healthy adults too, raise the total. Count each person once.`)}</p>}
     </> : more}
   </>)
 }

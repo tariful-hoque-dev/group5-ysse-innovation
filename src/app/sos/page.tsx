@@ -3,6 +3,7 @@ import dynamic from 'next/dynamic'
 import Link from 'next/link'
 import { useRouter } from 'next/navigation'
 import { useEffect, useMemo, useRef, useState, type ReactNode } from 'react'
+import { leastPeople } from '@/core/people'
 import { inBangladesh, unionById } from '@/core/geo'
 import { DANGER_LABEL } from '@/core/score'
 import { isMobile } from '@/core/citizen'
@@ -37,7 +38,7 @@ export default function Sos() {
   const [people, setPeople] = useState(0), [children, setChildren] = useState(0), [elderly, setElderly] = useState(0), [sick, setSick] = useState(0)
   const [spot, setSpot] = useState<Spot | null>(null), [union, setUnion] = useState(''), [text, setText] = useState(''), [phone, setPhone] = useState(''), [address, setAddress] = useState('')
   // The total can never be smaller than its parts, whatever was typed first. A child or an elderly person may also be sick.
-  const total = Math.max(people, children + elderly, sick), [who, setWho] = useState(false), [extra, setExtra] = useState(false)
+  const total = Math.max(people, leastPeople({ children, elderly, sick })), [who, setWho] = useState(false), [extra, setExtra] = useState(false)
   const [home, setHome] = useState<MyHome | null>(null), [mode, setMode] = useState<Mode>('live'), [busy, setBusy] = useState(false), [need, setNeed] = useState<'' | 'outside' | NoGps>('')
   const [photo, setPhoto] = useState<{ blob: Blob; url: string } | null>(null), [shot, setShot] = useState<'' | 'busy' | 'bad'>('')
   const take = async (f: File) => { setShot('busy'); try { const blob = await smallPhoto(f); setPhoto((old) => { if (old) URL.revokeObjectURL(old.url); return { blob, url: URL.createObjectURL(blob) } }); setShot('') } catch { setShot('bad') } }

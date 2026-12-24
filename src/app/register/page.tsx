@@ -1,6 +1,7 @@
 'use client'
 import Link from 'next/link'
 import { useEffect, useState } from 'react'
+import { leastPeople } from '@/core/people'
 import { useLang } from '@/lib/lang'
 import { token } from '@/lib/auth'
 import { kvSet, myHome, type MyHome } from '@/lib/store'
@@ -15,7 +16,7 @@ export default function Register() {
   const { t, n } = useLang(), [mode, ready] = useMode(), q = mode === 'drill' ? '?mode=drill' : ''
   const [home, setHome] = useState<MyHome | null>(null), [more, setMore] = useState(false), [busy, setBusy] = useState(false), [err, setErr] = useState('')
   const [f, setF] = useState({ head_name: '', phone: '', contact_name: '', contact_phone: '', email: '', address: '' }), [spot, setSpot] = useState<Spot | null>(null), [union, setUnion] = useState(''), [address, setAddress] = useState('')
-  const [people, setPeople] = useState(4), [children, setChildren] = useState(0), [elderly, setElderly] = useState(0), [sick, setSick] = useState(0), [consent, setConsent] = useState(false), total = Math.max(people, children + elderly, sick)
+  const [people, setPeople] = useState(0), [children, setChildren] = useState(0), [elderly, setElderly] = useState(0), [sick, setSick] = useState(0), [consent, setConsent] = useState(false), total = Math.max(people, leastPeople({ children, elderly, sick }))
   useEffect(() => { if (ready) void myHome(mode).then((h) => h && setHome(h)) }, [mode, ready])
   const input = (k: keyof typeof f, label: string, x: React.InputHTMLAttributes<HTMLInputElement> = {}, hint = '') => (
     <div><label className="label" htmlFor={k}>{label} {hint && <span className="font-normal text-soft">({hint})</span>}</label><input id={k} className="field" maxLength={120} value={f[k]} onChange={(e) => setF({ ...f, [k]: e.target.value })} {...x} /></div>
@@ -55,7 +56,7 @@ export default function Register() {
         <fieldset className="card space-y-4 p-4"><legend className="float-left mb-3 w-full text-[17px] font-bold [&+*]:clear-both">{t('পরিবার', 'Household')}</legend>
           {input('head_name', t('পরিবারের প্রধানের নাম', 'Name of the head of the household'), { autoComplete: 'name', required: true })}
           {input('phone', t('ফোন নম্বর', 'Phone number'), { inputMode: 'tel', autoComplete: 'tel', required: true, placeholder: '01XXX-XXXXXX' })}
-          <div><PeopleCount min={1} people={people} children={children} elderly={elderly} sick={sick} sickLabel={t('অসুস্থ বা গর্ভবতী', 'Sick or pregnant')} set={(k, x) => ({ people: setPeople, children: setChildren, elderly: setElderly, sick: setSick })[k](x)} /></div>
+          <div><PeopleCount people={people} children={children} elderly={elderly} sick={sick} sickLabel={t('অসুস্থ বা গর্ভবতী', 'Sick or pregnant')} set={(k, x) => ({ people: setPeople, children: setChildren, elderly: setElderly, sick: setSick })[k](x)} /></div>
         </fieldset>
         <fieldset className="card space-y-3 p-4"><legend className="float-left mb-1 w-full text-[17px] font-bold [&+*]:clear-both">{t('বাড়ি কোথায়?', 'Where is the home?')}</legend><p className="text-soft">{t('সম্ভব হলে বাড়িতে দাঁড়িয়ে GPS চাপুন, অথবা ম্যাপে বাড়ি দেখান।', 'If you can, press GPS while standing at home, or mark the home on the map.')}</p><PlaceInput spot={spot} setSpot={setSpot} union={union} setUnion={setUnion} address={address} setAddress={setAddress} />{input('address', t('চেনার উপায়', 'How to find it'), {}, t('যেমন: স্কুলের পেছনে', 'e.g. behind the school'))}</fieldset>
         <fieldset className="card space-y-4 p-4"><legend className="float-left mb-1 w-full text-[17px] font-bold [&+*]:clear-both">{t('জরুরি যোগাযোগ', 'Emergency contact')}</legend><p className="text-soft">{t('বন্যা এলাকার বাইরের কেউ হলে ভালো।', 'Best if this person lives outside the flood area.')}</p>{input('contact_name', t('নাম', 'Name'))}{input('contact_phone', t('ফোন', 'Phone'), { inputMode: 'tel', placeholder: '01XXX-XXXXXX' })}{input('email', t('ইমেইল', 'E-mail'), { type: 'email', autoComplete: 'email' }, t('না দিলেও চলবে', 'optional'))}</fieldset>
