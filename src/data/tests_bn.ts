@@ -1,0 +1,227 @@
+/** The names of the automated tests in Bangla, for the page /results. The key is the name in tests/. `npm run proof` stops when one is missing. */
+const BN: Record<string, string> = {
+  // the ten situations
+  'S1 normal emergency': 'দৃশ্য ১: সাধারণ বিপদ',
+  'S2 duplicate SOS': 'দৃশ্য ২: একই SOS বারবার',
+  'S3 conflicting reports': 'দৃশ্য ৩: উল্টো খবর',
+  'S4 inaccurate location': 'দৃশ্য ৪: জায়গা ঠিকমতো জানা নেই',
+  'S5 several emergencies at once': 'দৃশ্য ৫: একসাথে অনেক বিপদ',
+  'S6 not enough teams': 'দৃশ্য ৬: দল কম',
+  'S7 conditions change': 'দৃশ্য ৭: অবস্থা বদলে যায়',
+  'S8 network failure': 'দৃশ্য ৮: নেটওয়ার্ক নষ্ট',
+  'S9 who may do what': 'দৃশ্য ৯: কে কী করতে পারেন',
+  'S10 data integrity': 'দৃশ্য ১০: তথ্য ঠিক থাকে',
+  'a server clock that runs ahead of the database does not keep an SOS waiting': 'সার্ভারের ঘড়ি এগিয়ে থাকলেও SOS আটকে থাকে না',
+  // from SOS to rescued
+  'runs the normal path': 'SOS থেকে উদ্ধার পর্যন্ত সব ধাপ ঠিকমতো চলে',
+  'a late copy of an offline update changes nothing': 'ইন্টারনেট ছাড়া পাঠানো আপডেটের নকল দেরিতে এলে কিছু বদলায় না',
+  'people left behind stay on the list': 'যাঁদের তোলা যায়নি, তাঁরা তালিকায় থাকেন',
+  'a responder cannot touch another team or approve': 'উদ্ধারকর্মী অন্য দলের কাজ বদলাতে বা অনুমোদন দিতে পারেন না',
+  'a team that goes offline gives its work back': 'দল কাজের বাইরে গেলে তার কাজ অন্য দল পায়',
+  // the real tables
+  'SMS → incident → approved → rescued': 'SMS → ঘটনা → অনুমোদন → উদ্ধার',
+  'refuses a stale copy, so two operators cannot both send the team': 'পুরোনো তথ্য দিয়ে কাজ হয় না, তাই দুজন অপারেটর একই দল দুবার পাঠাতে পারেন না',
+  'live and drill cannot mix': 'আসল আর মহড়া কখনো মেশে না',
+  'the audit log cannot be edited': 'সিদ্ধান্তের খাতা বদলানো যায় না',
+  'a report that keeps failing goes to a person': 'যে রিপোর্ট বারবার আটকে যায়, সেটি একজন মানুষের কাছে যায়',
+  'when a worker dies in the middle, the next one takes over after its 45 seconds, and the report is not lost': 'কাজের মাঝে প্রোগ্রাম থেমে গেলে ৪৫ সেকেন্ড পর আরেকটি কাজ ধরে, রিপোর্ট হারায় না',
+  'a new Drill clears only Drill rows': 'নতুন মহড়া শুধু মহড়ার তথ্য মোছে',
+  'limits repeated tries': 'বারবার চেষ্টার একটি সীমা আছে',
+  // allocation
+  'pairs for the best total': 'সব দল মিলিয়ে সবচেয়ে ভালো ভাগ বেছে নেয়',
+  'sends a team with medicine to a sick person, and uses the stock': 'অসুস্থ মানুষের কাছে ওষুধসহ দল যায়, আর মজুদ থেকে কমে',
+  'says so when medicine is out of stock': 'ওষুধ শেষ হলে সেটি বলে দেয়',
+  'never overfills a shelter': 'আশ্রয়কেন্দ্রে জায়গার চেয়ে বেশি মানুষ পাঠায় না',
+  'finds the nearest open shelter that has room': 'জায়গা আছে এমন সবচেয়ে কাছের খোলা আশ্রয়কেন্দ্র খুঁজে দেয়',
+  'refuses a full shelter': 'ভরা আশ্রয়কেন্দ্রে পাঠায় না',
+  'sends two boats when one is too small': 'এক নৌকায় জায়গা না হলে দুটি পাঠায়',
+  'keeps the incident and says why when nothing is free': 'কোনো দল খালি না থাকলে ঘটনা তালিকায় থাকে, কারণও লেখা থাকে',
+  'asks one question when the location is vague': 'জায়গা অস্পষ্ট হলে একটি প্রশ্ন করে',
+  'suggests moving a team only for a much larger benefit': 'অনেক বেশি লাভ হলেই শুধু দল সরাতে বলে',
+  // people at risk, SOS number
+  'counts who still waits, and keeps unchecked news apart': 'কতজন এখনো অপেক্ষায় আছেন গোনে, যাচাই না হওয়া খবর আলাদা রাখে',
+  'goes back to zero after the rescue': 'উদ্ধারের পর সংখ্যা শূন্যে ফেরে',
+  'is the same on every phone and in the control room': 'সব ফোনে আর কন্ট্রোল রুমে একই SOS নম্বর দেখায়',
+  'stays different for 5,000 reports': '৫,০০০ রিপোর্টে একটি নম্বরও মিলে যায় না',
+  // crews
+  'accepts, then leaves; the time of the yes is kept': 'দল কাজ নেয়, তারপর রওনা দেয়; রাজি হওয়ার সময় লেখা থাকে',
+  'says no: the case is open again and the same crew is not suggested for it': 'দল না বললে ঘটনা আবার খোলা হয়, একই দলকে আর বলা হয় না',
+  'a broken boat goes off duty, so nobody sends it again': 'নষ্ট নৌকা কাজের বাইরে যায়, তাই কেউ আবার পাঠায় না',
+  'a no gives back the shelter places and the first aid box': 'দল না বললে আশ্রয়ের জায়গা ও প্রাথমিক চিকিৎসার বাক্স ফেরত আসে',
+  'cannot answer for another crew, or say no after leaving': 'অন্য দলের হয়ে উত্তর দেওয়া যায় না, রওনা দেওয়ার পর না-ও বলা যায় না',
+  'the same answer sent twice by an offline phone changes nothing': 'ইন্টারনেট ছাড়া ফোন একই উত্তর দুবার পাঠালে কিছু বদলায় না',
+  'goes off duty only without a task': 'হাতে কাজ না থাকলেই শুধু ছুটি নেওয়া যায়',
+  'an offer never sends anybody; a sent team closes the other offers': 'সাহায্যের প্রস্তাব নিজে কাউকে পাঠায় না; দল পাঠানো হলে বাকি প্রস্তাব বন্ধ হয়',
+  'is saved as a field report with its own source, and once even when sent twice': 'দলের দেখা তথ্য আলাদা উৎস হিসেবে জমা হয়, দুবার পাঠালেও একবার',
+  // overview, names
+  'counts every case once, from the records': 'প্রতিটি ঘটনা একবার করে গোনে',
+  'follow the number': 'অগ্রাধিকারের নাম নম্বর অনুযায়ী হয়',
+  'danger to life is never below high': 'প্রাণের ঝুঁকি থাকলে অগ্রাধিকার "বেশি"-র নিচে নামে না',
+  'becomes one case in the database, gets one boat, and the books agree at the end': 'সাত পথে আসা একই খবর একটি ঘটনা হয়, একটি নৌকা যায়, শেষে সব হিসাব মেলে',
+  // teams, photos, organisations and alerts
+  'the photo store is private and takes only small JPEG files': 'ছবির জায়গা ব্যক্তিগত, শুধু ছোট JPEG ছবি নেয়',
+  'a slower writer cannot wipe out a photo': 'দেরিতে আসা তথ্য ছবি মুছে দিতে পারে না',
+  'a responder sees the board without a name, phone, words or exact place': 'উদ্ধারকর্মী খোলা ঘটনার তালিকায় নাম, ফোন, লেখা বা ঠিক জায়গা দেখেন না',
+  'the public cannot call the board': 'বাইরের কেউ এই তালিকা আনতে পারেন না',
+  'a finished task moves to the past list, and the case closes for that phone': 'শেষ হওয়া কাজ আগের কাজের তালিকায় যায়, ফোনে ঘটনা বন্ধ হয়',
+  'an offer, a check, an alert and an organisation are saved and read back': 'প্রস্তাব, যাচাই, সতর্কতা ও সংস্থা জমা হয়, আবার পড়া যায়',
+  'a check cannot be rewritten, not even by the server': 'যাচাইয়ের ফল পরে বদলানো যায় না, সার্ভার দিয়েও না',
+  'an offer cannot join Live and the Drill': 'প্রস্তাব আসল আর মহড়া মেলাতে পারে না',
+  'a new Drill also clears its organisations, alerts, offers and checks': 'নতুন মহড়া আগের মহড়ার সংস্থা, সতর্কতা, প্রস্তাব ও যাচাইও মোছে',
+  'two crews that answer at the same moment cannot both change the task': 'দুই দল একই মুহূর্তে উত্তর দিলে একজনেরটাই ধরা হয়',
+  // plan, pairing
+  'in 25 random floods with few teams, small shelters and closed ways': '২৫টি এলোমেলো বন্যায় পরিকল্পনা একটি নিয়মও ভাঙে না: দল কম, আশ্রয় ছোট, পথ বন্ধ',
+  'gives the same total in 1,500 random cases': '১,৫০০ এলোমেলো ঘটনায় সব জোড়া মিলিয়ে দেখলেও একই ফল আসে',
+  // duplicates
+  'links the same spot and keeps both reports': 'একই জায়গার খবর জোড়া লাগে, দুটি রিপোর্টই থাকে',
+  'asks a person when it is only likely, and still opens an incident': 'নিশ্চিত না হলে মানুষকে জিজ্ঞেস করে, তবু ঘটনা খোলে',
+  'never joins two registered homes, even next door': 'পাশাপাশি হলেও দুটি নিবন্ধিত বাড়ি জোড়া লাগায় না',
+  'does not join two vague locations by itself': 'দুটি অস্পষ্ট জায়গা নিজে থেকে জোড়া লাগায় না',
+  'a wrong link can be undone': 'ভুল জোড়া খোলা যায়',
+  'the same report twice counts once': 'একই রিপোর্ট দুবার এলে একবার গোনা হয়',
+  '200 people in an unchecked post rank below a family on a roof until somebody confirms': 'যাচাই না হওয়া পোস্টের ২০০ জন ছাদে আটকা পরিবারের নিচে থাকে, কেউ নিশ্চিত করা পর্যন্ত',
+  'a sick person is not left waiting only because the near boat has no first aid box': 'কাছের নৌকায় চিকিৎসার বাক্স নেই বলে অসুস্থ মানুষ বসে থাকেন না',
+  // reliability
+  'a registered ID raises trust, a wrong phone lowers it': 'নিবন্ধিত আইডি ভরসা বাড়ায়, ভুল ফোন নম্বর কমায়',
+  'five messages from one phone are one source': 'এক ফোনের পাঁচটি মেসেজ একটি উৎস',
+  'a copied post lowers trust': 'কপি করা পোস্ট ভরসা কমায়',
+  'high danger with low trust is kept and marked for a call': 'বিপদ বেশি কিন্তু ভরসা কম হলে ঘটনা থাকে, ফোন করতে বলে',
+  'shows the old score, the new score and what changed': 'আগের নম্বর, নতুন নম্বর আর কী বদলেছে দেখায়',
+  'GPS far from the registered home is flagged, and the phone is believed': 'GPS নিবন্ধিত বাড়ি থেকে দূরে হলে চিহ্ন পড়ে, আর ফোনের জায়গাই ধরা হয়',
+  'waiting raises the score': 'অপেক্ষা বাড়লে নম্বর বাড়ে',
+  // checking a report
+  'disputed lowers the trust, keeps the case on the list and stays in the history': '"তথ্যে গরমিল" ভরসা কমায়, ঘটনা তালিকায় থাকে, ইতিহাসেও থাকে',
+  'a photo adds a little trust, with the reason, and only once': 'ছবি একবারই অল্প ভরসা বাড়ায়, কারণসহ',
+  'an organisation counts as trusted only after an admin has checked it': 'অ্যাডমিন যাচাই করার পরেই সংস্থাকে বিশ্বস্ত ধরা হয়',
+  'a report cannot claim an organisation that does not exist': 'যে সংস্থা নেই, তার নামে রিপোর্ট দেওয়া যায় না',
+  // reports that disagree
+  'an old report that arrives late does not replace newer water news': 'দেরিতে আসা পুরোনো খবর পানির নতুন খবর বদলায় না',
+  'reports that contradict each other lower the trust and say so': 'উল্টো খবর ভরসা কমায়, আর সেটি লেখা থাকে',
+  'the same words from 30 accounts are not 30 witnesses': '৩০টি অ্যাকাউন্টের একই লেখা ৩০ জন সাক্ষী নয়',
+  'many new phones with no number at one spot cannot make a story certain': 'এক জায়গার অনেক নম্বরহীন নতুন ফোন কোনো খবর নিশ্চিত করতে পারে না',
+  'a closed case is not opened again by a late copy, but a new cry for help is heard': 'দেরিতে আসা নকলে বন্ধ ঘটনা খোলে না, কিন্তু নতুন সাহায্যের ডাক শোনা হয়',
+  // when it gets worse
+  'a rise from waist to roof moves the case to the top, at once, and shows why': 'পানি কোমর থেকে ছাদে উঠলে ঘটনা সাথে সাথে উপরে ওঠে, কারণও দেখায়',
+  'a call for food is named as food, and the worst danger wins when there are more': 'খাবারের ডাক খাবার হিসেবেই ধরা হয়, কয়েকটি বিপদ থাকলে সবচেয়ে খারাপটি আগে',
+  'two different posts typed in by one operator are two sources, two calls without a number are one': 'এক অপারেটরের লেখা দুটি আলাদা পোস্ট দুটি উৎস, নম্বর ছাড়া দুটি ফোন একটি',
+  'when two people disagree a lot about the water, the worse one counts until somebody has checked': 'পানি নিয়ে দুজনের কথা না মিললে যাচাই পর্যন্ত খারাপটিই ধরা হয়',
+  'deeper water never lowers the priority, even when only a far boat can still go': 'পানি বাড়লে অগ্রাধিকার কখনো কমে না, শুধু দূরের নৌকা যেতে পারলেও না',
+  'the same phone telling of much deeper water is an update, not a contradiction': 'একই ফোন পানি বাড়ার খবর দিলে সেটি নতুন তথ্য, উল্টো কথা নয়',
+  'two decisions about one team: only one can win': 'এক দল নিয়ে দুটি সিদ্ধান্ত হলে একটিই টেকে',
+  'in 2,000 random cases more danger, people, trust or waiting never lowers it, and a nearer team never does': '২,০০০ এলোমেলো ঘটনায় বিপদ, মানুষ, ভরসা বা অপেক্ষা বাড়লে নম্বর কখনো কমেনি, দল কাছে এলেও না',
+  // place, no internet
+  'an operator corrects it, and the plan follows the new place': 'অপারেটর জায়গা ঠিক করলে পরিকল্পনা নতুন জায়গা ধরে চলে',
+  'the SOS is saved with its number, and is not called received': 'SOS নম্বরসহ ফোনে জমা হয়, কিন্তু "পৌঁছেছে" বলে না',
+  'it is still there after the app is closed, and goes by itself when the network returns': 'অ্যাপ বন্ধ করলেও SOS থাকে, নেটওয়ার্ক এলে নিজে যায়',
+  'a server error does not lose it': 'সার্ভারের ভুলে SOS হারায় না',
+  '45 reports carried by a boat all arrive, each once': 'নৌকার ফোনে বয়ে আনা ৪৫টি রিপোর্টের সব পৌঁছায়, প্রতিটি একবার',
+  'goes on where a cut line has stopped the saving': 'লাইন কেটে গেলে অ্যাপ জমা হওয়া পরে সেখান থেকেই চলে',
+  'never shows the home page in place of a page that is not saved': 'জমা না হওয়া পাতার বদলে হোম পাতা দেখায় না',
+  'counts a page only when all its parts are on the phone': 'সব অংশ ফোনে এলেই পাতাটি জমা হয়েছে ধরে',
+  'keeps the old version until the new one is complete': 'নতুন সংস্করণ পুরো না আসা পর্যন্ত পুরোনোটি রাখে',
+  // Gemini
+  'when it is down, our own rules read the report and it still gets on the map': 'Gemini বন্ধ থাকলে আমাদের নিয়ম রিপোর্ট পড়ে, ম্যাপেও ওঠে',
+  'when it is over its free limit, our own rules read the report and it still gets on the map': 'ফ্রি সীমা শেষ হলে আমাদের নিয়ম রিপোর্ট পড়ে, ম্যাপেও ওঠে',
+  'when it cannot be reached, our own rules read the report and it still gets on the map': 'Gemini-তে পৌঁছানো না গেলে আমাদের নিয়ম রিপোর্ট পড়ে, ম্যাপেও ওঠে',
+  'when it takes too long, our own rules read the report and it still gets on the map': 'Gemini বেশি দেরি করলে আমাদের নিয়ম রিপোর্ট পড়ে, ম্যাপেও ওঠে',
+  'when it answers with broken text, our own rules read the report and it still gets on the map': 'Gemini ভাঙা লেখা দিলে আমাদের নিয়ম রিপোর্ট পড়ে, ম্যাপেও ওঠে',
+  'when it answers with nothing, our own rules read the report and it still gets on the map': 'Gemini খালি উত্তর দিলে আমাদের নিয়ম রিপোর্ট পড়ে, ম্যাপেও ওঠে',
+  'without a key it is never called': 'চাবি না থাকলে Gemini ডাকা হয় না',
+  'after one failure it rests for a minute, so the next report does not wait': 'একবার না পারলে কিছুক্ষণ বিরতি, তাই পরের রিপোর্ট বসে থাকে না',
+  'in a rush of reports it is skipped': 'রিপোর্টের ভিড়ে Gemini বাদ রেখে কাজ চলে',
+  'impossible numbers and made-up kinds in its answer are not believed': 'Gemini-র অসম্ভব সংখ্যা বা বানানো ধরন মানা হয় না',
+  'when Gemini says "other" but our rules hear a danger, the danger stays': 'Gemini "অন্য" বললেও আমাদের নিয়ম বিপদ পেলে বিপদই থাকে',
+  'names and phone numbers never leave for Gemini': 'নাম ও ফোন নম্বর কখনো Gemini-তে যায় না',
+  // reading words, privacy
+  'hears "nobody is sick" correctly': '"কেউ অসুস্থ না" কথাটি ঠিক বোঝে',
+  'does not read a phone number as people': 'ফোন নম্বরকে মানুষের সংখ্যা ভাবে না',
+  'forgives spelling of places': 'জায়গার বানান ভুল হলেও চেনে',
+  'returns nothing for an unknown place': 'অচেনা জায়গার জন্য কিছু বানায় না',
+  'hides phones, e-mail, ID and names': 'ফোন, ই-মেইল, আইডি ও নাম লুকায়',
+  'hides names in Bangla': 'বাংলা নামও লুকায়',
+  // SMS
+  'a wrong key is refused and nothing is saved': 'ভুল চাবি হলে ফিরিয়ে দেয়, কিছু জমা হয় না',
+  'when the server cannot save, the SMS phone is told, tries again, and the SMS counts once': 'সার্ভার জমা করতে না পারলে SMS ফোন আবার চেষ্টা করে, SMS একবারই গোনা হয়',
+  'when the SMS phone stops, an operator pastes the SMS, and a late copy from the phone is not counted again': 'SMS ফোন থেমে গেলে অপারেটর SMS বসান, পরে আসা নকল আর গোনা হয় না',
+  'an unreadable SMS is kept for a person, never dropped': 'পড়া না গেলেও SMS ফেলা হয় না, মানুষের জন্য থাকে',
+  'a broken or empty message does not stop the next one': 'ভাঙা বা খালি মেসেজ পরেরটিকে আটকায় না',
+  'a wrong clock on the SMS phone cannot put an SOS in the future': 'SMS ফোনের ঘড়ি ভুল হলেও SOS-এর সময় ভবিষ্যতে যায় না',
+  'puts a registered home on the map': 'নিবন্ধিত বাড়ি ম্যাপে বসায়',
+  'ignores a repeat within ten minutes': 'দশ মিনিটের মধ্যে একই SMS আবার এলে গোনে না',
+  'gives unknown IDs and unreadable messages to a person': 'অচেনা আইডি আর পড়া যায় না এমন মেসেজ মানুষকে দেয়',
+  'writes and reads the short format': 'SMS-এর ছোট নিয়মে লেখে ও পড়ে',
+  'stays inside one SMS with every field filled': 'সব তথ্য দিলেও একটি SMS-এ ধরে',
+  'finds a union when there is no ID': 'আইডি না থাকলে ইউনিয়ন খুঁজে নেয়',
+  'does not invent an SOS from an advert': 'বিজ্ঞাপনের SMS থেকে SOS বানায় না',
+  'follows it from arrival to safety and answers only what is true': 'আসা থেকে নিরাপদ হওয়া পর্যন্ত দেখায়, যা সত্যি শুধু তাই বলে',
+  'every answer fits in one SMS': 'প্রতিটি উত্তর একটি SMS-এ ধরে',
+  // nothing is free
+  'with no team, no medicine and no shelter the SOS stays first in line, and moves as soon as a team comes': 'দল, ওষুধ, আশ্রয় কিছু না থাকলেও SOS সবার আগে থাকে, দল এলেই এগোয়',
+  'a bigger boat takes more people': 'বড় নৌকা দিলে বেশি মানুষ ওঠে',
+  'a shelter cannot be made smaller than the people inside and on the way': 'ভেতরে আর পথে থাকা মানুষের চেয়ে আশ্রয়ের জায়গা কম লেখা যায় না',
+  'works out what a crew should carry and what the store lacks': 'দল কী নেবে আর মজুদে কী কম, হিসাব করে',
+  'hands out from the store without losing or inventing anything': 'মজুদ থেকে দেওয়ার সময় কিছু হারায় না, বাড়তিও হয় না',
+  // roads
+  'drives real roads and finds another way when one is blocked': 'আসল রাস্তায় চলে, একটি বন্ধ হলে অন্য পথ খোঁজে',
+  'respects water depth': 'পানির গভীরতা মেনে চলে',
+  'has a connected road map': 'রাস্তার ম্যাপে সব পথ জোড়া আছে',
+  'reroutes a truck, or frees it when there is no way': 'ট্রাককে নতুন পথ দেয়, পথ না থাকলে ছেড়ে দেয়',
+  'draws the boat line around blocked water, from every side': 'বন্ধ নৌপথ ঘুরে নৌকার পথ আঁকে, যেদিক থেকেই আসুক',
+  'finds the same shortest time for 200 trips': '২০০ যাত্রায় অন্য পদ্ধতিও একই কম সময় পায়',
+  'never drives through a closed place, and never gets faster because of one': 'বন্ধ জায়গার ভেতর দিয়ে যায় না, পথ বন্ধ হলে সময় কমেও না',
+  // silence, area risk
+  'never creates an incident or a boat': 'শুধু নীরবতার কারণে ঘটনা বা নৌকা তৈরি হয় না',
+  'delivered but unanswered is a low risk, unknown stays unknown': 'প্রশ্ন পৌঁছেছে কিন্তু উত্তর নেই মানে কম ঝুঁকি, অজানা থাকলে অজানাই বলে',
+  'two homes are too few to judge': 'দুটি বাড়ি দেখে এলাকা বিচার করে না',
+  '"help" becomes an SOS with the home details': '"সাহায্য চাই" উত্তর বাড়ির তথ্যসহ SOS হয়',
+  'puts the area with severe danger first and explains every point': 'মারাত্মক বিপদের এলাকা আগে রাখে, প্রতিটি নম্বরের কারণ বলে',
+  'a high river and a long wait raise it': 'নদীর পানি বেশি বা অপেক্ষা লম্বা হলে ঝুঁকি বাড়ে',
+  'a quiet area is listed but never gets a boat': 'চুপ এলাকা তালিকায় থাকে, কিন্তু নৌকা পাঠায় না',
+  // who can read what
+  'every table has RLS on': 'প্রতিটি টেবিলে অনুমতির নিয়ম চালু আছে',
+  'the control room reads everything': 'কন্ট্রোল রুম সব পড়তে পারে',
+  'a responder sees only the task of the team': 'উদ্ধারকর্মী শুধু নিজের দলের কাজ দেখেন',
+  'nobody signed in can write or call the server functions': 'সাইন ইন করা কেউ সরাসরি লিখতে বা সার্ভারের কাজ চালাতে পারেন না',
+  'handles 1,000 reports in small batches without losing one': '১,০০০ রিপোর্ট ছোট ভাগে পড়ে, একটিও হারায় না',
+  'live and drill worlds start apart': 'আসল আর মহড়া শুরু থেকেই আলাদা',
+  'phone forms match': 'একই ফোন নম্বর যেভাবেই লেখা হোক, চেনে',
+  '3,000 practice reports: none is lost, and a real SOS that comes last is read first': '৩,০০০ মহড়ার রিপোর্টে একটিও হারায় না, শেষে আসা আসল SOS আগে পড়া হয়',
+  // photos, alerts, forecast
+  'the hidden place and phone details are taken out': 'ছবির ভেতরের লুকানো জায়গা ও ফোনের তথ্য মুছে দেয়',
+  'anything glued on after the picture is cut off': 'ছবির পেছনে জোড়া বাড়তি কিছু কেটে ফেলে',
+  'other files are refused': 'ছবি ছাড়া অন্য ফাইল নেয় না',
+  'reach the right unions, end by themselves and can be ended early': 'সতর্কতা ঠিক ইউনিয়নে যায়, নিজে শেষ হয়, আগেও থামানো যায়',
+  'become a notification with the source, and never run longer than 3 days': 'সতর্কতা উৎসসহ নোটিফিকেশন হয়, ৩ দিনের বেশি চলে না',
+  'an empty message is refused': 'খালি সতর্কতা নেয় না',
+  'uses today and later only, with the words of the weather office': 'শুধু আজ ও পরের দিনের পূর্বাভাস নেয়, আবহাওয়া অফিসের ভাষায়',
+  'an empty or broken answer gives nothing instead of made-up numbers': 'খালি বা ভাঙা উত্তর এলে সংখ্যা বানায় না',
+  // what a citizen is told
+  'the status follows what the control room really did': 'কন্ট্রোল রুম আসলে যা করেছে, অবস্থায় তাই দেখায়',
+  'an SOS still on the phone never looks received, whatever else is known': 'ফোনে থাকা SOS কখনো "পৌঁছেছে" দেখায় না',
+  'a team is named only after it was sent': 'দল পাঠানোর পরেই দলের নাম দেখায়',
+  'the same news is written once, newest first': 'একই খবর একবার লেখে, নতুনটি আগে',
+  'a warning comes only from a river above its danger level or a closed road': 'নদী বিপদসীমার উপরে বা রাস্তা বন্ধ হলেই শুধু সতর্ক করে',
+  'an old river reading is shown as unknown, never as safe': 'নদীর পুরোনো মাপ "জানা নেই" দেখায়, কখনো "নিরাপদ" নয়',
+  'phone numbers of Bangladesh are read in every common form': 'বাংলাদেশের ফোন নম্বর সব চেনা নিয়মে পড়ে',
+  'the family QR opens on another phone, and a damaged one does not': 'পরিবারের QR অন্য ফোনে খোলে, নষ্ট QR খোলে না',
+}
+const WHO: Record<string, string> = { vol: 'স্বেচ্ছাসেবক', none: 'দায়িত্ব না পাওয়া', admin: 'অ্যাডমিন', crew: 'উদ্ধারকারী দল', volunteer: 'স্বেচ্ছাসেবক', operator: 'অপারেটর' }
+const TABLE: Record<string, string> = {
+  profiles: 'কর্মীদের তালিকা', households: 'পরিবারের তথ্য', household_keys: 'পরিবারের গোপন চাবি', push_subscriptions: 'নোটিফিকেশনের ঠিকানা', incidents: 'ঘটনা', reports: 'রিপোর্ট', incident_reports: 'ঘটনা ও রিপোর্টের জোড়া',
+  sms_messages: 'SMS', processing_queue: 'পড়ার সারি', teams: 'দল', resources: 'ত্রাণের মজুদ', shelters: 'আশ্রয়কেন্দ্রের টেবিল', assignments: 'দলের কাজ', road_blocks: 'বন্ধ রাস্তার টেবিল', water_levels: 'নদীর মাপের টেবিল', checkins: 'নিরাপত্তার উত্তর',
+  area_status: 'এলাকার অবস্থা', audit_log: 'সিদ্ধান্তের খাতা', app_state: 'অ্যাপের অবস্থা', rate_hits: 'চেষ্টার হিসাব', worker_lease: 'কাজের পালা', organizations: 'সংস্থা', public_alerts: 'সতর্কতার টেবিল', offers: 'সাহায্যের প্রস্তাব', verifications: 'যাচাইয়ের ইতিহাস',
+}
+/** Messages that a test reads. They stay as people wrote them. */
+const SAMPLES = ['ফুলগাজীতে আমরা', 'parshuram e 5', 'Amar ma osustho', 'ঘর ভেঙে পড়ছে', 'Three people stuck', 'khabar nai']
+const digits = (s: string) => s.replace(/\d/g, (d) => '০১২৩৪৫৬৭৮৯'[+d])
+/** The Bangla name of a test, or null when there is none. Example messages in Bangla or Banglish are shown as they were written. */
+export function testBn(name: string): string | null {
+  if (BN[name]) return BN[name]
+  if (SAMPLES.some((s) => name.startsWith(s))) return `মেসেজটি ঠিক বোঝে: "${name}"`
+  let m = name.match(/^the public cannot read (\w+)$/); if (m) return TABLE[m[1]] ? `বাইরের কেউ সরাসরি পড়তে পারেন না: ${TABLE[m[1]]}` : null
+  m = name.match(/^an? (crew|volunteer|operator) cannot do this \((\d+)\)$/); if (m) return `${WHO[m[1]]} অনুমতির বাইরের কাজ করতে পারেন না (${digits(String(+m[2] + 1))})`
+  m = name.match(/^the board is empty for a (\w+) account$/); if (m) return WHO[m[1]] ? `${WHO[m[1]]} অ্যাকাউন্টে দলের তালিকা খালি থাকে` : null
+  m = name.match(/^a (\w+) account sees no incident and no phone number$/); if (m) return WHO[m[1]] ? `${WHO[m[1]]} অ্যাকাউন্ট কোনো ঘটনা বা ফোন নম্বর দেখে না` : null
+  m = name.match(/^forgives typing mistakes: (.+)$/s); if (m) return `লেখায় ভুল হলেও বোঝে: ${m[1].trim()}`
+  return null
+}
