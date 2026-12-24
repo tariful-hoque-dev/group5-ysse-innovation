@@ -12,7 +12,7 @@ Run on 24 December 2026. The numbers are also on [/results](https://resqnet-bd.v
 | Engine, database rules, server code | | The same code as the live site |
 | 1,000 reports at once, the clicks in a browser | The reports are made up | Sent to the real live server |
 
-**Two limits the reader should know.** We wrote both the flood maker and the rules, so they may share our mistakes. And the settings were chosen on 4 floods and tested on 20 others; after two bug fixes on 24 December the 20 were run again **without changing a setting**. The results moved by about 1 minute or 0.5 points.
+**Two limits the reader should know.** We wrote both the flood maker and the rules, so they may share our mistakes. And the settings were chosen on 4 floods and tested on 20 others; after the bug fixes on 24 December the 20 were run again **without changing a setting**. The results moved by about 1 minute or 0.5 points.
 
 ## 1. Does the rescue go better?
 
@@ -20,10 +20,10 @@ Run on 24 December 2026. The numbers are also on [/results](https://resqnet-bd.v
 
 | | First come, first served | Same, duplicates joined | Our priority, nearest team | **ResQNet** |
 |---|---|---|---|---|
-| Average wait, severe cases (min) | 313 | 252 | 233 | **176** |
-| 90% of severe cases done in (min) | 507 | 427 | 488 | **360** |
+| Average wait, severe cases (min) | 313 | 252 | 232 | **176** |
+| 90% of severe cases done in (min) | 507 | 427 | 484 | **359** |
 | People rescued in the first 3 hours | 68 | 87 | 90 | **116** |
-| Wasted trips | 29 | 23 | 49 | **19** |
+| Wasted trips | 29 | 23 | 46 | **19** |
 | People rescued per trip | 3.0 | 3.1 | 2.6 | **3.7** |
 | Time that teams were in use | 96% | 86% | 90% | 75% |
 
@@ -32,21 +32,21 @@ xychart-beta
   title "Average wait in severe cases, busy night, minutes"
   x-axis ["First come", "Duplicates joined", "Nearest team", "ResQNet"]
   y-axis "minutes" 0 --> 350
-  bar [313, 252, 233, 176]
+  bar [313, 252, 232, 176]
 ```
 
-ResQNet was better in 20 of 20 floods. The third column shows where the gain comes from: good priorities alone give 80 minutes, planning for all teams together gives another 57. Teams were *less* busy, because fewer trips were wasted.
+ResQNet was better in 20 of 20 floods. The third column shows where the gain comes from: good priorities alone give 82 minutes, planning for all teams together gives another 56. Teams were *less* busy, because fewer trips were wasted.
 
 **Far too many calls:** 260 reports, 13 teams.
 
 | | First come | Joined | Nearest team | **ResQNet** |
 |---|---|---|---|---|
-| Average wait, severe cases (min) | 446 | 422 | 412 | **336** |
-| 90% of severe cases done in (min) | **545** | 535 | 569 | 556 |
-| People rescued in the first 3 hours | 64 | 87 | 92 | **161** |
-| People rescued per trip | 3.4 | 3.1 | 2.7 | **5.1** |
+| Average wait, severe cases (min) | 446 | 421 | 412 | **335** |
+| 90% of severe cases done in (min) | **545** | 536 | 569 | 555 |
+| People rescued in the first 3 hours | 64 | 88 | 92 | **159** |
+| People rescued per trip | 3.4 | 3.1 | 2.8 | **5.0** |
 
-**The weak point stays:** here the last severe cases are not faster than with the old rule (556 against 545 minutes).
+**The weak point stays:** here the last severe cases are not faster than with the old rule (555 against 545 minutes).
 
 ## 2. Duplicates
 
@@ -57,7 +57,7 @@ ResQNet was better in 20 of 20 floods. The third column shows where the gain com
 | Simple rule: closer than 150 m | 56.8% | 66.2% | 61.1% |
 | **ResQNet** | **93.3%** | 61.4% | **74.1%** |
 
-Recall is 96.1% when both places are known well. The rest is lost when a report names only a union; those are never joined by the machine. This is a choice: joining two families by mistake can leave one of them without a boat, while two cases for one family costs a phone call. The Inbox asked 522 questions, and 188 of those pairs were really the same.
+Recall is 96.1% when both places are known well. The rest is lost when a report names only a union; those are never joined by the machine. This is a choice: joining two families by mistake can leave one of them without a boat, while two cases for one family costs a phone call. The Inbox asked 524 questions, and 188 of those pairs were really the same.
 
 ## 3. Reliability and priority
 
@@ -81,9 +81,16 @@ New messages, answers written down first. Round 2 used messages the rules had ne
 | Gemini with our rules | 19 | 17 | 17 | 0 |
 | Our rules alone | **10** | 20 | 20 | **5** |
 
-20 messages is a small test. Without Gemini the danger is often named "other" and a person has to look.
+20 messages is a small test, and after the quality test of 24 December the word rules were changed with these messages in view, so this table can not be used for them any more. Afterwards we wrote 20 **new** messages and measured once, without changing anything:
 
-**This also happens on the live site when it is busy.** On the free plan we allow 8 Gemini calls a minute. On 24 December, with several of our test programs running at the same time, 3 of the 20 emergencies were named "other"; in the runs before and after it, none was. The likely cause is that limit, because our own rules then do the reading. The SOS button does not depend on this, because the danger is tapped.
+| 20 unseen messages | Danger | Emergencies missed | Of those, a person is asked to read it |
+|---|---|---|---|
+| Our rules alone | **5** | **11** | 11 |
+| Live site, Gemini answered for half of them | 15 | 3 | 3 |
+
+**What this means.** Without Gemini our word rules are weak, and more words do not cure that. So since 24 December a message that nobody understood is not put at the bottom as "other". It counts like people who are trapped, and the control room reads "The machine did not understand the message. Please read it yourself." The SOS button does not depend on any of this, because the danger is tapped.
+
+Gemini is a free service and is not always there: on that day it needed up to 6 seconds for ten messages and sometimes did not answer. We wait at most 14 seconds and ask at most 8 times a minute.
 
 ## 5. Speed and arriving
 

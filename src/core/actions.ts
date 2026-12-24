@@ -112,6 +112,9 @@ export function act(w: World, a: Action, who: Actor, now: string): Patch {
   const c = context(w, now, who.name)
   const { d } = c
   const incident = (id: string) => d.get('incidents', id) ?? no('ঘটনাটি পাওয়া যায়নি', 'Incident not found')
+  const stillOpen = (i: Incident) => { if (i.status !== 'open' && i.status !== 'assigned') no('এই ঘটনা আগেই বন্ধ হয়েছে', 'This incident is already closed') }
+  /** A crew that offered to go does not wait for a case that is over. */
+  const endOffers = (id: string) => { for (const o of d.all('offers')) if (o.incident_id === id && o.state === 'open') d.put('offers', { ...o, state: 'gone' }) }
   const job = (id: string) => {
     const x = d.get('assignments', id) ?? no('কাজটি পাওয়া যায়নি', 'Task not found')
     if (who.role === 'responder' && x.team_id !== who.team_id) no('এটি অন্য দলের কাজ', 'This task belongs to another team')
@@ -120,7 +123,8 @@ export function act(w: World, a: Action, who: Actor, now: string): Patch {
   switch (a.type) {
     case 'approve': {
       const i = incident(a.incident_id), t = d.get('teams', a.team_id) ?? no('দলটি পাওয়া যায়নি', 'Team not found')
-      if (i.status !== 'open' && i.status !== 'assigned') no('এই ঘটনা আগেই বন্ধ হয়েছে', 'This incident is already closed')
+      stillOpen(i)
+      if (i.lat == null) no('আগে জায়গাটি জেনে নিন', 'Find out the place first')
       if (t.status !== 'free') no('দলটি আর খালি নেই', 'That team is no longer free')
       send(c, i, t, a.shelter_id, a.people)
       d.log('approve', i.code, `${t.name}, ${a.people}`)
@@ -129,10 +133,13 @@ export function act(w: World, a: Action, who: Actor, now: string): Patch {
     case 'move_team': {
       const old = job(a.assignment_id), to = incident(a.incident_id), from = incident(old.incident_id)
       if (old.status !== 'approved' && old.status !== 'on_way') no('এই দলকে এখন সরানো যাবে না', 'This team cannot be moved now')
+      stillOpen(to)
+      if (to.id === from.id) no('দলটি এই ঘটনাতেই আছে', 'The team is already on this case')
+      if (to.lat == null) no('আগে জায়গাটি জেনে নিন', 'Find out the place first')
       release(c, old)
       d.edit('assignments', old.id, { status: 'cancelled', updated_at: now, note: `→ ${to.code}` })
       reopenIfNeeded(c, old.incident_id)
-      const t = d.get('teams', old.team_id)!, left = to.people - to.rescued_count
+      const t = d.get('teams', old.team_id)!, left = Math.max(1, to.people - to.rescued_count)
       send(c, to, t, pickShelter({ ...w, shelters: d.all('shelters') }, to as LatLng, Math.min(left, t.capacity), to.sick > 0)?.id ?? null, left)
       d.log('move_team', to.code, `${t.name}: ${from.code} → ${to.code}`)
       break
@@ -151,7 +158,7 @@ export function act(w: World, a: Action, who: Actor, now: string): Patch {
         const total = i.rescued_count + n
         const all = total >= i.people || (n > 0 && !i.people_known)
         d.edit('incidents', i.id, { rescued_count: total, ...(all ? { status: 'rescued' as const, closed_at: now } : {}) })
-        if (!all) reopenIfNeeded(c, i.id)
+        if (all) endOffers(i.id); else reopenIfNeeded(c, i.id)
         d.log('rescued', i.code, `${n} / ${i.people}`)
       } else if (a.status === 'cancelled') {
         release(c, x)
@@ -271,9 +278,11 @@ export function act(w: World, a: Action, who: Actor, now: string): Patch {
     }
     case 'verify': {
       const i = incident(a.incident_id)
+      stillOpen(i)
       if (a.result === 'false') {
         if (d.all('assignments').some((x) => x.incident_id === i.id && isActive(x))) no('আগে দলকে ফিরিয়ে আনুন', 'Call the team back first')
         d.edit('incidents', i.id, { status: 'false', verify: 'none', verified_by: who.name, verified_at: now, closed_at: now })
+        endOffers(i.id)
       } else {
         d.edit('incidents', i.id, { verify: a.result, verified_by: who.name, verified_at: now })
         recalc(c, i.id)
@@ -284,6 +293,7 @@ export function act(w: World, a: Action, who: Actor, now: string): Patch {
     }
     case 'correct': {
       const i = incident(a.incident_id), k = a.change
+      stillOpen(i)
       const u = k.lat != null && k.lng != null ? unionAt(k as LatLng) : undefined
       const r = blankReport({
         mode: w.mode, channel: 'call', created_at: now, received_at: now, sender_name: who.name, read_by: 'person', raw_text: '', device_id: `staff:${who.name}`,
@@ -310,6 +320,7 @@ export function act(w: World, a: Action, who: Actor, now: string): Patch {
         const all = [...(c.byIncident.get(own.id) ?? [])]
         for (const x of all) { detach(c, x); attach(c, x, d.get('incidents', target.id)!, x.id === r.id ? r.match_score : null, { suggested_incident_id: null }) }
         d.edit('incidents', own.id, { status: 'merged', merged_into: target.id, closed_at: now })
+        endOffers(own.id)
         d.log('merge', own.code, `→ ${target.code}`)
       } else {
         d.put('reports', { ...r, status: 'linked', suggested_incident_id: null })
@@ -391,6 +402,7 @@ export function act(w: World, a: Action, who: Actor, now: string): Patch {
         if (!(capacity >= 1) || !(occupied >= 0)) no('সংখ্যা ঠিক নেই', 'The numbers are not correct')
         if (occupied + old.reserved > capacity && (change.capacity !== undefined || change.occupied !== undefined)) no(`জায়গা কম: ${occupied} জন আছেন, ${old.reserved} জন আসছেন`, `Not enough places: ${occupied} are inside and ${old.reserved} are coming`)
         d.edit('shelters', old.id, change)
+        if (change.status === 'closed' && old.status === 'open') moveArrivals(c, old.id)
       }
       else {
         const r = a.row
@@ -419,6 +431,7 @@ export function act(w: World, a: Action, who: Actor, now: string): Patch {
     case 'paste_sms': takeSms(c, { sender: a.sender, body: a.body, received_at: now, via: 'pasted' }); d.log('paste_sms', null); break
     case 'sms_place': {
       const s = d.get('sms_messages', a.sms_id) ?? no('বার্তাটি পাওয়া যায়নি', 'Message not found')
+      if (s.status !== 'person') no('এটি আগেই ঠিক করা হয়েছে', 'This was already decided')
       const u = unionById(a.union_id) ?? no('ইউনিয়ন বেছে নিন', 'Choose a union')
       const r = blankReport({ mode: w.mode, channel: 'sms', raw_text: s.body, created_at: s.received_at, received_at: now, phone: s.sender, union_id: u.id, place_text: u.en, people: a.people, read_by: 'person', danger: 'trapped' })
       d.put('reports', r); d.put('processing_queue', queueFor(r))
@@ -460,6 +473,19 @@ export function act(w: World, a: Action, who: Actor, now: string): Patch {
   }
   if (a.type === 'ask_round' || a.type === 'step' || a.type === 'water') for (const s of readSilence({ ...d.w, checkins: d.all('checkins'), water_levels: d.all('water_levels') }, now)) d.put('area_status', s)
   return d.patch
+}
+
+/** A shelter closed while people are on their way to it: every crew gets the next open one, or hears that there is none. */
+function moveArrivals(c: Ctx, id: string) {
+  const { d } = c
+  for (const x of d.all('assignments')) {
+    if (x.shelter_id !== id || !isActive(x)) continue
+    const s = d.get('shelters', id)!, i = d.get('incidents', x.incident_id), t = d.get('teams', x.team_id), at = i?.lat != null ? (i as LatLng) : t
+    d.edit('shelters', id, { reserved: Math.max(0, s.reserved - x.people_planned) })
+    const to = at ? pickShelter({ ...d.w, shelters: d.all('shelters') }, at, x.people_planned, (i?.sick ?? 0) > 0) : null
+    if (to) d.edit('shelters', to.id, { reserved: to.reserved + x.people_planned })
+    d.edit('assignments', x.id, { shelter_id: to?.id ?? null, note: to ? 'new_shelter' : 'no_shelter' })
+  }
 }
 
 /** Teams on the way get a new route, or are released when no way is left. */
@@ -526,13 +552,14 @@ export function takeSms(c: Ctx, s: SmsIn): { sms: Sms; report: Report | null } {
 }
 
 /** An answer from a registered home. "Help" also becomes an SOS. */
-export function answerCheckin(w: World, home: Household, answer: 'safe' | 'help' | 'water', water: Water, now: string, spot?: LatLng | null): Patch {
+export function answerCheckin(w: World, home: Household, answer: 'safe' | 'help' | 'water', water: Water, now: string, spot?: LatLng | null, sosSent = false): Patch {
   const c = context(w, now, home.code), { d } = c
   const last = d.all('checkins').filter((k) => k.household_id === home.id).sort((a, b) => b.round_at.localeCompare(a.round_at))[0]
   const k: Checkin = last && !last.answer ? last : { id: newId(), mode: w.mode, household_id: home.id, union_id: home.union_id, round_at: now, delivery: 'delivered', answer: null, water_level: null, answered_at: null, step: 0, step_at: now, note: null }
   d.put('checkins', { ...k, delivery: 'delivered', answer, water_level: water, answered_at: now })
   d.put('households', { ...home, last_answer: answer, last_answer_at: now })
-  if (answer === 'help') {
+  // The phone sends the SOS itself, with a number it can follow. Older pages do not, and then it is written here.
+  if (answer === 'help' && !sosSent) {
     const r = blankReport({ mode: w.mode, channel: 'app', created_at: now, received_at: now, phone: home.phone, household_code: home.code, water_level: water, danger: 'trapped', read_by: 'form', ...(spot ? { ...spot, radius_m: 60, loc_source: 'gps' as const } : {}) })
     d.put('reports', r); d.put('processing_queue', queueFor(r))
   }

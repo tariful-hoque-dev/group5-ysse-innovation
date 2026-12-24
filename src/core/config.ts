@@ -1,5 +1,7 @@
 /** Every number the engine uses lives here, so it can be tuned and explained in one place. */
 export const CONFIG = {
+  /** A phone this many metres from its registered home, on top of the error of both places, has left home. */
+  homeM: 300,
   duplicate: {
     /** Weights add up to 1. */
     weight: { distance: 0.4, time: 0.15, danger: 0.15, text: 0.15, people: 0.15 },

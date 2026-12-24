@@ -127,14 +127,20 @@ export function reliability(inc: Incident, linked: Report[], homes: Map<string, 
   if ((ps.length > 1 && Math.max(...ps) / Math.min(...ps) > 2.5) || (ws.length > 1 && Math.max(...ws) - Math.min(...ws) >= 3))
     add('conflict', R.contradiction, 'রিপোর্টগুলোর তথ্যে অমিল আছে', 'The reports contradict each other')
   if (!ps.length && !ws.length) add('empty', R.noDetails, 'বিস্তারিত তথ্য নেই', 'No details given')
+  // Without Gemini our word rules miss many emergencies. "Not understood" is not "not serious": a person has to read it.
+  if (linked.some((r) => r.read_by === 'rules' && !r.danger && r.raw_text.trim().length > 12) && !linked.some((r) => r.danger || r.read_by === 'person') && inc.verify !== 'confirmed')
+    add('unread', 0, 'লেখাটি মেশিন বুঝতে পারেনি। নিজে পড়ে দেখুন।', 'The machine did not understand the message. Please read it yourself.')
   if (inc.verify === 'confirmed') add('confirmed', R.confirmedByCall, 'কন্ট্রোল রুম নিশ্চিত করেছে', 'Confirmed by the control room')
   if (inc.verify === 'disputed') add('disputed', R.disputed, 'কন্ট্রোল রুম তথ্যে গরমিল পেয়েছে', 'The control room found that the facts do not agree')
   const total = clamp(Math.round(out.reduce((s, r) => s + (r.points ?? 0), 0)), 5, 99)
   return { value: total, reasons: out, sources }
 }
 
-export const severity = (inc: Pick<Incident, 'danger' | 'water_level'>) =>
-  Math.max(1, CONFIG.priority.severity[inc.danger] + (inc.water_level == null ? 0 : CONFIG.priority.water[inc.water_level]))
+type Judged = Pick<Incident, 'danger' | 'water_level'> & Partial<Pick<Incident, 'reliability_reasons'>>
+/** Nobody knows yet what this message says. Until somebody has read it, it counts like people who are trapped. */
+export const unread = (i: Judged) => i.danger === 'other' && !!i.reliability_reasons?.some((r) => r.key === 'unread')
+export const severity = (inc: Judged) =>
+  Math.max(1, CONFIG.priority.severity[unread(inc) ? 'trapped' : inc.danger] + (inc.water_level == null ? 0 : CONFIG.priority.water[inc.water_level]))
 export const weightedPeople = (i: Pick<Incident, 'people' | 'children' | 'elderly' | 'sick'>, people = i.people, left = people) => {
   const P = CONFIG.priority, share = i.people ? Math.min(1, left / i.people) : 1, n = (x: number) => Math.min(x * share, people)
   return people + n(i.children) * P.child + n(i.elderly) * P.elderly + n(i.sick) * P.sick
@@ -142,13 +148,13 @@ export const weightedPeople = (i: Pick<Incident, 'people' | 'children' | 'elderl
 export const waitFactor = (first: string, now: string) =>
   1 + Math.min(CONFIG.priority.waitCap, hours(first, now) * CONFIG.priority.waitPerHour)
 export const chance = (rel: number) => clamp(rel / 100, 0.15, 0.99)
-export const needsCall = (i: Pick<Incident, 'reliability' | 'verify'>) => i.reliability < CONFIG.reliability.verifyBelow && (i.verify === 'none' || i.verify === 'disputed')
+export const needsCall = (i: Pick<Incident, 'reliability' | 'verify'> & Partial<Judged>) => (i.danger != null && unread(i as Judged) && i.verify === 'none') || i.reliability < CONFIG.reliability.verifyBelow && (i.verify === 'none' || i.verify === 'disputed')
 export type Band = 'critical' | 'high' | 'medium' | 'low'
 export const BAND_LABEL: Record<Band, { bn: string; en: string }> = { critical: { bn: 'চরম', en: 'Critical' }, high: { bn: 'বেশি', en: 'High' }, medium: { bn: 'মাঝারি', en: 'Medium' }, low: { bn: 'কম', en: 'Low' } }
 /** A name for the number. The order of the list always follows the number, never the name. */
-export function band(i: Pick<Incident, 'priority' | 'danger' | 'water_level'>): Band {
+export function band(i: Judged & Pick<Incident, 'priority'>): Band {
   const B = CONFIG.band, life = i.danger === 'drowning' || i.danger === 'building' || i.danger === 'medical' || (i.water_level ?? 0) >= 4
-  return i.priority >= B.critical ? 'critical' : i.priority >= B.high || life ? 'high' : i.priority >= B.medium ? 'medium' : 'low'
+  return i.priority >= B.critical ? 'critical' : i.priority >= B.high || life ? 'high' : i.priority >= B.medium || unread(i) ? 'medium' : 'low'
 }
 /** One post saying "200 people" must not push real families down the list before anybody has checked it. */
 export const counted = (i: Incident, left: number) => (needsCall(i) ? Math.min(left, CONFIG.priority.uncheckedPeople) : left)
@@ -179,8 +185,8 @@ export function priority(i: Incident, router: Router, teams: Team[], now: string
     },
     {
       key: 'severity', points: Math.round(severity(i) * 10) / 10,
-      bn: `কতটা মারাত্মক: ${DANGER_LABEL[i.danger].bn}, পানি ${i.water_level == null ? 'অজানা' : WATER_LABEL[i.water_level].bn}`,
-      en: `How serious: ${DANGER_LABEL[i.danger].en.toLowerCase()}, water ${i.water_level == null ? 'unknown' : WATER_LABEL[i.water_level].en.toLowerCase()}`,
+      bn: `কতটা মারাত্মক: ${unread(i) ? 'এখনো জানা নেই, তাই আটকা পড়ার সমান ধরা হয়েছে' : DANGER_LABEL[i.danger].bn}, পানি ${i.water_level == null ? 'অজানা' : WATER_LABEL[i.water_level].bn}`,
+      en: `How serious: ${unread(i) ? 'not known yet, so counted like trapped' : DANGER_LABEL[i.danger].en.toLowerCase()}, water ${i.water_level == null ? 'unknown' : WATER_LABEL[i.water_level].en.toLowerCase()}`,
     },
     {
       key: 'travel', points: Math.round(minutes),

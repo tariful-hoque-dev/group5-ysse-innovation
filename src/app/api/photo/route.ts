@@ -2,7 +2,7 @@ import { photoArrived } from '@/core/actions'
 import type { Mode } from '@/core/types'
 import { text, UUID } from '@/lib/clean'
 import { cleanJpeg } from '@/lib/jpeg'
-import { change, db, withinLimit } from '@/lib/server/db'
+import { change, db, rows, withinLimit } from '@/lib/server/db'
 import { asCaller, Bad, caller, json, refuse, route } from '@/lib/server/http'
 export const maxDuration = 30
 const MAX = 900_000, STORE = 'sos-photos'
@@ -13,7 +13,7 @@ export const POST = route(async (req) => {
   if (!UUID.test(id) || !device) throw new Bad('কোন SOS-এর ছবি, বোঝা যায়নি', 'It is not clear which SOS this photo belongs to')
   if (Number(req.headers.get('content-length') ?? 0) > MAX) return refuse(413, 'ছবিটি অনেক বড়', 'The photo is too large')
   if (!(await withinLimit(`photo:${device}`, 12, 600)) || !(await withinLimit(`photo-ip:${caller(req)}`, 120, 600))) return refuse(429, 'একটু পরে আবার চেষ্টা হবে', 'It will be tried again a little later')
-  const { data: r } = await db().from('reports').select('id, mode, device_id, photo_path, received_at').eq('id', id).maybeSingle()
+  const r = rows(await db().from('reports').select('id, mode, device_id, photo_path, received_at').eq('id', id).maybeSingle())
   // The same answer for "no such report" and "not your report", so nobody can probe for IDs.
   if (!r || r.device_id !== device) return refuse(404, 'এই SOS পাওয়া যায়নি', 'This SOS was not found')
   if (r.photo_path) return json({ ok: true })

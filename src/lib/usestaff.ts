@@ -7,6 +7,10 @@ import { kvDel, kvGet, kvSet } from './store'
 /** Who this phone was signed in as. A sign-in lasts an hour and is renewed online, so a boat with no signal must not lose its task when it runs out. */
 const keptUser = () => { try { return (JSON.parse(localStorage.getItem('rq-auth') ?? 'null') as { user?: { id?: string } } | null)?.user?.id ?? null } catch { return null } }
 
+/** Names, phone numbers and places of people in danger do not stay on a phone after the staff member has left it.
+ *  Updates that were not sent yet go only when the person chooses to sign out, never because a sign-in ran out. */
+export const forgetWork = (unsent = false) => Promise.all([...(unsent ? ['todo'] : []), 'field', 'board', 'me'].map((k) => kvDel(k).catch(() => {})))
+
 export type Me = Actor & { user_id: string }
 /** Who is signed in. The answer is remembered, so a rescue phone still opens with no signal. */
 export function useStaff() {
@@ -23,10 +27,10 @@ export function useStaff() {
       const { data: p, error } = await s.from('profiles').select('name, role, team_id, active').eq('user_id', id).maybeSingle()
       if (dead || error) { if (!dead && saved?.user_id !== id) set(null); return }
       const m = p?.active ? { user_id: id, name: p.name as string, role: p.role as Role, team_id: p.team_id as string | null } : null
-      set(m); if (m) void kvSet('me', m); else void kvDel('me')
+      set(m); if (m) void kvSet('me', m); else void forgetWork()
     }
     void load()
-    const { data } = s.auth.onAuthStateChange((e) => { if (e === 'SIGNED_OUT') { void kvDel('me'); void kvDel('field'); set(null) } })
+    const { data } = s.auth.onAuthStateChange((e) => { if (e === 'SIGNED_OUT') { void forgetWork(); set(null) } })
     return () => { dead = true; data.subscription.unsubscribe() }
   }, [])
   return me

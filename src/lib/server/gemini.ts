@@ -50,7 +50,7 @@ export async function readWithGemini(reports: Report[], names: string[]): Promis
     if (!(await withinLimit('gemini-minute', 8, 60)) || !(await withinLimit('gemini-day', 200, 86400))) return []
     const lines = list.map((r, k) => `${k + 1}. ${hidePrivate(r.raw_text, [r.sender_name, ...names]).slice(0, 500)}`).join('\n')
     const res = await fetch(`https://generativelanguage.googleapis.com/v1beta/models/${MODEL}:generateContent`, {
-      method: 'POST', headers: { 'content-type': 'application/json', 'x-goog-api-key': key }, signal: AbortSignal.timeout(8000),
+      method: 'POST', headers: { 'content-type': 'application/json', 'x-goog-api-key': key }, signal: AbortSignal.timeout(14000),
       body: JSON.stringify({
         systemInstruction: { parts: [{ text: PROMPT }] }, contents: [{ role: 'user', parts: [{ text: lines }] }],
         generationConfig: { temperature: 0, responseMimeType: 'application/json', responseSchema: SCHEMA },
@@ -60,8 +60,8 @@ export async function readWithGemini(reports: Report[], names: string[]): Promis
     const out = JSON.parse((await res.json()).candidates?.[0]?.content?.parts?.map((p: { text?: string }) => p.text ?? '').join('') ?? '[]') as Record<string, unknown>[]
     return out.flatMap((g) => { const r = list[Number(g.n) - 1]; return r ? [{ id: r.id, details: merge(r.raw_text, g), by: 'gemini' as const }] : [] })
   } catch (e) {
-    // A busy Gemini must not slow every report down, so it gets a minute of rest.
-    restUntil = Date.now() + 60000
+    // A busy Gemini must not slow every report down, so it rests: a minute when it refuses, 15 seconds when it was only slow.
+    restUntil = Date.now() + (e instanceof Error && e.name === 'TimeoutError' ? 15000 : 60000)
     console.warn('gemini', e instanceof Error ? e.message : 'failed')
     return []
   }

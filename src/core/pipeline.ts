@@ -101,8 +101,8 @@ function complete(r: Report, home: Household | undefined, read: Details | null, 
   const claim = gps ?? (place && place.source !== 'none' ? place : null)
   if (homeAt && claim && distanceM(homeAt, claim) > 3000 + (gps ? 0 : (place?.radius_m ?? 0))) n.flags.push('location_mismatch')
   else if (gps && place && distanceM(gps, place) > 3000 + place.radius_m) n.flags.push('location_mismatch')
-  // The person may have left home. If GPS says somewhere far away, believe the phone.
-  if (homeAt && !(gps && distanceM(homeAt, gps) > 3000)) {
+  // The person may have left home. When GPS is clearly somewhere else, even allowing for its error, believe the phone.
+  if (homeAt && !(gps && distanceM(homeAt, gps) > CONFIG.homeM + (n.radius_m ?? 60) + (home!.radius_m ?? 60))) {
     n.lat = homeAt.lat; n.lng = homeAt.lng; n.radius_m = home!.radius_m ?? 60; n.loc_source = 'home'
   } else if (gps) n.radius_m ??= 60
   else if (n.lat == null && place) {
@@ -148,8 +148,9 @@ export function recalc(c: Ctx, id: string, why?: { bn: string; en: string }): In
     }
     const people = pick('people')
     next.people_known = people != null && people > 0
-    next.people = people || CONFIG.priority.defaultPeople
     next.children = pick('children') ?? 0; next.elderly = pick('elderly') ?? 0; next.sick = pick('sick') ?? 0
+    // Three children and two elderly people are at least five. A smaller total would send too small a boat.
+    next.people = people && spoken.some((r) => r.people) ? people : Math.max(people || CONFIG.priority.defaultPeople, next.children + next.elderly, next.sick)
     const wl = [...rs].reverse().find((r) => r.water_level != null)
     const saidWater = spoken.find((r) => r.water_level != null)
     next.water_level = (saidWater ?? wl)?.water_level ?? null
@@ -165,6 +166,12 @@ export function recalc(c: Ctx, id: string, why?: { bn: string; en: string }): In
     next.report_count = rs.length
     next.first_report_at = rs[0].created_at
     next.last_report_at = rs[rs.length - 1].created_at
+    // Only the reports of the last three days are loaded. A case that is older keeps what the earlier ones said.
+    if (Date.parse(old.first_report_at) < Date.parse(d.now) - 3 * 864e5 && rs[0].created_at > old.first_report_at) {
+      next.first_report_at = old.first_report_at; next.report_count = Math.max(old.report_count, rs.length)
+      for (const k of ['people', 'children', 'elderly', 'sick'] as const) if (!spoken.some((r) => r[k] != null)) next[k] = rs.some((r) => r[k]) ? Math.max(old[k], next[k]) : old[k]
+      next.people_known ||= old.people_known
+    }
   }
   const rel = reliability(next, rs, homes, d.all('water_levels'), d.now)
   next.reliability = rel.value; next.reliability_reasons = rel.reasons; next.source_count = rel.sources

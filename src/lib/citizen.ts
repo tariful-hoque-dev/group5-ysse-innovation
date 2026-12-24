@@ -22,10 +22,13 @@ async function tell(fresh: Parameters<typeof addNotices>[1]) {
 export const addNotice = (x: Omit<Notice, 'read'>) => restore().then(() => tell([x]))
 
 let asking: Promise<void> | null = null
-/** Asks about our own SOS reports only. A finished one is not asked about again. */
+/** A case can be opened again, so a finished SOS is still asked about for two days, and an open one always. */
+const KEEP_ASKING = 2 * 864e5
+/** Asks about our own SOS reports only. */
 export const refreshMine = () => (asking ??= (async () => {
   await restore()
-  const mine = (await outbox().catch(() => [])).filter((o) => o.own && o.received_at), ask = mine.filter((o) => !['done', 'closed'].includes(sosState(true, s.seen[o.id]))).slice(0, 20)
+  const mine = (await outbox().catch(() => [])).filter((o) => o.own && o.received_at), over = (o: Outgoing) => ['done', 'closed'].includes(sosState(true, s.seen[o.id])),
+    ask = [...mine.filter((o) => !over(o)), ...mine.filter((o) => over(o) && Date.now() - Date.parse(o.received_at!) < KEEP_ASKING)].slice(0, 20)
   if (ask.length && navigator.onLine) try {
     const j = await (await fetch(`/api/report?ids=${ask.map((o) => o.id).join(',')}`, { signal: AbortSignal.timeout(15000) })).json()
     if (j.ok) { const seen = { ...s.seen, ...Object.fromEntries((j.reports as Seen[]).map((r) => [r.id, r])) }; put({ seen }); await kvSet('seen', seen).catch(() => {}) }

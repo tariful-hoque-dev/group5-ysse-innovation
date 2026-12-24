@@ -8,8 +8,9 @@ export type SosState = 'saved' | 'sent' | 'review' | 'assigned' | 'moving' | 'do
 export function sosState(received: boolean, s: Seen | undefined): SosState {
   if (!received) return 'saved'
   if (s?.incident === 'false') return 'closed'
-  if (s?.incident === 'rescued' || s?.job?.status === 'done') return 'done'
-  if (s?.job) return s.job.status === 'approved' ? 'assigned' : 'moving'
+  // A boat may have taken only some of the people. The rescue is over when the case is closed, not when one task ends.
+  if (s?.incident === 'rescued') return 'done'
+  if (s?.job && s.job.status !== 'done') return s.job.status === 'approved' ? 'assigned' : 'moving'
   return s?.incident ? 'review' : 'sent'
 }
 export const STATE_LABEL: Record<SosState, { bn: string; en: string }> = {

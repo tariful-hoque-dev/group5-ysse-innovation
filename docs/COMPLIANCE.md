@@ -55,7 +55,7 @@ Answers with reasons are in [ANSWERS.md](../ANSWERS.md).
 |---|---|---|---|---|---|
 | Q1 | Real or misleading? | Signs that can be checked, then a call | COMPLETE | 108 of 108 made-up false alarms were held for a call | So were 21.1% of the real ones |
 | Q2 | New information | Counted again from all reports, never by hand | COMPLETE | S3, S7.1 | Rivers are typed in |
-| Q3 | Many requests, few teams | Best total for all teams together | COMPLETE | Severe cases waited 176 minutes instead of 313, in 20 of 20 floods | With far too many calls, 90% of severe cases finish at 556 minutes, against 545 with the old rule |
+| Q3 | Many requests, few teams | Best total for all teams together | COMPLETE | Severe cases waited 176 minutes instead of 313, in 20 of 20 floods | With far too many calls, 90% of severe cases finish at 555 minutes, against 545 with the old rule |
 | Q4 | Inexact place | A circle; above 800 m one question instead of a boat | COMPLETE | S4 | Needs somebody to answer the phone |
 | Q5 | Thousands of reports | Save first, read in groups of 100 | COMPLETE | Live: 1,000 saved in 2 s, on the map after 11 s. Local: 3,000, none lost | More than that was not tried |
 | Q6 | Network trouble | Queue, SMS, QR, offline engine | PARTIALLY COMPLETE | S8 | As challenge 8 |
@@ -70,7 +70,7 @@ Answers with reasons are in [ANSWERS.md](../ANSWERS.md).
 | 4 | Working implementation | The live site, [PILLARS.md](PILLARS.md) | COMPLETE | Floods in Feni only; not cyclones, earthquakes or fires |
 | 5 | Intelligent component | `src/core`, [ALGORITHMS.md](ALGORITHMS.md) | COMPLETE | Rules and optimisation, not trained machine learning. AI only reads text |
 | 6 | Data validation | `/about`, [DATABASE.md](DATABASE.md) | COMPLETE | |
-| 7 | Testing | [TEST_SCENARIOS.md](TEST_SCENARIOS.md), 237 automated tests, [TEST_REPORT.md](../TEST_REPORT.md) | COMPLETE | No real phones |
+| 7 | Testing | [TEST_SCENARIOS.md](TEST_SCENARIOS.md), 309 automated tests, [TEST_REPORT.md](../TEST_REPORT.md) | COMPLETE | No real phones |
 | 8 | Evaluation | `/results`, [EVALUATION.md](EVALUATION.md) | COMPLETE | Made-up floods only |
 | 9 | Security and reliability | [SECURITY.md](SECURITY.md) | COMPLETE | No independent review, no daily backups |
 | 10 | Future scalability | `/about`, [ARCHITECTURE.md](ARCHITECTURE.md), slide 11 | COMPLETE | A plan, not a test |
@@ -106,7 +106,7 @@ New messages in Bangla, Banglish and English, with the answers written down firs
 | **Round 2, our own rules** | 20 | 20 | **10** | 20 | **5** |
 | **Round 2, Gemini with our rules, live site** | 20 | 17 | **19** | 17 | **0** |
 
-So our own rules alone are much weaker at naming the danger. They are the way out when Gemini is off or in a rush. A missed emergency is not lost: it stays on the list as "other danger", or goes to a person when no place is known. The SOS button needs no reading at all, because the danger is tapped.
+So our own rules alone are much weaker at naming the danger. They are the way out when Gemini is off or in a rush. Since the quality test of 24 December ([SQA_REPORT.md](SQA_REPORT.md), BUG-25) a message that nobody understood counts like people who are trapped, and a person is asked to read it. Measured again on 20 new messages, see [EVALUATION.md](EVALUATION.md), section 4. The SOS button needs no reading at all, because the danger is tapped.
 
 ## What this check found and fixed
 

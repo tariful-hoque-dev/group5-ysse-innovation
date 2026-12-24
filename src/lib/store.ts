@@ -121,7 +121,8 @@ export function keepSending() {
   if (started) return
   started = true
   const go = async () => { if (navigator.onLine && (await outbox().catch(() => [])).some((o) => !o.received_at || waitsForPhoto(o))) void sendNow() }
-  addEventListener('online', go)
+  // The phone says "online" a moment before the line really works, so one try is not enough. Nothing is sent twice: go() looks first.
+  addEventListener('online', () => { for (const s of [0, 2, 5, 10]) setTimeout(go, s * 1000) })
   document.addEventListener('visibilitychange', () => { if (!document.hidden) void go() })
   setInterval(go, 20000)
   void go()

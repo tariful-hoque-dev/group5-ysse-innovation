@@ -11,22 +11,27 @@ import { Icon } from '@/ui/icons'
 import { Bones, DrillBar, Empty, Note, Shell, WaterGauge } from '@/ui/kit'
 
 export default function Check() {
-  const { t, n } = useLang(), go = useRouter(), [mode, ready] = useMode(), q = mode === 'drill' ? '?mode=drill' : '', [home, setHome] = useState<MyHome | null | undefined>(), [water, setWater] = useState<Water>(null), [step, setStep] = useState<'' | 'water'>(''), [done, setDone] = useState<'' | 'safe' | 'help' | 'water'>(''), [err, setErr] = useState(''), [busy, setBusy] = useState(false)
+  const { t, n } = useLang(), go = useRouter(), [mode, ready] = useMode(), q = mode === 'drill' ? '?mode=drill' : '', [home, setHome] = useState<MyHome | null | undefined>(), [water, setWater] = useState<Water>(null), [step, setStep] = useState<'' | 'water'>(''), [done, setDone] = useState<'' | 'safe' | 'water'>(''), [err, setErr] = useState(''), [busy, setBusy] = useState(false)
   useEffect(() => { go.prefetch('/my') }, [go])
   useEffect(() => { if (ready) void myHome(mode).then((h) => setHome(h ?? null)) }, [mode, ready])
   async function say(answer: 'safe' | 'help' | 'water') {
     if (!home) return
+    if (busy) return
     setBusy(true); setErr('')
-    // A call for help is never dropped: whatever goes wrong here, it goes on as an ordinary SOS with its own status page.
-    const asSos = async () => { const o = await writeReport({ household_code: home.code, people: home.people, water_level: water, danger: 'trapped' }, mode); void sendNow(); go.push(`/my#${o.id}`) }
+    // A call for help is an ordinary SOS: it is kept on this phone, goes with or without internet, and has its own status page.
+    if (answer === 'help') {
+      const at = new Date().toISOString(), o = await writeReport({ household_code: home.code, people: home.people, phone: home.phone ?? null, water_level: water, danger: 'trapped' }, mode)
+      void sendNow(); void kvSet(`last:${mode}`, { answer, at }).catch(() => {})
+      void fetch('/api/checkin', { method: 'POST', keepalive: true, headers: { 'content-type': 'application/json' }, body: JSON.stringify({ code: home.code, token: home.token, answer, water_level: water, report_id: o.id }) }).catch(() => {})
+      go.push(`/my#${o.id}`)
+      return
+    }
     try {
       const res = await fetch('/api/checkin', { method: 'POST', headers: { 'content-type': 'application/json' }, signal: AbortSignal.timeout(15000), body: JSON.stringify({ code: home.code, token: home.token, answer, water_level: water }) })
       const j = await res.json()
-      if (j.ok) { setDone(answer); const at = new Date().toISOString(); await kvSet(`last:${mode}`, { answer, at }).catch(() => {}); void addNotice({ id: `said:${at}`, kind: 'family', at, href: '/family', mode, bn: answer === 'safe' ? 'আপনি জানিয়েছেন: পরিবার নিরাপদ' : answer === 'water' ? 'আপনি পানির খবর দিয়েছেন' : 'আপনি সাহায্য চেয়েছেন', en: answer === 'safe' ? 'You reported: the family is safe' : answer === 'water' ? 'You reported the water level' : 'You asked for help', subBn: home.code, subEn: home.code }) } else if (answer === 'help') await asSos()
-      else setErr(t(j.error.bn, j.error.en))
+      if (j.ok) { setDone(answer); const at = new Date().toISOString(); await kvSet(`last:${mode}`, { answer, at }).catch(() => {}); void addNotice({ id: `said:${at}`, kind: 'family', at, href: '/family', mode, bn: answer === 'safe' ? 'আপনি জানিয়েছেন: পরিবার নিরাপদ' : 'আপনি পানির খবর দিয়েছেন', en: answer === 'safe' ? 'You reported: the family is safe' : 'You reported the water level', subBn: home.code, subEn: home.code }) } else setErr(t(j.error.bn, j.error.en))
     } catch {
-      if (answer === 'help') await asSos()
-      else setErr(t('ইন্টারনেট নেই। সংযোগ এলে আবার চাপুন।', 'No internet. Press again when you are connected.'))
+      setErr(t('ইন্টারনেট নেই। সংযোগ এলে আবার চাপুন।', 'No internet. Press again when you are connected.'))
     } finally { setBusy(false) }
   }
   return (
@@ -36,7 +41,7 @@ export default function Check() {
       {home === null && <Empty icon="family" title={t('এই ফোনে কোনো পরিবারের আইডি নেই', 'There is no household ID on this phone')} text={t('আগে নিবন্ধন করুন। এখন বিপদে থাকলে SOS পাঠান, তাতে আইডি লাগে না।', 'Register first. If you are in danger now, send an SOS; no ID is needed.')}><Link href={`/register${q}`} className="btn btn-main w-full">{t('পরিবার নিবন্ধন করুন', 'Register your home')}</Link><Link href={`/sos${q}`} className="btn btn-red mt-3 w-full">{t('SOS পাঠান', 'Send an SOS')}</Link></Empty>}
       {home && done && (
         <div className="rise space-y-4">
-          <Note tone="good">{done === 'safe' ? t('ধন্যবাদ। কন্ট্রোল রুম জানে আপনারা নিরাপদ।', 'Thank you. The control room knows you are safe.') : done === 'water' ? t('ধন্যবাদ। পানির খবর পৌঁছেছে।', 'Thank you. The water level was received.') : t('আপনার SOS কন্ট্রোল রুম পেয়েছে।', 'The control room has received your SOS.')}</Note>
+          <Note tone="good">{done === 'safe' ? t('ধন্যবাদ। কন্ট্রোল রুম জানে আপনারা নিরাপদ।', 'Thank you. The control room knows you are safe.') : t('ধন্যবাদ। পানির খবর পৌঁছেছে।', 'Thank you. The water level was received.')}</Note>
           <button className="btn" onClick={() => { setDone(''); setStep('') }}>{t('অবস্থা বদলেছে', 'Things have changed')}</button>
         </div>
       )}

@@ -8,7 +8,7 @@ import { useInstall } from '@/lib/install'
 import { useLang } from '@/lib/lang'
 import { kvDel, kvGet, kvSet, myHome, type MyHome } from '@/lib/store'
 import { useMode } from '@/lib/usemode'
-import { useStaff } from '@/lib/usestaff'
+import { forgetWork, useStaff } from '@/lib/usestaff'
 import { Icon } from '@/ui/icons'
 import { FOOT, Note, Row, Section, Shell, Tag } from '@/ui/kit'
 import { PushSwitch } from '@/ui/push'
@@ -24,7 +24,7 @@ export default function Profile() {
     void (async () => { if ('Notification' in window && Notification.permission === 'granted' && (await (await navigator.serviceWorker?.getRegistration())?.pushManager?.getSubscription())) setPush(true) })().catch(() => {})
   }, [])
   const u = home && unionById(home.union_id), shown = home?.name || me?.name
-  const signOut = async () => { await supa()!.auth.signOut({ scope: 'local' }); await kvDel('todo'); location.assign('/profile') }
+  const signOut = async () => { await supa()!.auth.signOut({ scope: 'local' }); await forgetWork(true); location.assign('/profile') }
   return (
     <Shell title={t('প্রোফাইল', 'Profile')} wide>
       <div className="grid grid-cols-1 items-start gap-x-6 gap-y-5 lg:grid-cols-2">

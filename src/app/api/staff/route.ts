@@ -1,6 +1,6 @@
 import { randomBytes } from 'node:crypto'
 import { text, UUID } from '@/lib/clean'
-import { db, whoIs } from '@/lib/server/db'
+import { db, rows, whoIs } from '@/lib/server/db'
 import { Bad, body, json, refuse, route } from '@/lib/server/http'
 
 const ROLES = ['admin', 'operator', 'responder', 'volunteer']
@@ -13,8 +13,8 @@ export const POST = route(async (req) => {
   const team = typeof b.team_id === 'string' && UUID.test(b.team_id) ? b.team_id : null
   if (typeof b.user_id === 'string' && UUID.test(b.user_id)) {
     if (b.user_id === who.user_id) throw new Bad('নিজের অনুমতি নিজে বদলানো যাবে না', 'You cannot change your own role')
-    const { error } = await db().from('profiles').update({ ...(role ? { role } : {}), ...('team_id' in b ? { team_id: team } : {}), ...(typeof b.active === 'boolean' ? { active: b.active } : {}) }).eq('user_id', b.user_id)
-    if (error) throw new Error(error.message)
+    const done = rows(await db().from('profiles').update({ ...(role ? { role } : {}), ...('team_id' in b ? { team_id: team } : {}), ...(typeof b.active === 'boolean' ? { active: b.active } : {}) }).eq('user_id', b.user_id).select('user_id'))
+    if (!done?.length) throw new Bad('এই মানুষটিকে পাওয়া যায়নি', 'This person was not found')
     return json({ ok: true })
   }
   const email = text(b.email, 120), name = text(b.name, 80)

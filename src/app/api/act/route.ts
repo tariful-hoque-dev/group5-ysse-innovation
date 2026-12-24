@@ -1,6 +1,7 @@
 import { after } from 'next/server'
 import { act, type Action } from '@/core/actions'
 import type { Mode } from '@/core/types'
+import { cleanAction } from '@/lib/action'
 import { cleanReport } from '@/lib/clean'
 import { change, whoIs, withinLimit } from '@/lib/server/db'
 import { Bad, body, json, refuse, route } from '@/lib/server/http'
@@ -14,8 +15,9 @@ export const POST = route(async (req) => {
   if (!who) return refuse(401, 'আবার সাইন ইন করুন', 'Please sign in again')
   if (!(await withinLimit(`act:${who.user_id}`, 240, 60))) return refuse(429, 'একটু ধীরে', 'Please slow down')
   const b = await body(req), mode: Mode = b.mode === 'drill' ? 'drill' : 'live', now = new Date().toISOString()
-  let a = b.action as Action
-  if (!a || typeof a !== 'object' || typeof a.type !== 'string') throw new Bad('কাজটি বোঝা যায়নি', 'The action is not clear')
+  const asked = cleanAction(b.action)
+  if (!asked) throw new Bad('তথ্যে ভুল আছে, তাই কাজটি হয়নি। সংখ্যা আর জায়গা দেখে নিন।', 'Something in the request is not correct, so nothing was changed. Check the numbers and the place.')
+  let a: Action = asked
   if (a.type === 'report') {
     const ch = who.role === 'volunteer' || who.role === 'responder' ? 'volunteer' : a.report?.channel === 'social' ? 'social' : a.report?.channel === 'org' ? 'org' : 'call'
     const { received_at: _, ...r } = cleanReport((a.report ?? {}) as Record<string, unknown>, mode, ch, now)
