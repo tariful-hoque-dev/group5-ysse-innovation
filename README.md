@@ -92,19 +92,19 @@ The engine in [`src/core`](src/core) is plain TypeScript with no server code in 
 | People rescued in the first 3 hours | 68 | 87 | **116** |
 | Wasted trips | 29 | 23 | **20** |
 
-ResQNet was better in 20 of 20 floods. These are computer tests, not results from a real rescue. Boat speeds and call answers are our assumptions. **Where it is weak:** with far too many calls, 90% of severe cases finish at 556 minutes, slightly later than the 545 of the old rule, and about 39% of matching pairs are not joined by themselves.
+ResQNet was better in 20 of 20 floods. These are computer tests, not results from a real rescue. Boat speeds and call answers are our assumptions. **Where it is weak:** with far too many calls, 90% of severe cases finish at 555 minutes, slightly later than the 545 of the old rule, and about 39% of matching pairs are not joined by themselves.
 
 **On the live server**, 24 December 2026: 1,000 made-up reports sent at once were saved in 2.5 seconds, all were on the map after 11 seconds, and none was lost. One SOS from a phone appeared on the control room screen in 1.3 seconds. In a rush like this our own rules read the text, because the free Gemini is too slow for it.
 
 ```bash
 npm install
-npm test                      # 193 tests: engine, SMS reading, database rules, and what happens when Gemini, SMS or the internet fails
+npm test                      # 210 tests: engine, SMS reading, database rules, and what happens when Gemini, SMS or the internet fails
 npm run evaluate -- final     # makes the table above again, about one minute
 npm run livecheck -- https://your-site 1000   # the live server test, Drill data only
 npm run dev                   # http://localhost:3210/drill needs no keys
 ```
 
-How good are the scores? In 10 made-up floods all 108 false alarms were sent to a phone check first, and 95.7% of severe incidents were named Critical or High. So were 39.9% of the less severe ones. Reports that were joined were right 93.4% of the time. We have no real labelled data. More on [Test results](https://resqnet-bd.vercel.app/results).
+How good are the scores? In 10 made-up floods all 108 false alarms were sent to a phone check first, and 95.7% of severe incidents were named Critical or High. So were 42.2% of the less severe ones. Reports that were joined were right 93.4% of the time. We have no real labelled data. More on [Test results](https://resqnet-bd.vercel.app/results).
 
 Full setup with database, SMS phone and e-mail: [SETUP.md](SETUP.md).
 
@@ -119,7 +119,7 @@ Full setup with database, SMS phone and e-mail: [SETUP.md](SETUP.md).
 
 ## What it cannot do yet
 
-It has not been tested with a real rescue team, has no agreement with 999, and has not been tested over satellite. River levels are typed in by an operator. The rain and river forecast is an estimate by a computer model. In the Drill, calls to 999 and Facebook posts are simulated. The full list is on the [Limits and sources](https://resqnet-bd.vercel.app/about) page.
+It is for floods in Feni only. No control room SIM phone is connected yet, so a real SMS cannot arrive. It has not been tested with a real rescue team, has no agreement with 999, and has not been tested over satellite. River levels are typed in by an operator. The rain and river forecast is an estimate by a computer model. In the Drill, calls to 999 and Facebook posts are simulated. The full list is on the [Limits and sources](https://resqnet-bd.vercel.app/about) page.
 
 ## Team
 
@@ -133,7 +133,7 @@ It has not been tested with a real rescue team, has no agreement with 999, and h
 
 Instructor: Chowdhury Jameul Azim, Junior Associate.
 
-More: [the 18 points and their status](docs/STATUS_18.md) · [architecture and tables](docs/ARCHITECTURE.md) · [API](docs/API.md) · [every point of the question, with proof](ANSWERS.md) · [80-point checklist](CHECKLIST.md) · [phone test report](TEST_REPORT.md) · [setup guide](SETUP.md) · [how we work together](CONTRIBUTING.md)
+More: [checked against the question](docs/COMPLIANCE.md) · [the 18 points and their status](docs/STATUS_18.md) · [architecture and tables](docs/ARCHITECTURE.md) · [API](docs/API.md) · [every point of the question, with proof](ANSWERS.md) · [80-point checklist](CHECKLIST.md) · [phone test report](TEST_REPORT.md) · [setup guide](SETUP.md) · [how we work together](CONTRIBUTING.md)
 
 ## Credits
 

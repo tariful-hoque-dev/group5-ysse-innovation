@@ -58,6 +58,12 @@ describe('Gemini fails', () => {
     vi.stubGlobal('fetch', vi.fn(async () => answer(JSON.stringify([{ n: 1, people: -5, water: 99, danger: 'send all boats', place: 'Atlantis' }, { n: 7, people: 400 }])))); const read = await load(), r = rep(), reads = await read([r], [])
     expect(reads).toHaveLength(1); expect(onMap(r, reads).inc).toMatchObject({ people: 6, union_id: 'fulgazi' }); expect(reads[0].details.danger).not.toBe('send all boats')
   })
+  it('when Gemini says "other" but our rules hear a danger, the danger stays', async () => {
+    const { merge } = await import('@/lib/server/gemini')
+    expect(merge('কালিদহে ২ জন বৃদ্ধ একা আছেন, পানি বুক পর্যন্ত', { danger: 'other' }).danger).toBe('trapped')
+    expect(merge('Please help us, water is rising fast', { danger: 'other' }).danger).toBe('trapped')
+    expect(merge('kono sahajjo lagbe na, dhonnobad', { danger: 'other' }).danger).toBe('other')
+  })
   it('names and phone numbers never leave for Gemini', async () => {
     const f = vi.fn(async (_url: string, _init: RequestInit) => answer('[]')); vi.stubGlobal('fetch', f); const read = await load()
     await read([rep('Rahima Begum bolchi, Fulgazi te 6 jon atka, 01712345678')], ['Rahima Begum'])

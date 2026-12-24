@@ -7,7 +7,7 @@ Tested on 24 December 2026, before the feature freeze. All SOS reports in these 
 | Kind of test | What it was |
 |---|---|
 | Browser simulation | Real Microsoft Edge (Chromium) on Windows 10, set to an Android user agent, touch, and phone screens. Slow, broken and missing network, GPS answers and permissions were simulated |
-| Automated tests | 193 tests of the engine, SMS reading and database rules (`npm test`), all passing |
+| Automated tests | 210 tests of the engine, SMS reading and database rules (`npm test`), all passing |
 | Direct requests | Calls to the server and the database to compare what the phone sent with what was stored |
 | Code inspection | Where marked below |
 | **Real Android phone** | **NOT TESTED.** No phone was connected. Nothing in this report is a real-device result |
@@ -70,6 +70,10 @@ The rescue crew and control room cases used the real screens and the real rules 
 | 21 | Medium | Rescue team, control room | The "Street map" button sat half outside the left edge of the map | It is back in the right corner |
 | 22 | Medium | Rescue team | The main buttons were 48 px high instead of the planned 64 px, too small for wet hands | 64 px |
 | 23 | Low | Control room | The word for "Critical" ran into the next column | A shorter word and a wider column |
+
+### Found in the final check against the question
+
+Five more, the most serious in how trust is counted when water rises. They are listed in [docs/COMPLIANCE.md](docs/COMPLIANCE.md).
 
 ## Speed
 

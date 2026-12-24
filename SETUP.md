@@ -4,7 +4,7 @@ Everything here uses free plans. Keys go only in `.env.local` and in Vercel, nev
 
 ## 1. Database (Supabase)
 
-Run `supabase/migrations/0001_schema.sql`, `0002_schedule.sql` and `0003_ecosystem.sql`, in that order, in the SQL editor. In the second file, change the address to your own site. The third makes the private photo store `sos-photos` too. Always run a new file before you deploy the code that needs it.
+Run `supabase/migrations/0001_schema.sql`, `0002_schedule.sql`, `0003_ecosystem.sql` and `0004_live_first.sql`, in that order, in the SQL editor. In the second file, change the address to your own site. The third makes the private photo store `sos-photos` too. Always run a new file before you deploy the code that needs it.
 
 ## 2. Keys
 

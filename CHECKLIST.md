@@ -1,6 +1,6 @@
 # ResQNet: 80 points, one by one
 
-Checked on 24 December 2026 against the code, the 193 automated tests and the live site.
+Checked on 24 December 2026 against the code, the 210 automated tests and the live site.
 
 - **Done**: built and tested.
 - **Done, needs a real phone**: built and tested on a computer. The last proof needs a real phone, SIM card or mail account.

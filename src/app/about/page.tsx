@@ -22,6 +22,9 @@ export default function About() {
     [t('স্যাটেলাইট SMS', 'Satellite SMS'), <b key="s">{t('পরীক্ষা করা হয়নি', 'Not tested')}</b>, t('আমাদের কাছে পরীক্ষার সুযোগ ছিল না।', 'We had no way to test it.')],
   ]
   const limits = [
+    t('এটি শুধু ফেনীর বন্যার জন্য। ঘূর্ণিঝড়, ভূমিকম্প বা আগুনের জন্য নয়।', 'It is for floods in Feni only. It is not made for cyclones, earthquakes or fires.'),
+    t('কন্ট্রোল রুমের SMS ফোন এখনো যুক্ত হয়নি, তাই আসল SMS এখন আসে না। ৯৯৯-এর কল আর ফেসবুক পোস্ট একজন অপারেটর হাতে লেখেন।', 'The control room SMS phone is not connected yet, so a real SMS cannot arrive now. Calls to 999 and Facebook posts are typed in by an operator.'),
+    t('অনেক নতুন ফোন থেকে একই মিথ্যা খবর এলে নির্ভরযোগ্যতার নম্বর বাড়তে পারে। তাই দল পাঠানোর আগে মানুষ যাচাই করেন।', 'If many new phones send the same lie, the reliability score can rise. That is why a person checks before a team is sent.'),
     t('ResQNet নিজে উদ্ধারকারী দল নয়। কোনো সরকারি সংস্থার সাথে এখনো চুক্তি হয়নি।', 'ResQNet is not a rescue team. There is no agreement with any government agency yet.'),
     t('টাওয়ার, ইন্টারনেট, স্যাটেলাইট, কাছের কোনো নৌকা, কিছুই না থাকলে একটি ফোন বার্তা পাঠাতে পারে না। তখন SOS ফোনে জমা থাকে।', 'With no tower, internet, satellite or boat nearby, a phone cannot send a message. The SOS then waits on the phone.'),
     t('নির্ভরযোগ্যতা আর অগ্রাধিকারের নম্বর একটি হিসাব, সত্যের প্রমাণ নয়। তাই কম নম্বরের SOS কখনো নিজে নিজে বাতিল হয় না, আর দল পাঠান একজন মানুষ।', 'The reliability and priority scores are estimates, not proof. A low score never cancels an SOS by itself, and a person sends every team.'),

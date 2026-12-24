@@ -35,7 +35,8 @@ export function merge(raw: string, g: Record<string, unknown>): Details {
   return {
     people: n('people', 500) || own.people, children: n('children', 500) ?? own.children, elderly: n('elderly', 500) ?? own.elderly, sick: n('sick', 500) ?? own.sick,
     // Our rules know the Bangla words for depth. Gemini once read "waist" as "knee", so it only fills a gap here.
-    water_level: own.water_level ?? (n('water', 5) as Water), danger: DANGERS.includes(g.danger as string) ? (g.danger as Danger) : own.danger,
+    water_level: own.water_level ?? (n('water', 5) as Water), // When Gemini sees nothing special but our rules hear a danger, the danger wins: a needless call costs less than a missed family.
+    danger: DANGERS.includes(g.danger as string) && g.danger !== 'other' ? (g.danger as Danger) : (own.danger ?? (g.danger === 'other' ? 'other' : null)),
     place: own.place ?? (typeof g.place === 'string' ? findPlace(g.place) : null),
   }
 }

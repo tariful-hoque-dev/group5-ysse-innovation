@@ -4,7 +4,7 @@ All addresses start with `/api`. Answers are JSON: `{ "ok": true, ... }` or `{ "
 
 | Method and address | Who | What it does | Limits |
 |---|---|---|---|
-| `POST /report` | Anyone | Saves up to 20 reports from one phone. Lists an ID under `received` only after the database has it. The same ID twice is one report | 20 in 10 min for a phone, 400 for a network |
+| `POST /report` | Anyone | Saves up to 30 reports in one call. Lists an ID under `received` only after the database has it. The same ID twice is one report | 20 in 10 min for a phone, 400 for a network |
 | `GET /report?ids=` | Anyone with the long random ID | Steps of that SOS. No name, phone or place | 20 IDs |
 | `POST /photo?report=` | Only the phone that sent the report (`x-device`) | One JPEG up to 900 kB. The file is checked, and hidden place and phone details are removed | 12 in 10 min for a phone |
 | `GET /photo?report=` | Staff | The photo, if the database lets this person see the report | |
