@@ -10,6 +10,8 @@ const csp = [
   "media-src 'self' blob:", "worker-src 'self' blob:", "object-src 'none'", "base-uri 'self'", "form-action 'self'", "frame-ancestors 'none'",
 ].join('; ')
 const config: NextConfig = {
+  // Tells the offline helper when the pages that a phone has saved belong to an older version.
+  env: { NEXT_PUBLIC_BUILD: process.env.VERCEL_GIT_COMMIT_SHA ?? `local-${Date.now()}` },
   poweredByHeader: false,
   devIndicators: false,
   agentRules: false,

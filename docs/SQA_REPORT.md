@@ -6,21 +6,21 @@ The whole app was tested once more before the final: pages, server, database rul
 
 | | |
 |---|---|
-| Test cases designed | 910 |
-| Executed | 898: 586 on pages, server and database, 312 automated (`npm test`) |
-| Passed | 897 |
+| Test cases designed | 921 |
+| Executed | 909: 593 on pages, server and database, 316 automated (`npm test`) |
+| Passed | 908 |
 | Failed | 1 (BUG-27, low) |
 | Blocked | 3 |
 | Not tested | 9 |
 | Passed of the executed cases | 99.9% |
-| Defects found in this round | 29: 6 high, 12 medium, 11 low |
+| Defects found in this round | 30: 7 high, 12 medium, 11 low |
 | Defects open | 1 low |
 
 Everything ran in **Drill mode**, or on a copy of the app on our own computer with the real database rules. No SOS was sent to the real list. All people, places and messages are made up. Phones were simulated in Edge and Chrome.
 
 ## Defects
 
-Each one was confirmed on the old code by a test, a measurement or by reading it, then repaired, then tested again. The tests are in [`tests/sqa.test.ts`](../tests/sqa.test.ts): on the code before the repairs 65 of its 72 tests fail, now all pass.
+Each one was confirmed on the old code by a test, a measurement or by reading it, then repaired, then tested again. The tests are in [`tests/sqa.test.ts`](../tests/sqa.test.ts): on the code before the repairs 65 of its first 72 tests failed, now all pass.
 
 | ID | Severity | What went wrong | Cause | Repair |
 |---|---|---|---|---|
@@ -53,6 +53,7 @@ Each one was confirmed on the old code by a test, a measurement or by reading it
 | BUG-28 | Low | The waiting time looks wrong beside the age of the report. The report was "12 minutes ago", but the reasons said "Waiting time so far: 0 minutes". | The reasons keep the numbers of the moment of counting, so that anybody can calculate the score again. A case is counted again only when that moves it by 3 points or more. The words did not say so. | The line now says "Minutes waited when this was last counted". The calculation is the same as before. |
 | BUG-29 | High | With many cases the screens stand still and an update takes a minute. The task needed 15 seconds to reach the crew. One update was answered with HTTP 500 after 15 seconds, another one ran into the limit of 25 seconds. The control room showed an older state and did not say so. Nothing was lost: the phone kept each update and sent it again. | Both pages asked for the whole picture again before the last answer had come. With a slow answer several questions ran at once, and that made the database slower still. The control room also threw away every answer that was not the newest question. | Each page asks one question at a time and then once more if something changed. A slow database gets longer pauses. After 20 seconds the page says that there is no connection. The crew page asks only for Live or only for the Drill, not for both. |
 | BUG-30 | Low | After the rescue the page says "The team arrives" instead of "has arrived". The step was right while the team was there, and went back to "The team arrives" when the case was closed. | The text was chosen only by the state "arrived", not by the state "finished". | Both states now use the same text. |
+| BUG-31 | High | The app does not open in airplane mode if the line was cut too early. Only the pages that were ready before the cut were saved, and the rest was never saved later. In place of the SOS page the home page came up again and again. Found by the team on real phones. | All pages were saved in one go at the first visit, and nothing continued that work. A page that was not on the phone was answered with the home page. Our older tests always waited until everything was saved, so they did not see it. | Saving goes on at the next opening, when the line returns, and every 15 seconds. The home page says how many of the 14 pages are saved, and when the app works without internet. A missing page says so and shows 999. |
 
 BUG-19 is not in the list. We suspected that two operators who decide at the same moment could disturb each other, but it could not be shown, not even on the old code.
 

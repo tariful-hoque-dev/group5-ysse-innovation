@@ -51,7 +51,7 @@ Address: /sos?mode=drill
 
 | # | Do this | You should see | PASS / FAIL |
 |---|---|---|---|
-| 16 | With internet, open Home and wait one minute. Turn on airplane mode. Open SOS, Map, My SOS | All open. A black line says there is no internet | |
+| 16 | With internet, open Home and wait until it says "The app is saved on this phone". Turn on airplane mode. Open SOS, Map, My SOS | All open. A black line says there is no internet | |
 | 17 | Open /sos?mode=drill, choose a union, press Send | "The SOS is saved on this phone". It must NOT say the control room has it | |
 | 18 | Close Chrome completely, open it again, go to /my | The SOS is still there | |
 | 19 | Turn airplane mode off and wait up to 30 seconds | It changes to received by itself. Still only one | |
