@@ -19,6 +19,8 @@ Changed in menus, headings, buttons, sign-in, profile and descriptions, in both 
 
 The cause: with 2 children and 2 elderly in a total of 4, minus on the total did nothing and gave no reason, so it looked broken. Now the page says why and which number to change first. Plus and minus look the same, are 44 px, and stop at the lowest and highest value.
 
+Changed on 25 December: a reason was not enough, people still read the grey minus as broken. Minus on the total now always works. When the children, elderly or sick no longer fit the new total, they go down with it and the page says which ones. A total that is being typed is used only when the typing is done, so the 1 of 12 changes nothing.
+
 Supplies in the control room: a new count is saved with one press. "Give to a team" stops at the amount in the store, and the server checks it again.
 
 ## 4. Place and address
