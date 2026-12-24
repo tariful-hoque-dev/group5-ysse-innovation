@@ -5,6 +5,7 @@ import { act, Refused } from '@/core/actions'
 import { districtAt, DISTRICTS } from '@/core/districts'
 import { inBangladesh } from '@/core/geo'
 import { crosses, heading, readOsrm, readValhalla, shapesFor, straightWay, unpackLine, type Avoid } from '@/core/nav'
+import { fitPeople, leastPeople } from '@/core/people'
 import { PAPERS, readFeed } from '@/core/news'
 import { findServices, isComplete, readServices, SERVICE_KINDS, serviceName, sourcePage } from '@/core/services'
 import { NUMBERS } from '@/data/numbers'
@@ -90,5 +91,19 @@ describe('floods and alerts of the control room', () => {
   it('an area can be verified later and ended', () => {
     lab.do({ type: 'flood', row: { ...at, verified: false } }); const f = lab.w.flood_marks[0]; expect(f.verified).toBe(false)
     lab.do({ type: 'flood', row: { id: f.id, verified: true } }); expect(lab.w.flood_marks[0]).toMatchObject({ id: f.id, verified: true, name: 'Bazar' }); lab.do({ type: 'end_flood', mark_id: f.id }); expect(lab.w.flood_marks[0].ended_at).not.toBeNull()
+  })
+})
+
+describe('counting people', () => {
+  it('the total can always go down, and only what no longer fits goes down with it', () => {
+    expect(fitPeople(2, { children: 1, elderly: 1, sick: 3 })).toEqual({ children: 1, elderly: 1, sick: 2 })
+    expect(fitPeople(3, { children: 3, elderly: 1, sick: 0 })).toEqual({ children: 2, elderly: 1, sick: 0 })
+    expect(fitPeople(9, { children: 3, elderly: 1, sick: 2 })).toEqual({ children: 3, elderly: 1, sick: 2 })
+    expect(fitPeople(0, { children: 3, elderly: 4, sick: 2 })).toEqual({ children: 0, elderly: 0, sick: 0 })
+  })
+  it('for every small family the parts fit the new total and never grow', () => {
+    for (let c = 0; c < 6; c++) for (let e = 0; e < 6; e++) for (let s = 0; s < 6; s++) for (let t = 0; t < 12; t++) {
+      const f = fitPeople(t, { children: c, elderly: e, sick: s }); expect(leastPeople(f)).toBeLessThanOrEqual(t); expect(f.children <= c && f.elderly <= e && f.sick <= s && Math.min(f.children, f.elderly, f.sick) >= 0).toBe(true)
+    }
   })
 })

@@ -3,6 +3,7 @@ import Link from 'next/link'
 import { usePathname, useRouter } from 'next/navigation'
 import { useEffect, useId, useRef, useState, type ReactNode } from 'react'
 import { ROLE_LABEL } from '@/core/account'
+import { fitPeople, leastPeople } from '@/core/people'
 import { WATER_LABEL } from '@/core/score'
 import type { Water } from '@/core/types'
 import { useLang } from '@/lib/lang'
@@ -208,35 +209,48 @@ const BN = '০১২৩৪৫৬৭৮৯'
  * A number you can type, in Bangla or English digits, with minus and plus beside it for small changes. It never leaves min and max.
  * A button at its end stays there, turns grey, and says why when it is pressed, so nobody thinks it is broken.
  */
-export function Stepper({ label, icon, value, onChange, min = 0, max = 500, low, high }: { label: string; icon?: string; value: number; onChange: (n: number) => void; min?: number; max?: number; /** Why it cannot be smaller. */ low?: string; /** Why it cannot be larger. */ high?: string }) {
-  const { n, t } = useLang(), id = useId(), [typing, setTyping] = useState<string | null>(null), [end, setEnd] = useState<'' | 'low' | 'high'>('')
+export function Stepper({ label, icon, value, onChange, min = 0, max = 500, soft = 0, low, high }: { label: string; icon?: string; value: number; onChange: (n: number) => void; min?: number; max?: number; /** Below this, typing waits until the person is done: on the way to 12 the field says 1. */ soft?: number; /** Why it cannot be smaller. */ low?: string; /** Why it cannot be larger. */ high?: string }) {
+  const { n, t } = useLang(), id = useId(), [typing, setTyping] = useState<string | null>(null), [end, setEnd] = useState<'' | 'low' | 'high'>(''), held = useRef<number | null>(null)
   const top = Math.max(min, max), why = end === 'low' && value <= min ? low ?? '' : end === 'high' && value >= top ? high ?? t(`সর্বোচ্চ ${n(top)}`, `${top} at most`) : ''
-  const go = (x: number) => { setEnd(x < min ? 'low' : x > top ? 'high' : ''); const v = Math.min(top, Math.max(min, x)); if (v !== value) onChange(v) }
+  const go = (x: number) => { held.current = null; setEnd(x < min ? 'low' : x > top ? 'high' : ''); const v = Math.min(top, Math.max(min, x)); if (v !== value) onChange(v) }
+  const type = (d: string) => { if (d ? Number(d) < soft : soft) held.current = d ? Number(d) : null; else go(Number(d)) }
+  const settle = () => { if (held.current != null) go(held.current) }
   const button = (d: -1 | 1) => <button type="button" className="btn-icon press !size-11 shrink-0 border border-[#b9c5d1] bg-white text-deep aria-disabled:border-line aria-disabled:bg-mist aria-disabled:text-[#8a97a5]" aria-label={`${label}: ${d < 0 ? t('কমান', 'less') : t('বাড়ান', 'more')}`} aria-disabled={d < 0 ? value <= min : value >= top} onClick={() => go(value + d)}><Icon name={d < 0 ? 'minus' : 'plus'} /></button>
   return (
     <div className="border-b border-line py-2 last:border-0">
       <div className="flex min-h-11 items-center gap-2">
         {icon && <Icon name={icon} className="shrink-0 text-deep" />}<label htmlFor={id} className="min-w-0 flex-1 leading-snug font-medium">{label}</label>
         {button(-1)}
-        <input id={id} inputMode="numeric" autoComplete="off" className="field tnum !h-11 !min-h-11 !w-16 shrink-0 !px-1 !py-0 text-center !text-[20px] !leading-none font-bold" value={typing ?? n(value)} aria-describedby={why ? `${id}-why` : undefined} onFocus={(e) => { setTyping(value ? n(value) : ''); e.target.select() }} onBlur={() => setTyping(null)}
-          onChange={(e) => { const d = e.target.value.replace(/[০-৯]/g, (c) => String(BN.indexOf(c))).replace(/\D/g, '').slice(0, String(top).length); setTyping(d ? n(Math.min(top, Number(d))) : ''); go(Number(d)) }} />
+        <input id={id} inputMode="numeric" autoComplete="off" className="field tnum !h-11 !min-h-11 !w-16 shrink-0 !px-1 !py-0 text-center !text-[20px] !leading-none font-bold" value={typing ?? n(value)} aria-describedby={why ? `${id}-why` : undefined} onFocus={(e) => { setTyping(value ? n(value) : ''); e.target.select() }} onBlur={() => { settle(); setTyping(null) }} onKeyDown={(e) => { if (e.key === 'Enter') settle() }}
+          onChange={(e) => { const d = e.target.value.replace(/[০-৯]/g, (c) => String(BN.indexOf(c))).replace(/\D/g, '').slice(0, String(top).length); setTyping(d ? n(Math.min(top, Number(d))) : ''); type(d) }} />
         {button(1)}
       </div>
       {why && <p id={`${id}-why`} role="status" className="mt-1.5 text-[14.5px] text-warndark">{why}</p>}
     </div>
   )
 }
-/** Everybody in one place, and who among them needs more help. The total follows its parts: three children and two elderly people are at least five. */
-export function PeopleCount({ people, children, elderly, sick, set, parts = true, sickLabel, more }: { people: number; children: number; elderly: number; sick: number; set: (k: 'people' | 'children' | 'elderly' | 'sick', n: number) => void; parts?: boolean; sickLabel?: string; more?: ReactNode }) {
-  const { t, n } = useLang(), least = Math.max(children + elderly, sick), total = Math.max(people, least), MOST = 500
+/**
+ * Everybody in one place, and who among them needs more help. The total follows its parts: three children and two elderly people are at least five.
+ * It works the other way too: a lower total lowers the parts that no longer fit, and says which ones.
+ */
+export function PeopleCount({ people, children, elderly, sick, set, parts = true, min = 0, sickLabel, more }: { people: number; children: number; elderly: number; sick: number; set: (k: 'people' | 'children' | 'elderly' | 'sick', n: number) => void; parts?: boolean; min?: number; sickLabel?: string; more?: ReactNode }) {
+  const { t, n } = useLang(), least = leastPeople({ children, elderly, sick }), total = Math.max(people, least), MOST = 500, [cut, setCut] = useState<('children' | 'elderly' | 'sick')[]>([])
+  const sickName = sickLabel ?? t('অসুস্থ বা আহত', 'Sick or injured'), name = { children: t('শিশু', 'Children'), elderly: t('বয়স্ক', 'Elderly'), sick: sickName }, now = { children, elderly, sick }
+  const all = (x: number) => {
+    const fit = fitPeople(x, now), less = (['children', 'elderly', 'sick'] as const).filter((k) => fit[k] !== now[k])
+    set('people', x); for (const k of less) set(k, fit[k])
+    setCut(less)
+  }
+  const part = (k: 'children' | 'elderly' | 'sick') => (x: number) => { setCut([]); set(k, x) }
   return (<>
-    <Stepper label={t('মোট মানুষ', 'People in total')} icon="people" value={total} min={least} max={MOST} onChange={(x) => set('people', x)}
-      low={least ? (children + elderly >= sick ? t(`শিশু ও বয়স্ক মিলে ${n(least)} জন, তাই মোট এর কম হয় না। আগে ওই সংখ্যা কমান।`, `Children and elderly make ${least}, so the total cannot be lower. Lower those first.`) : t(`${n(least)} জন অসুস্থ, তাই মোট এর কম হয় না। আগে ওই সংখ্যা কমান।`, `${least} are sick, so the total cannot be lower. Lower that first.`)) : undefined} />
+    <Stepper label={t('মোট মানুষ', 'People in total')} icon="people" value={total} min={min} max={MOST} soft={least} onChange={all} low={min ? t(`অন্তত ${n(min)} জন`, `At least ${min}`) : undefined} />
     {parts ? <>
-      <Stepper label={t('শিশু', 'Children')} icon="child" value={children} max={MOST - elderly} onChange={(x) => set('children', x)} />
-      <Stepper label={t('বয়স্ক', 'Elderly')} icon="elder" value={elderly} max={MOST - children} onChange={(x) => set('elderly', x)} />
-      <Stepper label={sickLabel ?? t('অসুস্থ বা আহত', 'Sick or injured')} icon="sick" value={sick} max={MOST} onChange={(x) => set('sick', x)} />
-      {least > people && <p role="status" className="border-t border-line pt-2.5 text-[14.5px] text-soft">{t(`শিশু, বয়স্ক ও অসুস্থের সংখ্যা মিলিয়ে মোট ${n(total)} জন ধরা হয়েছে।`, `Counted ${total} people in total, to fit the children, elderly and sick.`)}</p>}
+      <Stepper label={name.children} icon="child" value={children} max={MOST - elderly} onChange={part('children')} />
+      <Stepper label={name.elderly} icon="elder" value={elderly} max={MOST - children} onChange={part('elderly')} />
+      <Stepper label={sickName} icon="sick" value={sick} max={MOST} onChange={part('sick')} />
+      {cut.length > 0
+        ? <p role="status" className="border-t border-line pt-2.5 text-[14.5px] text-soft">{t(`মোট ${n(total)} জনের সাথে মেলাতে কমানো হয়েছে: ${cut.map((k) => `${name[k]} ${n(now[k])}`).join(', ')}।`, `Lowered to fit a total of ${total}: ${cut.map((k) => `${name[k].toLowerCase()} ${now[k]}`).join(', ')}.`)}</p>
+        : least > people && <p role="status" className="border-t border-line pt-2.5 text-[14.5px] text-soft">{t(`শিশু, বয়স্ক ও অসুস্থের সংখ্যা মিলিয়ে মোট ${n(total)} জন ধরা হয়েছে।`, `Counted ${total} people in total, to fit the children, elderly and sick.`)}</p>}
     </> : more}
   </>)
 }
