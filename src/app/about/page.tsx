@@ -34,7 +34,7 @@ export default function About() {
   ]
   const phases = [
     [t('এখন', 'Now'), t('ফেনীর জন্য কাজ করা পণ্য, মহড়াসহ', 'A working product for Feni, with a Drill')],
-    [t('পাইলট', 'Pilot'), t('একটি উপজেলা, প্রশিক্ষিত স্বেচ্ছাসেবক, একটি উদ্ধারকারী সংস্থা। দরকার: অনুমতি, দুটি ফোন, প্রশিক্ষণ', 'One upazila, trained volunteers and one rescue partner. Needs: permission, two phones, training')],
+    [t('পাইলট', 'Pilot'), t('একটি উপজেলা, প্রশিক্ষিত স্বেচ্ছাসেবী, একটি উদ্ধারকারী সংস্থা। দরকার: অনুমতি, দুটি ফোন, প্রশিক্ষণ', 'One upazila, trained volunteers and one rescue partner. Needs: permission, two phones, training')],
     [t('সংযোগ', 'Connection'), t('999 ও FFWC-এর সাথে অফিসিয়াল সংযোগ, পেইড SMS গেটওয়ে, আশ্রয়কেন্দ্রে স্যাটেলাইট ইন্টারনেট। দরকার: চুক্তি ও বাজেট', 'Official links with 999 and FFWC, a paid SMS gateway, satellite internet at shelters. Needs: agreements and a budget')],
     [t('সারা দেশ', 'Whole country'), t('৬৪ জেলা, পরে ঘূর্ণিঝড়। দরকার: শক্তিশালী সার্ভার, ব্যাকআপ, স্বাধীন নিরাপত্তা পরীক্ষা', '64 districts, then cyclones. Needs: stronger servers, backups, an independent security review')],
   ]

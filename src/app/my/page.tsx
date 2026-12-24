@@ -41,7 +41,7 @@ export default function MySos() {
   const now = list?.find((o) => o.id === fresh && ['saved', 'sent', 'review'].includes(sosState(!!o.received_at, seen[o.id])))
   if (now) {
     const got = !!now.received_at, state = sosState(got, seen[now.id])
-    const facts: [string, string][] = [[t('জায়গা', 'Place'), placeOf(now)], [t('সময়', 'Time'), clock(now.saved_at)], [t('অবস্থা', 'Status'), say(STATE_LABEL[state])], ...(photoLine(now) ? [[t('ছবি', 'Photo'), photoLine(now)] as [string, string]] : [])]
+    const facts: [string, string][] = [[t('জায়গা', 'Place'), placeOf(now)], ...(now.report.place_text ? [[t('ঠিকানা', 'Address'), now.report.place_text] as [string, string]] : []), [t('সময়', 'Time'), clock(now.saved_at)], [t('অবস্থা', 'Status'), say(STATE_LABEL[state])], ...(photoLine(now) ? [[t('ছবি', 'Photo'), photoLine(now)] as [string, string]] : [])]
     return (
       <Shell title={t('SOS এর অবস্থা', 'SOS status')}>
         {now.report.mode === 'drill' && <p className="mb-3"><Tag tone="solid">{t('মহড়া', 'Drill')}</Tag></p>}

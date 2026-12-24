@@ -1,7 +1,7 @@
 {
- "madeAt": "2026-12-24T15:22:58.185Z",
- "total": 316,
- "passed": 316,
+ "madeAt": "2026-12-24T16:28:06.110Z",
+ "total": 329,
+ "passed": 329,
  "groups": {
   "SOS number": [
    [
@@ -906,6 +906,68 @@
    ],
    [
     "takes the registered family along to Chrome, and keeps its key out of the part a server could see",
+    1
+   ]
+  ],
+  "the address of a chosen place": [
+   [
+    "shows only what the map service really says",
+    1
+   ],
+   [
+    "finds a road number only where one is written",
+    1
+   ],
+   [
+    "takes union and upazila from our own official map, with no internet too",
+    1
+   ],
+   [
+    "asks the free service with a rounded point, waits its turn, and says so when it is away",
+    1
+   ]
+  ],
+  "a place marked by hand on the map": [
+   [
+    "reaches the control room as the same point, with its address",
+    1
+   ],
+   [
+    "is believed before the registered home, when it is somewhere else",
+    1
+   ],
+   [
+    "is not doubted because its address names another town",
+    1
+   ],
+   [
+    "keeps the address when a second SOS from the same spot joins the case, and never one from elsewhere",
+    1
+   ],
+   [
+    "outside Feni is not taken",
+    1
+   ]
+  ],
+  "the flood map of Bangladesh": [
+   [
+    "has Feni, Chattogram, Sylhet and Dhaka, and every mark lies in the country",
+    1
+   ],
+   [
+    "names a source for every fact",
+    1
+   ]
+  ],
+  "the word for our people": [
+   [
+    "is volunteer, স্বেচ্ছাসেবী, on every page",
+    1
+   ]
+  ],
+  "the store": [
+   [
+    "never gives a team more than it has, and never goes below zero",
     1
    ]
   ],

@@ -16,6 +16,7 @@ import { Call, Note, Tag } from '../kit'
 import { ReportPhoto } from '../photo'
 import { Carry } from './supplies'
 import { UnionSelect } from '../place'
+import { Where } from './where'
 import { useDesk, usePick } from './desk'
 
 export const TEAM_ICON = { boat: 'boat', truck: 'truck', ambulance: 'ambulance', foot: 'foot' } as const
@@ -88,7 +89,7 @@ export const JOB: Record<string, { bn: string; en: string }> = {
 /** Sent is not the same as accepted, so the list says which one it is. */
 export const jobWord = (a: { status: string; accepted_at?: string | null }) => (a.status === 'approved' ? (a.accepted_at ? { bn: 'কাজ নিয়েছে', en: 'Accepted' } : { bn: 'উত্তরের অপেক্ষা', en: 'Waiting for the crew' }) : JOB[a.status])
 export const VERIFY = { none: { bn: 'যাচাই হয়নি', en: 'Not verified' }, confirmed: { bn: 'যাচাই করা', en: 'Verified' }, no_answer: { bn: 'ফোন ধরেনি', en: 'No answer' }, disputed: { bn: 'তথ্যে গরমিল', en: 'Disputed' }, false: { bn: 'ভুয়া বা ভুল', en: 'False or mistaken' } }
-export const CHANNEL: Record<string, { bn: string; en: string }> = { app: { bn: 'অ্যাপ', en: 'App' }, sms: { bn: 'SMS', en: 'SMS' }, qr: { bn: 'QR (নৌকা এনেছে)', en: 'QR (carried by boat)' }, call: { bn: 'অপারেটর', en: 'Operator' }, volunteer: { bn: 'স্বেচ্ছাসেবক', en: 'Volunteer' }, social: { bn: 'সোশ্যাল মিডিয়া', en: 'Social media' }, org: { bn: 'সংগঠন', en: 'Organisation' } }
+export const CHANNEL: Record<string, { bn: string; en: string }> = { app: { bn: 'অ্যাপ', en: 'App' }, sms: { bn: 'SMS', en: 'SMS' }, qr: { bn: 'QR (নৌকা এনেছে)', en: 'QR (carried by boat)' }, call: { bn: 'অপারেটর', en: 'Operator' }, volunteer: { bn: 'স্বেচ্ছাসেবী', en: 'Volunteer' }, social: { bn: 'সোশ্যাল মিডিয়া', en: 'Social media' }, org: { bn: 'সংগঠন', en: 'Organisation' } }
 
 function Why({ title, value, unit, rows, plus }: { title: string; value: number; unit: string; rows: Reason[]; plus?: boolean }) {
   const { say, n } = useLang()
@@ -127,7 +128,8 @@ export function IncidentDetail({ id, onClose }: { id: string; onClose: () => voi
         <dl className="grid grid-cols-4 gap-px border border-line bg-line text-center">
           {[[t('মানুষ', 'People'), `${n(i.people)}${i.people_known ? '' : '?'}`], [t('শিশু', 'Children'), n(i.children)], [t('বয়স্ক', 'Elderly'), n(i.elderly)], [t('অসুস্থ', 'Sick'), n(i.sick)]].map(([k, v]) => <div key={k} className="bg-white py-1.5"><dd className="tnum text-[22px] leading-tight font-bold">{v}</dd><dt className="thin text-[14px] text-soft">{k}</dt></div>)}
         </dl>
-        <p className="text-[15px]">{t('পানি', 'Water')}: <b>{i.water_level == null ? t('অজানা', 'unknown') : say(WATER_LABEL[i.water_level])}</b> · {t('জায়গা', 'Location')}: <b>{{ home: t('নিবন্ধিত বাড়ি', 'registered home'), gps: 'GPS', landmark: t('চেনা জায়গা', 'landmark'), union: t('শুধু ইউনিয়ন', 'union only'), none: t('অজানা', 'unknown') }[i.loc_source]}</b>{i.radius_m ? ` (${t(`${n(i.radius_m)} মিটারের মধ্যে`, `within ${i.radius_m} m`)})` : ''}</p>
+        <p className="text-[15px]">{t('পানি', 'Water')}: <b>{i.water_level == null ? t('অজানা', 'unknown') : say(WATER_LABEL[i.water_level])}</b> · {t('জায়গা', 'Location')}: <b>{{ home: t('নিবন্ধিত বাড়ি', 'registered home'), gps: 'GPS', landmark: (i.radius_m ?? 999) <= 100 ? t('ম্যাপে দেখানো', 'marked on the map') : t('চেনা জায়গা', 'landmark'), union: t('শুধু ইউনিয়ন', 'union only'), none: t('অজানা', 'unknown') }[i.loc_source]}</b>{i.radius_m ? ` (${t(`${n(i.radius_m)} মিটারের মধ্যে`, `within ${i.radius_m} m`)})` : ''}</p>
+        <Where i={i} />
         {!i.people_known && <p className="text-[14px] text-soft">{t('মানুষের সংখ্যা কেউ জানায়নি, ৪ জন ধরা হয়েছে।', 'Nobody said how many people. We count 4.')}</p>}
 
         {tips.map((s) => {

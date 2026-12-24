@@ -69,12 +69,12 @@ Built by Group 5 for YSSE INNOVATION 1.0, Problem 04 (DisasterTech). It covers a
 | Screen | Address | What is on it |
 |---|---|---|
 | Home | `/` | Alerts, your place, SOS button, 999, flood status, closed roads, nearest hospitals and open shelters, family status |
-| SOS | `/sos` | Danger, water level, people, place with a small map, contact, photo |
+| SOS | `/sos` | Danger, water level, people, place by GPS or marked on the map, with its address, contact, photo |
 | My SOS | `/my` | SOS number, status and every step |
-| Map | `/map` | Shelters, hospitals, closed roads, river levels, your own SOS, and a count of open SOS for each union |
+| Map | `/map` | Shelters, hospitals, closed roads, river levels, your own SOS, and a count of open SOS for each union. A second tab shows the flood-prone places of all Bangladesh, from past floods |
 | Family | `/family` | Family ID, QR for a second phone, members kept on the phone, emergency contacts |
 | Notifications | `/alerts` | SOS steps, warnings, family check-in |
-| Profile | `/profile` | Phone number, language, notifications, privacy, staff sign-in |
+| Profile | `/profile` | Phone number, language, notifications, privacy, volunteer sign-in |
 | Rescue team | `/team` | Accept or refuse, one task, the route, open cases, past tasks, on or off duty, works offline |
 | Control room | `/control`, `/drill` | Overview, cases, map with filters, inbox, teams, organisations, supplies, alerts, log. The Drill needs no login |
 
@@ -132,7 +132,7 @@ ResQNet was better in 20 of 20 floods. These are computer tests, not results fro
 
 ```bash
 npm install
-npm test                      # 316 tests: engine, SMS reading, database rules, and what happens when Gemini, SMS or the internet fails
+npm test                      # 329 tests: engine, SMS reading, database rules, and what happens when Gemini, SMS or the internet fails
 npm run scenarios             # the ten scenarios, writes docs/TEST_SCENARIOS.md
 npm run evaluate -- final     # makes the table above again, about one minute
 npm run livecheck -- https://your-site 1000   # the live server test, Drill data only
@@ -179,4 +179,4 @@ Instructor: Chowdhury Jameul Azim, Junior Associate.
 
 ## Credits
 
-Data: OpenStreetMap contributors (ODbL), BBS / OCHA through geoBoundaries (CC BY 3.0 IGO), forecast by Open-Meteo (CC BY 4.0, free for non-commercial use). Built with Next.js, React, Tailwind CSS, Supabase, Leaflet, Gemini API, qrcode, jsQR, web-push and the Roboto and Noto Sans Bengali fonts. AI coding tools were used while building.
+Data: OpenStreetMap contributors (ODbL), BBS / OCHA through geoBoundaries (CC BY 3.0 IGO), addresses by Nominatim (OpenStreetMap), forecast by Open-Meteo (CC BY 4.0, free for non-commercial use). Built with Next.js, React, Tailwind CSS, Supabase, Leaflet, Gemini API, qrcode, jsQR, web-push and the Roboto and Noto Sans Bengali fonts. AI coding tools were used while building.

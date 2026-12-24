@@ -30,7 +30,7 @@ export function CrewReport({ act }: { act: (a: Action) => void | Promise<void> }
   return (
     <section className="card space-y-3 p-4"><h2 className="text-[17px] font-bold">{t('পথে দেখা ঘটনা', 'People you see')}</h2>
       <label className="block"><span className="label">{t('কী বিপদ', 'Danger')}</span><select className="field" value={danger} onChange={(e) => setDanger(e.target.value as Danger)}>{Object.entries(DANGER_LABEL).map(([k, v]) => <option key={k} value={k}>{say(v)}</option>)}</select></label>
-      <Stepper label={t('কতজন', 'People')} icon="people" value={people} onChange={(x) => setPeople(Math.max(1, x))} />
+      <Stepper label={t('কতজন', 'People')} icon="people" value={people} min={1} low={t('অন্তত ১ জন', 'At least 1 person')} onChange={setPeople} />
       <label className="block"><span className="label">{t('কোথায়, কী দেখছেন', 'Where, and what you see')}</span><textarea className="field" rows={2} maxLength={500} value={text} onChange={(e) => setText(e.target.value)} placeholder={t('যেমন: মুন্সীরহাট বাজারের পাশে টিনের চালে', 'For example: on a tin roof beside Munshirhat market')} /></label>
       {state === 'where' && <Note tone="bad">{t('GPS পাওয়া যায়নি। জায়গার নাম লিখুন।', 'GPS did not work. Please write the name of the place.')}</Note>}
       <button className="btn btn-main w-full" disabled={state === 'busy'} onClick={send}>{state === 'busy' ? t('আপনার জায়গা দেখা হচ্ছে…', 'Finding where you are…') : t('কন্ট্রোল রুমকে জানান', 'Tell the control room')}</button>

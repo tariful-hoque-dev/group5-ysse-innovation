@@ -16,7 +16,7 @@ export function Diagram() {
         <Box icon="wifi" title={t('অ্যাপ', 'App')} text={t('নেট না থাকলেও SOS ফোনে জমা', 'The SOS is saved even offline')} />
         <Box icon="sms" title="SMS" text={t('কন্ট্রোল রুমের Android ফোন এগিয়ে দেয়', 'Passed on by an Android phone')} />
         <Box icon="qr" title={t('QR ও নৌকা', 'QR and a boat')} text={t('নেটওয়ার্ক একদম না থাকলে', 'When there is no network at all')} />
-        <Box icon="phone" title={t('কল ও পোস্ট', 'Calls and posts')} text={t('অপারেটর বা স্বেচ্ছাসেবক লেখেন', 'Typed in by staff')} />
+        <Box icon="phone" title={t('কল ও পোস্ট', 'Calls and posts')} text={t('অপারেটর বা স্বেচ্ছাসেবী লেখেন', 'Typed in by an operator or volunteer')} />
       </Row>
       <Step label={t('আগে জমা, পরে হিসাব', 'Saved first, worked out after')} />
       <Row>

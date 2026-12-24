@@ -42,7 +42,7 @@ export const STEPS = [
   { bn: 'জিজ্ঞেস করা হয়েছে', en: 'Asked' },
   { bn: 'আবার পাঠানো হয়েছে', en: 'Asked again' },
   { bn: 'জরুরি যোগাযোগে ফোন করা হয়েছে', en: 'Emergency contact called' },
-  { bn: 'প্রতিবেশী বা স্বেচ্ছাসেবককে বলা হয়েছে', en: 'Neighbour or volunteer asked' },
+  { bn: 'প্রতিবেশী বা স্বেচ্ছাসেবীকে বলা হয়েছে', en: 'Neighbour or volunteer asked' },
   { bn: 'ছোট নৌকায় খোঁজ নিতে হবে', en: 'Needs a visit by a small boat' },
 ]
 /** The next thing to do for a quiet home. A visit is offered only when the river is high. */

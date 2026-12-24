@@ -9,6 +9,9 @@ export const squarePin = (icon: string, tone: string) =>
 /** Filled marker for the public map: one shape, one colour for each kind of place. */
 export const placePin = (icon: string, tone: string, selected = false) =>
   `<div style="position:absolute;transform:translate(-50%,-50%) ${selected ? 'scale(1.2)' : ''};width:28px;height:28px;display:grid;place-items:center;background:${tone};color:#fff;border:1.5px solid #fff;border-radius:8px;box-shadow:0 1px 5px #18243359">${svg(icon, 16)}</div>`
+/** A place on the map of the whole country. Small, because there many stand close together. */
+export const dotPin = (icon: string, tone: string, round: boolean, on: boolean) =>
+  `<div style="position:absolute;transform:translate(-50%,-50%) ${on ? 'scale(1.35)' : ''};width:24px;height:24px;display:grid;place-items:center;background:${round && !on ? '#fff' : tone};color:${round && !on ? tone : '#fff'};border:2px solid ${round ? tone : '#fff'};border-radius:${round ? '50%' : '6px'};box-shadow:0 1px 4px #18243340">${svg(icon, 13)}</div>`
 /** Several cases close together. The number is how many, red when one of them is critical. */
 export const groupPin = (count: string, tone: string) =>
   `<div style="position:absolute;transform:translate(-50%,-50%);min-width:42px;height:42px;padding:0 8px;border-radius:21px;display:grid;place-items:center;background:${tone};color:#fff;border:3px solid #fff;box-shadow:0 0 0 2px ${tone},0 1px 5px #18243359;font-weight:700;font-size:17px;line-height:1">${count}</div>`
@@ -16,3 +19,6 @@ export const groupPin = (count: string, tone: string) =>
 export const areaPin = (count: string, selected = false) =>
   `<div style="position:absolute;transform:translate(-50%,-135%) ${selected ? 'scale(1.2)' : ''};min-width:30px;height:30px;padding:0 8px;border-radius:15px;display:grid;place-items:center;background:#d93636;color:#fff;border:2px solid #fff;box-shadow:0 0 0 1.5px #d93636,0 1px 5px #18243359;font-weight:700;font-size:15px;line-height:1">${count}</div>`
 export const mePin = () => '<div style="position:absolute;transform:translate(-50%,-50%);width:20px;height:20px;border-radius:50%;background:#1f6fd1;border:3px solid #fff;box-shadow:0 0 0 1px #1f6fd1,0 1px 5px #18243359"></div>'
+/** The point that a person sets by hand. Its foot stands on the place, and it is large enough for a thumb. */
+export const pickPin = (moving: boolean) =>
+  `<div style="position:absolute;transform:translate(-50%,-100%);width:48px;height:52px;display:grid;place-items:end center;cursor:${moving ? 'grab' : 'default'}"><span style="width:38px;height:38px;border-radius:50% 50% 50% 0;transform:translateY(-8px) rotate(-45deg);display:grid;place-items:center;background:${moving ? '#014c2b' : '#1f6fd1'};border:3px solid #fff;box-shadow:0 1px 6px #18243366"><i style="width:11px;height:11px;border-radius:50%;background:#fff"></i></span></div>`

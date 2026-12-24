@@ -95,8 +95,9 @@ function complete(r: Report, home: Household | undefined, read: Details | null, 
   if (home) {
     n.people ??= home.people; n.children ??= home.children; n.elderly ??= home.elderly; n.sick ??= home.sick
   }
-  const place = read?.place ?? (n.place_text ? findPlace(n.place_text) : null)
-  const gps = n.loc_source === 'gps' && n.lat != null ? { lat: n.lat, lng: n.lng! } : null
+  // The phone's own place, or the point that the person has marked on the map. An address made from that point is no second place.
+  const gps = n.lat != null && (n.loc_source === 'gps' || (n.loc_source === 'landmark' && (n.radius_m ?? 999) <= 100)) ? { lat: n.lat, lng: n.lng! } : null
+  const place = read?.place ?? (n.place_text && !gps ? findPlace(n.place_text) : null)
   const homeAt = home?.lat != null ? { lat: home.lat, lng: home.lng! } : null
   const claim = gps ?? (place && place.source !== 'none' ? place : null)
   if (homeAt && claim && distanceM(homeAt, claim) > 3000 + (gps ? 0 : (place?.radius_m ?? 0))) n.flags.push('location_mismatch')
@@ -162,7 +163,9 @@ export function recalc(c: Ctx, id: string, why?: { bn: string; en: string }): In
     if (next.sick > 0 && CONFIG.priority.severity[next.danger] < CONFIG.priority.severity.medical) next.danger = 'medical'
     const spot = spoken.find((r) => r.lat != null && r.loc_source !== 'union')
       ?? [...rs].filter((r) => r.lat != null).sort((a, b) => SOURCE_ORDER[a.loc_source] - SOURCE_ORDER[b.loc_source] || (a.radius_m ?? 0) - (b.radius_m ?? 0) || b.created_at.localeCompare(a.created_at))[0]
-    if (spot) Object.assign(next, { lat: spot.lat, lng: spot.lng, radius_m: spot.radius_m, loc_source: spot.loc_source, union_id: spot.union_id, place_text: spot.place_text ?? next.place_text })
+    // An address belongs to its point. One from another report counts only when that report is from the same spot.
+    const told = (r: Report) => !!r.place_text && r.lat != null && distanceM(r as LatLng, spot as LatLng) <= 150
+    if (spot) Object.assign(next, { lat: spot.lat, lng: spot.lng, radius_m: spot.radius_m, loc_source: spot.loc_source, union_id: spot.union_id, place_text: spot.place_text ?? rs.filter(told).pop()?.place_text ?? null })
     next.report_count = rs.length
     next.first_report_at = rs[0].created_at
     next.last_report_at = rs[rs.length - 1].created_at
