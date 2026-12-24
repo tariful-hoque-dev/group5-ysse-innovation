@@ -83,7 +83,7 @@ New messages, answers written down first. Round 2 used messages the rules had ne
 
 20 messages is a small test. Without Gemini the danger is often named "other" and a person has to look.
 
-**This also happens on the live site when it is busy.** On the free plan we allow 8 Gemini calls a minute. On 24 December, with several of our test programs running at the same time, 3 of the 20 emergencies were named "other"; run alone right before and after, none was. The likely cause is that limit, because our own rules then do the reading. The SOS button does not depend on this, because the danger is tapped.
+**This also happens on the live site when it is busy.** On the free plan we allow 8 Gemini calls a minute. On 24 December, with several of our test programs running at the same time, 3 of the 20 emergencies were named "other"; in the runs before and after it, none was. The likely cause is that limit, because our own rules then do the reading. The SOS button does not depend on this, because the danger is tapped.
 
 ## 5. Speed and arriving
 
