@@ -20,6 +20,7 @@ flowchart LR
   DB -->|live changes| R
   API -.->|text without names or phones| AI[Gemini]
   API -.->|every hour| OM[Open-Meteo forecast]
+  API -.->|every half hour| GD[GDACS flood alerts]
   API -.->|one point| NO[OpenStreetMap address]
 ```
 

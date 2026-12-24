@@ -9,6 +9,7 @@ import { sosId } from '@/core/id'
 import type { Trip } from '@/core/roads'
 import type { LatLng, RoadBlock } from '@/core/types'
 import { HOSPITALS } from '@/data/hospitals'
+import { knownFromFacts } from '@/core/tally'
 import { useFacts, useMine } from '@/lib/citizen'
 import { nearest, useHere, wayTo, type Here } from '@/lib/here'
 import { ROUGH_M, useGpsWords } from '@/ui/place'
@@ -25,8 +26,8 @@ import { Sketch } from '@/ui/sketch'
 const Coming = () => { const { t } = useLang(); return <div className="relative h-full bg-[#dfe5ec]"><Sketch /><p role="status" className="absolute inset-x-0 bottom-24 mx-auto w-fit rounded-full bg-white px-4 py-2 text-[15px] font-medium shadow-sm">{t('ম্যাপ আসছে…', 'The map is opening…')}</p></div> }
 const FeniMap = dynamic(() => import('@/ui/map'), { ssr: false, loading: Coming })
 // The map file is asked for before the page itself is ready.
-if (typeof window !== 'undefined') void import('@/ui/map').catch(() => {})
-const FloodMap = dynamic(() => import('@/ui/bdmap'), { ssr: false, loading: Coming })
+if (typeof window !== 'undefined') { void import('@/ui/map').catch(() => {}); if (new URLSearchParams(location.search).get('view') === 'bd') void import('@/ui/country').catch(() => {}) }
+const country = () => import('@/ui/country'), CountryMap = dynamic(country, { ssr: false, loading: Coming })
 type Kind = 'shelter' | 'hospital' | 'block' | 'river' | 'area'
 type Item = LatLng & { id: string; kind: Kind | 'mine'; title: string; lines: string[]; radius?: number; way?: boolean }
 const TONE: Record<Kind, string> = { shelter: '#014c2b', hospital: '#2b7ba6', block: '#b3261e', river: '#2b7ba6', area: '#d93636' }
@@ -68,13 +69,14 @@ export default function LiveMap() {
   const path = want && from && trip?.ok ? trip.route : null, lines = useMemo<Line[]>(() => (path ? [{ id: 'walk-a', pts: path.slice(0, 2), tone: 'plan' }, { id: 'way', pts: path.slice(1, -1), tone: 'active' }, { id: 'walk-b', pts: path.slice(-2), tone: 'plan' }] : []), [path])
   // From the door to the nearest road there is no known way, so that part is dotted and counted as a walk.
   const walk = path ? distanceM({ lat: path[0][0], lng: path[0][1] }, { lat: path[1][0], lng: path[1][1] }) : 0, minutes = trip?.ok ? Math.max(1, Math.round(trip.minutes + (walk / 1000 / 3) * 60)) : 0
+  const known = useMemo(() => (data ? knownFromFacts({ areas: data.areas ?? [], shelters: data.shelters }) : null), [data]), now = new Date().toISOString()
   const total = (data?.areas ?? []).reduce((a, b) => a + b.count, 0)
   const chips: [Kind, string, string, number | null][] = [['shelter', 'shelter', t('আশ্রয়কেন্দ্র', 'Shelters'), data?.shelters.length ?? null], ['hospital', 'hospital', t('হাসপাতাল', 'Hospitals'), HOSPITALS.length], ['area', 'alert', t('SOS এলাকা', 'SOS areas'), data ? total : null], ['block', 'block', t('বন্ধ রাস্তা', 'Closed roads'), data?.road_blocks.length ?? null], ['river', 'drop', t('নদীর পানি', 'River level'), data?.water_levels.length ?? null]]
   return (
     <Shell title={t('ম্যাপ', 'Map')} full>
       <div className="flex h-full flex-col">
       <div role="group" aria-label={t('কোন ম্যাপ', 'Which map')} className="flex shrink-0 border-b border-line bg-white">{([[false, t('ফেনী', 'Feni')], [true, t('সারা বাংলাদেশ', 'All Bangladesh')]] as [boolean, string][]).map(([k, l]) => <button key={l} type="button" aria-pressed={all === k} className={`min-h-11 flex-1 border-b-[3px] text-[15.5px] font-semibold ${all === k ? 'border-deep text-deep' : 'border-transparent text-soft'}`} onClick={() => show(k)}>{l}</button>)}</div>
-      {all ? <FloodMap className="flex-1" open={mode === 'live' && data ? total : null} onFeni={() => show(false)} /> : <div className="relative min-h-0 flex-1">
+      {all ? <CountryMap className="flex-1" onHome={() => show(false)} own={{ state: data ? 'ok' : loading ? 'busy' : 'away', known, at, again: () => void again(), drill: mode === 'drill', notices: (data?.alerts ?? []).filter((a) => a.ends_at > now) }} /> : <div className="relative min-h-0 flex-1">
       <FeniMap pins={pins} lines={lines} fit={path} shade={shade} focus={focus} street={street} className="h-full" onPick={(p) => { if (choose) { setStart(p); setChoose(false); return } setSel(null); setRoute(false); setTold(false) }} />
       <div className="pointer-events-none absolute inset-x-0 top-0 z-[500] [&_button]:pointer-events-auto [&_.scroll-x]:pointer-events-auto">
         {mode === 'drill' && <div className="bg-white shadow-1"><div className="tape" /><p className="flex items-center gap-3 px-4 text-[14px] font-semibold"><span className="flex-1">{t('মহড়ার ম্যাপ। হাসপাতাল ছাড়া সব বানানো।', 'Drill map. All but the hospitals is made up.')}</span><a href="?" className="pointer-events-auto grid min-h-11 min-w-11 place-items-center text-deep underline">{t('মহড়া ছাড়ুন', 'Leave')}</a></p></div>}

@@ -26,6 +26,7 @@ Built by Group 5 for YSSE INNOVATION 1.0, Problem 04 (DisasterTech). It covers a
 | [Drill](https://resqnet-bd.vercel.app/drill) | Be the control room for a made-up flood. Press "Start the Drill", open the top case, send a boat |
 | [SOS in the Drill](https://resqnet-bd.vercel.app/sos?mode=drill) | Send a practice SOS and follow it |
 | [Rescue team practice](https://resqnet-bd.vercel.app/team?try=1) | Be the crew on the boat. It keeps working in airplane mode |
+| [Map of the 64 districts](https://resqnet-bd.vercel.app/map?view=bd) | Every district can be tapped, searched and filtered |
 | [Map in the Drill](https://resqnet-bd.vercel.app/map?mode=drill) | Shelters, hospitals and closed roads |
 | [Test results](https://resqnet-bd.vercel.app/results) | The numbers below, and how they were measured |
 | <img src="docs/images/qr.png" alt="QR code of the live site" width="110"> | Scan to open the live site on a phone |
@@ -71,7 +72,7 @@ Built by Group 5 for YSSE INNOVATION 1.0, Problem 04 (DisasterTech). It covers a
 | Home | `/` | Alerts, your place, SOS button, 999, flood status, closed roads, nearest hospitals and open shelters, family status |
 | SOS | `/sos` | Danger, water level, people, place by GPS or marked on the map, with its address, contact, photo |
 | My SOS | `/my` | SOS number, status and every step |
-| Map | `/map` | Shelters, hospitals, closed roads, river levels, your own SOS, and a count of open SOS for each union. A second tab shows the flood-prone places of all Bangladesh, from past floods |
+| Map | `/map` | Shelters, hospitals, closed roads, river levels, your own SOS, and a count of open SOS for each union. A second tab shows all 64 districts and 8 divisions with their official borders: search, filter, flood risk, past floods, flood alerts now and open SOS as separate layers ([how it was made and checked](docs/GIS_MAP.md)) |
 | Family | `/family` | Family ID, QR for a second phone, members kept on the phone, emergency contacts |
 | Notifications | `/alerts` | SOS steps, warnings, family check-in |
 | Profile | `/profile` | Phone number, language, notifications, privacy, volunteer sign-in |
@@ -132,7 +133,7 @@ ResQNet was better in 20 of 20 floods. These are computer tests, not results fro
 
 ```bash
 npm install
-npm test                      # 329 tests: engine, SMS reading, database rules, and what happens when Gemini, SMS or the internet fails
+npm test                      # 342 tests: engine, SMS reading, database rules, and what happens when Gemini, SMS or the internet fails
 npm run scenarios             # the ten scenarios, writes docs/TEST_SCENARIOS.md
 npm run evaluate -- final     # makes the table above again, about one minute
 npm run livecheck -- https://your-site 1000   # the live server test, Drill data only
@@ -179,4 +180,4 @@ Instructor: Chowdhury Jameul Azim, Junior Associate.
 
 ## Credits
 
-Data: OpenStreetMap contributors (ODbL), BBS / OCHA through geoBoundaries (CC BY 3.0 IGO), addresses by Nominatim (OpenStreetMap), forecast by Open-Meteo (CC BY 4.0, free for non-commercial use). Built with Next.js, React, Tailwind CSS, Supabase, Leaflet, Gemini API, qrcode, jsQR, web-push and the Roboto and Noto Sans Bengali fonts. AI coding tools were used while building.
+Data: OpenStreetMap contributors (ODbL), BBS / OCHA through geoBoundaries (CC BY 3.0 IGO), district borders from BBS / OCHA COD-AB (CC BY 3.0 IGO), flood risk from INFORM Bangladesh 2022 (CC BY), flood alerts from GDACS, addresses by Nominatim (OpenStreetMap), forecast by Open-Meteo (CC BY 4.0, free for non-commercial use). Built with Next.js, React, Tailwind CSS, Supabase, Leaflet, Gemini API, qrcode, jsQR, web-push and the Roboto and Noto Sans Bengali fonts. AI coding tools were used while building.

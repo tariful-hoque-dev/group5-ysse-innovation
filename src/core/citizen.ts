@@ -23,7 +23,8 @@ export type PublicFacts = {
   shelters: { id: string; name: string; lat: number; lng: number; has_medical: boolean; free: number }[]
   road_blocks: { id: string; lat: number; lng: number; radius_m: number; affects: 'road' | 'water' | 'both'; label: string; marked_at: string }[]
   water_levels: { station: string; lat: number; lng: number; level_m: number; danger_m: number; measured_at: string; source_url: string | null }[]
-  areas: { union_id: string; count: number }[]
+  /** `sure` is how many of them somebody has confirmed. */
+  areas: { union_id: string; count: number; sure?: number }[]
   alerts?: { id: string; level: 'info' | 'watch' | 'danger'; bn: string; en: string | null; union_ids: string[]; source: string | null; created_at: string; ends_at: string }[]
 }
 /** News about one SOS, once for each step that really happened. */

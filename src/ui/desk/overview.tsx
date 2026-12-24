@@ -1,5 +1,4 @@
 'use client'
-import dynamic from 'next/dynamic'
 import type { ReactNode } from 'react'
 import { BAND_LABEL, DANGER_LABEL } from '@/core/score'
 import { stats } from '@/core/stats'
@@ -10,7 +9,6 @@ import { ForecastCard } from '../forecast'
 import { useDesk } from './desk'
 import { CHANNEL } from './incidents'
 
-const FloodMap = dynamic(() => import('../bdmap'), { ssr: false, loading: () => <div className="h-full bg-mist" /> })
 const Bars = ({ rows }: { rows: { key: string; label: string; value: number; hot?: boolean }[] }) => {
   const { n } = useLang(), top = Math.max(1, ...rows.map((r) => r.value))
   return <ul className="space-y-1.5">{rows.map((r) => <li key={r.key} className="grid grid-cols-[minmax(0,8.5rem)_1fr_2.5rem] items-center gap-2.5 text-[15px]"><span className="truncate" title={r.label}>{r.label}</span><span className="h-3.5 bg-mist" aria-hidden><span className={`block h-full ${r.hot ? 'bg-sos' : 'bg-leaf'}`} style={{ width: `${(r.value / top) * 100}%` }} /></span><b className="tnum text-right">{n(r.value)}</b></li>)}</ul>
@@ -31,7 +29,6 @@ export function Overview() {
         </dl>
         <ul className="rows mt-3 text-[15px]">{([[t('আগে যাচাই করতে হবে', 'Must be checked first'), n(s.unchecked)], [t('তথ্যে গরমিল', 'Facts disputed'), n(s.disputed)], [t('ভুয়া বা ভুল', 'False or mistaken'), n(s.false)], [t('দল পাঠাতে সাধারণত লেগেছে', 'Usual time until a team was sent'), mins(s.minutesToTeam)], [t('উদ্ধার হতে সাধারণত লেগেছে', 'Usual time until rescued'), mins(s.minutesToRescue)]]).map(([k, v]) => <li key={k} className="flex gap-3 py-1.5"><span className="flex-1">{k}</span><b className="tnum">{v}</b></li>)}</ul>
       </Part>
-      <Part title={t('বাংলাদেশের বন্যাপ্রবণ এলাকা', 'Flood-prone places in Bangladesh')}><FloodMap className="h-[520px] overflow-hidden rounded border border-line" open={world.mode === 'live' ? s.pending + s.active : null} /></Part>
       <Part title={t('কত জরুরি', 'How urgent')} note={t('প্রাণের ঝুঁকি থাকলে কখনো “বেশি”-র নিচে নামে না', 'Danger to life is never named below “High”')}>{s.pending + s.active ? <Bars rows={s.bands.map(([k, value]) => ({ key: k, label: say(BAND_LABEL[k]), value, hot: k === 'critical' }))} /> : none}</Part>
       <Part title={t('কী ধরনের বিপদ', 'Kinds of danger')}>{s.danger.length ? <Bars rows={s.danger.map(([k, value]) => ({ key: k, label: say(DANGER_LABEL[k]), value }))} /> : none}</Part>
       <Part title={t('কোন উপজেলায়', 'By upazila')}>{s.upazilas.length ? <Bars rows={s.upazilas.map(([k, value]) => ({ key: k, label: upazila(k), value }))} /> : none}</Part>
