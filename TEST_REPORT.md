@@ -12,7 +12,7 @@ Tested on 24 December 2026, before the feature freeze. All SOS reports in these 
 | Code inspection | Where marked below |
 | **Real Android phone** | **NOT TESTED.** No phone was connected. Nothing in this report is a real-device result |
 
-**Newest: the full quality test of 24 December, 26 defects with cause, fix and retest: [docs/SQA_REPORT.md](docs/SQA_REPORT.md).**
+**Newest: the full quality test of 24 December, 27 defects with cause, fix and retest: [docs/SQA_REPORT.md](docs/SQA_REPORT.md).**
 
 **The round before it, with one SOS followed through all three phone screens: [docs/MOBILE_TEST_REPORT.md](docs/MOBILE_TEST_REPORT.md).** To test on your own phone: [docs/PHONE_CHECKLIST.md](docs/PHONE_CHECKLIST.md).
 

@@ -126,6 +126,6 @@ So our own rules alone are much weaker at naming the danger. They are the way ou
 
 ## Checks on the live site
 
-All in Drill mode, after the fixes: 345 cases, 344 pass, 1 warning (the first visit on slow 3G took 9 to 12 seconds, now about 8). 331 are the cases in [TEST_REPORT.md](../TEST_REPORT.md); 14 are new: strange and hostile input, joining, rising water, sending twice and free text. The last four fixes in the table above came later and were tested with the automated tests and the ten scenarios. After the 345 cases only one line changed, which keeps the danger our rules hear when Gemini says "other"; the SOS, photo and free text cases were run again on that version.
+All in Drill mode, after the fixes: 345 cases, 344 pass, 1 warning (the first visit on slow 3G takes 7 to 12 seconds). 331 are the cases in [TEST_REPORT.md](../TEST_REPORT.md); 14 are new: strange and hostile input, joining, rising water, sending twice and free text. The last four fixes in the table above came later and were tested with the automated tests and the ten scenarios. After the 345 cases only one line changed, which keeps the danger our rules hear when Gemini says "other"; the SOS, photo and free text cases were run again on that version.
 
 The rescue crew and desk screens were run with a stand-in for the sign-in, because no test accounts exist.

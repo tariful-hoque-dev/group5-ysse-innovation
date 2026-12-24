@@ -193,7 +193,8 @@ export function priority(i: Incident, router: Router, teams: Team[], now: string
       bn: found == null ? 'কোনো দল পৌঁছাতে পারছে না, তাই অনুমান (মিনিট)' : 'সবচেয়ে কাছের দল কত মিনিট দূরে',
       en: found == null ? 'No team can reach it, so this is a guess (minutes)' : 'How far the nearest team is (minutes)',
     },
-    { key: 'wait', points: wait, bn: 'কতক্ষণ ধরে অপেক্ষা (মিনিট)', en: 'Waiting time so far (minutes)' },
+    // The number belongs to the moment of counting. A case is counted again only when that moves it by 3 points or more.
+    { key: 'wait', points: wait, bn: 'শেষ হিসাবের সময় কত মিনিট অপেক্ষা হয়েছিল', en: 'Minutes waited when this was last counted' },
   ]
   return { raw, value: readable(raw), reasons }
 }
