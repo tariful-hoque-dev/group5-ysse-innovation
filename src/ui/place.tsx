@@ -4,9 +4,12 @@ import { distanceM, inServiceArea, PLACES, unionAt, unionById, UNIONS } from '@/
 import type { LatLng } from '@/core/types'
 import { useLang } from '@/lib/lang'
 import { useMode } from '@/lib/usemode'
+import { askGps } from '@/lib/gps'
 import { Icon } from './icons'
 import { Note } from './kit'
+import { OpenOutside } from './outside'
 
+export { askGps }
 export type Spot = { lat: number; lng: number; radius_m: number }
 /** For people who try the Drill from outside Feni. */
 const TRY_AT: Spot = { lat: 23.128, lng: 91.437, radius_m: 20 }
@@ -15,23 +18,13 @@ export type NoGps = 'denied' | 'off' | 'slow' | 'open' | 'rough'
 export const whyNot = (e: unknown): NoGps => (e as { why?: NoGps } | null)?.why ?? 'off'
 /** Above this many metres a place is shown as rough, and a union chosen by hand counts for more. */
 export const ROUGH_M = 1000
-/** The browser's own clock starts only after the person has answered its question, so we keep a second one. */
-export const askGps = (ms = 12000, wait = 20000) => new Promise<Spot>((ok, no) => {
-  const fail = (why: NoGps) => { clearTimeout(clock); no(Object.assign(new Error(why), { why })) }
-  const clock = setTimeout(() => fail('open'), ms + wait)
-  if (!navigator.geolocation) return fail('off')
-  navigator.geolocation.getCurrentPosition((p) => {
-    if (p.coords.accuracy > 5000) return fail('rough')
-    clearTimeout(clock); ok({ lat: p.coords.latitude, lng: p.coords.longitude, radius_m: Math.round(p.coords.accuracy) })
-  }, (e) => fail(e.code === 1 ? 'denied' : e.code === 3 ? 'slow' : 'off'), { enableHighAccuracy: true, timeout: ms, maximumAge: 60000 })
-})
 /** The reason in plain words, with what to do about it. */
 export function useGpsWords() {
   const { t } = useLang()
   return (w: NoGps) => ({
     denied: t('লোকেশনের অনুমতি নেই। ফোনের Location চালু করুন, আর ব্রাউজারে ঠিকানার পাশের চিহ্নে চাপ দিয়ে Location-এ Allow দিন।', 'Location is not allowed. Turn on Location on the phone, then tap the sign beside the web address and allow Location.'),
     off: t('GPS পাওয়া যায়নি। ফোনের Location চালু আছে কি না দেখুন।', 'GPS did not work. Check that Location is on.'),
-    slow: t('GPS সময়মতো সাড়া দেয়নি। খোলা আকাশের নিচে আবার চাপুন।', 'GPS did not answer in time. Try again under the open sky.'),
+    slow: t('GPS সময়মতো সাড়া দেয়নি। ফোনের Location আর Wi-Fi চালু করে, জানালার পাশে বা খোলা জায়গায় আবার চাপুন।', 'GPS did not answer in time. Turn on Location and Wi-Fi, then press again near a window or outside.'),
     open: t('লোকেশনের প্রশ্নের উত্তর পাওয়া যায়নি। আবার চেপে Allow দিন।', 'The location question was not answered. Press again and choose Allow.'),
     rough: t('GPS শুধু আনুমানিক এলাকা জানাতে পারছে, সঠিক জায়গা নয়। Location-এ Precise চালু করুন।', 'GPS can only tell the rough area, not the exact place. Turn on Precise location.'),
   })[w]
@@ -91,6 +84,7 @@ export function PlaceInput({ spot, setSpot, union, setUnion }: { spot: Spot | nu
             try { const s = await askGps(); if (!inServiceArea(s)) set('outside'); else { setSpot(s); set('') } } catch (e) { set(whyNot(e)) }
           }}><Icon name="pin" />{state === 'busy' ? t('জায়গা খোঁজা হচ্ছে…', 'Finding you…') : t('আমি যেখানে আছি', 'Use where I am now')}</button>
           {state && state !== 'busy' && state !== 'outside' && <Note>{words(state)} {t('অথবা নিচে ইউনিয়ন বেছে নিন।', 'Or choose your union below.')}</Note>}
+          {state && state !== 'busy' && state !== 'outside' && <OpenOutside />}
           {state === 'outside' && <Note>{t('আপনি ফেনীর বাইরে আছেন। ResQNet এখন শুধু ফেনীতে কাজ করে। বিপদে থাকলে 999 নম্বরে ফোন করুন।', 'You are outside Feni. ResQNet works only in Feni for now. If you are in danger, call 999.')}</Note>}
           {mode === 'drill' && state && state !== 'busy' && <button type="button" className="btn btn-tonal w-full" onClick={() => { setSpot(TRY_AT); set('') }}>{t('মহড়ার জন্য ফুলগাজীর একটি জায়গা ধরুন', 'For the Drill, use a place in Fulgazi')}</button>}
           <UnionSelect value={union} onChange={setUnion} />

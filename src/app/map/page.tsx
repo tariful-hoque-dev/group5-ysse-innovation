@@ -76,7 +76,7 @@ export default function LiveMap() {
         <div className="mt-2 mr-3 ml-auto flex w-12 flex-col gap-2.5 [@media(max-height:480px)]:w-auto [@media(max-height:480px)]:flex-row [@media(max-height:480px)]:mr-16 [@media(max-height:480px)]:justify-end">
         <button className="btn-icon press bg-white shadow-2" aria-label={t('সরল বা রাস্তার ম্যাপ', 'Simple or street map')} aria-pressed={street} onClick={() => setStreet(!street)}><Icon name="layers" className={street ? 'text-leaf' : ''} /></button>
         <button className="btn-icon press bg-white shadow-2" aria-label={t('ম্যাপ সম্পর্কে', 'About this map')} onClick={() => setInfo(true)}><Icon name="info" /></button>
-        <button className="btn-icon press bg-white shadow-2" aria-label={t('আমি কোথায়', 'Where I am')} disabled={state === 'busy'} onClick={async () => { const p = await ask(); setSel(null); setTold(!!p); if (p) setFocus(p) }}><Icon name="gps" className={here?.from === 'gps' ? 'text-[#1f6fd1]' : ''} /></button>
+        <button className="btn-icon press bg-white shadow-2" aria-label={t('আমি কোথায়', 'Where I am')} disabled={state === 'busy'} onClick={async () => { setSel(null); if (here?.from === 'gps') setFocus({ lat: here.lat, lng: here.lng }); const p = await ask((s) => setFocus({ lat: s.lat, lng: s.lng })); setTold(!!p); if (p) setFocus(p) }}><Icon name="gps" className={here?.from === 'gps' ? 'text-[#1f6fd1]' : ''} /></button>
         </div>
       </div>
       {state === 'fail' && !pick && <p role="alert" className="card absolute inset-x-3 bottom-8 z-[500] mx-auto max-w-[420px] px-4 py-3">{words(why)}</p>}

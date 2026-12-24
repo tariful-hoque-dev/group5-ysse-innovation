@@ -153,7 +153,7 @@ export default function Sos() {
             <p className="mt-2 text-[14.5px] text-soft">{t('টাওয়ার না থাকলেও Banglalink সিমের কিছু 4G ফোন স্যাটেলাইট দিয়ে SMS পাঠাতে পারে। আমরা এটি নিজেরা পরীক্ষা করিনি।', 'With no tower, some 4G phones with a Banglalink SIM can send an SMS by satellite. We have not tested this ourselves.')}</p>
           </div>
         </details>
-        {!home && <div className="card"><Row icon="family" title={t('পরিবার আগে নিবন্ধন করুন', 'Register your family early')} text={t('তখন বিপদে শুধু একটি আইডি পাঠালেই হবে', 'Then one short ID is enough in danger')} href={mode === 'drill' ? '/register?mode=drill' : '/register'} /></div>}
+        {!home && <div className="card"><Row icon="family" title={t('পরিবার আগে নিবন্ধন করুন', 'Register your family early')} text={t('তখন SOS দিলে বাড়ির তথ্য নিজেই সাথে যাবে', 'Then an SOS takes your home details with it')} href={mode === 'drill' ? '/register?mode=drill' : '/register'} /></div>}
       </div>
       <div className="sticky bottom-[var(--nav)] z-20 max-md:[@media(max-height:480px)]:static -mx-4 mt-4 border-t border-line bg-white px-4 py-3 md:bottom-0 md:mx-0 md:rounded md:border md:shadow-1">
         <div className="flex gap-2.5">

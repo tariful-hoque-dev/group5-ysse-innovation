@@ -26,7 +26,7 @@ Two places were tested:
 | New: one SOS through citizen, control room and crew, three phone screens | Private copy | 22 | 22 |
 | New: sign-in, rights, registration, control room on a phone | Private copy | 30 | 30 |
 | New: app update while a page is open | Private copy | 5 | 5 |
-| Automated tests of the engine and server | Computer | 228 | 228 |
+| Automated tests of the engine and server | Computer | 237 | 237 |
 
 FAIL left: 0. BLOCKED and NOT TESTED: see section D.
 

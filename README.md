@@ -132,7 +132,7 @@ ResQNet was better in 20 of 20 floods. These are computer tests, not results fro
 
 ```bash
 npm install
-npm test                      # 228 tests: engine, SMS reading, database rules, and what happens when Gemini, SMS or the internet fails
+npm test                      # 237 tests: engine, SMS reading, database rules, and what happens when Gemini, SMS or the internet fails
 npm run scenarios             # the ten scenarios, writes docs/TEST_SCENARIOS.md
 npm run evaluate -- final     # makes the table above again, about one minute
 npm run livecheck -- https://your-site 1000   # the live server test, Drill data only
