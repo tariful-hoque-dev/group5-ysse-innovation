@@ -15,6 +15,7 @@ import { useMode } from '@/lib/usemode'
 import { Icon } from './icons'
 import { menuOf, MORE, PARENT } from './nav'
 import { OutsideBar } from './outside'
+import { SceneBand, ScenePanel } from './scene'
 import { Ask } from './sheet'
 
 export function useOnline() {
@@ -43,7 +44,7 @@ function Bell() {
   const { t, n } = useLang(), k = useUnread()
   return <Link href="/alerts" className="btn-icon press text-ink" aria-label={k ? t(`নোটিফিকেশন, ${n(k)}টি নতুন`, `Notifications, ${k} new`) : t('নোটিফিকেশন', 'Notifications')}><span className="relative"><Icon name="bell" size={23} />{k > 0 && <span className="tnum absolute -top-1.5 left-3 grid h-[18px] min-w-[18px] place-items-center rounded-full border-2 border-white bg-sos px-0.5 text-[11px] leading-none font-bold text-white">{n(Math.min(k, 9))}</span>}</span></Link>
 }
-type ShellProps = { children: ReactNode; title?: string; back?: string; wide?: boolean; full?: boolean; actions?: ReactNode }
+type ShellProps = { children: ReactNode; title?: string; back?: string; wide?: boolean; full?: boolean; actions?: ReactNode; /** The line under the title on the login, sign-up and password pages. These pages have the picture and no side menu. */ intro?: string }
 /** The whole menu of one person. On a wide screen it stands on the left, on a phone it slides in from the side. */
 export function Menu({ onGo, small = false, extra }: { onGo?: () => void; small?: boolean; extra?: ReactNode }) {
   const { t } = useLang(), path = usePathname(), at = usePlace(path), me = useAccount(), [mode] = useMode(), { all } = menuOf(me?.role), here = PARENT[at] ?? PARENT[path] ?? at, [out, setOut] = useState<'' | 'out' | 'late'>('')
@@ -100,27 +101,33 @@ export function BottomBar() {
   )
 }
 /** The frame of the app: top bar, one page, and the menu. Five places are at the bottom of a phone, and all of them behind the button at the top. */
-export function Shell({ children, title, back, wide = false, full = false, actions }: ShellProps) {
+export function Shell({ children, title, back, wide = false, full = false, actions, intro }: ShellProps) {
   const { t } = useLang(), path = usePathname(), at = usePlace(path), on = useOnline(), go = useRouter(), me = useAccount(), { all } = menuOf(me?.role), first = all[0].href, top = all.some((x) => x.href.split('?')[0] === path), [menu, setMenu] = useState(false)
   useEffect(() => { keepSending() }, [])
   return (
-    <div className={`md:pl-[92px] xl:pl-[244px] ${full ? 'flex h-dvh flex-col overflow-hidden' : 'flex min-h-dvh flex-col'}`}>
+    <div className={`${intro ? 'split:pl-[57%]' : 'md:pl-[92px] xl:pl-[244px]'} ${full ? 'flex h-dvh flex-col overflow-hidden' : 'flex min-h-dvh flex-col'}`}>
       <a href="#main" className="sr-only focus:not-sr-only focus:absolute focus:z-50 focus:bg-white focus:p-3">{t('মূল অংশে যান', 'Skip to content')}</a>
-      <header className="sticky top-0 z-40 shrink-0 border-b border-line bg-white pt-[env(safe-area-inset-top)]">
-        <div className={`mx-auto flex h-14 w-full items-center gap-0.5 px-1.5 ${full ? '' : wide ? 'max-w-[1144px]' : 'max-w-[704px]'}`}>
-          <button type="button" className={`btn-icon press md:!hidden ${title && !top ? 'max-[339px]:!hidden' : ''}`} aria-label={t('মেনু', 'Menu')} aria-expanded={menu} onClick={() => setMenu(true)}><Icon name="menu" /></button>
+      {intro && <ScenePanel />}
+      <header className={`sticky top-0 z-40 shrink-0 border-b border-line bg-white pt-[env(safe-area-inset-top)] ${intro ? 'split:border-0 split:bg-mist' : ''}`}>
+        <div className={`mx-auto flex h-14 w-full items-center gap-0.5 px-1.5 ${full ? '' : intro ? 'max-w-[704px] split:h-[72px] split:max-w-none split:px-6' : wide ? 'max-w-[1144px]' : 'max-w-[704px]'}`}>
+          <button type="button" className={`btn-icon press ${intro ? 'split:!hidden' : 'md:!hidden'} ${title && !top ? 'max-[339px]:!hidden' : ''}`} aria-label={t('মেনু', 'Menu')} aria-expanded={menu} onClick={() => setMenu(true)}><Icon name="menu" /></button>
           {title ? <>
-            {!top && <button className="btn-icon press max-md:!w-10" aria-label={t('পেছনে', 'Back')} onClick={() => { if (history.length > 1 && document.referrer.startsWith(location.origin)) go.back(); else go.push(back ?? first) }}><Icon name="back" /></button>}
-            <h1 className={`min-w-0 flex-1 truncate text-[19px] font-semibold [text-wrap:nowrap] max-[339px]:text-[16px] max-[339px]:leading-tight max-[339px]:!whitespace-normal ${top ? 'md:pl-2' : ''}`}>{title}</h1>
+            {intro && <><Link href={back ?? '/'} className="press hidden min-h-11 items-center gap-2 rounded-sm px-2 text-[16px] font-semibold text-deep split:flex"><Icon name="back" size={20} />{back === '/login' ? t('লগইন', 'Log in') : t('হোম', 'Home')}</Link><span className="hidden flex-1 split:block" /></>}
+            {!top && <button className={`btn-icon press max-md:!w-10 ${intro ? 'split:!hidden' : ''}`} aria-label={t('পেছনে', 'Back')} onClick={() => { if (history.length > 1 && document.referrer.startsWith(location.origin)) go.back(); else go.push(back ?? first) }}><Icon name="back" /></button>}
+            <h1 className={`min-w-0 flex-1 truncate text-[19px] font-semibold [text-wrap:nowrap] max-[339px]:text-[16px] max-[339px]:leading-tight max-[339px]:!whitespace-normal ${intro ? 'split:hidden' : top ? 'md:pl-2' : ''}`}>{title}</h1>
           </> : <div className="flex-1"><Link href={first} aria-label="ResQNet" className="inline-block md:hidden"><Logo h={42} /></Link></div>}
-          {actions}{title && <a href="tel:999" aria-label={t('জাতীয় জরুরি সেবা ৯৯৯ এ ফোন করুন', 'Call 999, the national emergency service')} className="press flex min-h-11 shrink-0 items-center gap-1.5 rounded-sm px-2 text-[16px] font-bold text-sosdark"><Icon name="phone" size={18} />{t('৯৯৯', '999')}</a>}<span className={title ? 'max-sm:hidden' : ''}><LangSwitch /></span>{path !== '/alerts' && <Bell />}
+          {actions}{title && <a href="tel:999" aria-label={t('জাতীয় জরুরি সেবা ৯৯৯ এ ফোন করুন', 'Call 999, the national emergency service')} className="press flex min-h-11 shrink-0 items-center gap-1.5 rounded-sm px-2 text-[16px] font-bold text-sosdark"><Icon name="phone" size={18} />{t('৯৯৯', '999')}</a>}<span className={title && !intro ? 'max-sm:hidden' : ''}><LangSwitch short={!!intro} /></span>{path !== '/alerts' && (intro ? <span className="max-sm:hidden split:hidden"><Bell /></span> : <Bell />)}
         </div>
         {!on && <p role="status" className="flex items-center justify-center gap-2 bg-ink px-4 py-1.5 text-center text-[14px] font-medium text-white"><Icon name="nowifi" size={17} />{t('ইন্টারনেট নেই। সব কিছু এই ফোনে জমা থাকবে।', 'No internet. Everything stays saved on this phone.')}</p>}
         <OutsideBar />
       </header>
+      {intro && <SceneBand />}
       {full ? <main id="main" className="relative min-h-0 flex-1 max-md:mb-[var(--nav)]">{children}</main>
-        : <main id="main" key={path} className={`rise mx-auto w-full flex-1 px-4 pt-4 pb-10 max-md:pb-[calc(var(--nav)+24px)] ${wide ? 'max-w-[1144px]' : 'max-w-[704px]'}`}>{children}</main>}
-      <SideBar />
+        : <main id="main" key={path} className={`rise mx-auto w-full flex-1 px-4 pt-4 pb-10 max-md:pb-[calc(var(--nav)+24px)] ${wide ? 'max-w-[1144px]' : 'max-w-[704px]'} ${intro ? 'split:flex split:max-w-[492px] split:flex-col split:justify-center' : ''}`}>
+          {intro && <div className="mb-5 hidden split:block"><h1 className="text-[31px] leading-tight font-bold">{title}</h1><p className="mt-1 text-[17px] text-soft">{intro}</p></div>}
+          {children}
+        </main>}
+      {!intro && <SideBar />}
       <BottomBar />
       <Drawer open={menu} onClose={() => setMenu(false)}><Menu onGo={() => setMenu(false)} /></Drawer>
     </div>

@@ -18,7 +18,7 @@ export const POST = route(async (req) => {
       // The number is also the way in, so whoever changes it must know the password.
       const { data } = await db().auth.admin.getUserById(who.user_id), address = data.user?.email
       if (old.phone && (!address || typeof b.password !== 'string' || !(await passwordFits(address, b.password)))) throw new Bad('নম্বর বদলাতে সঠিক পাসওয়ার্ড লাগবে', 'The correct password is needed to change the number')
-      const no = () => new Bad('এই নম্বরে আরেকটি একাউন্ট আছে', 'Another account has this number')
+      const no = () => new Bad('এই নম্বরে আরেকটি অ্যাকাউন্ট আছে', 'Another account has this number')
       if (rows(await db().from('profiles').select('user_id').eq('phone', phone).maybeSingle())) throw no()
       if (old.phone) { const r = await db().auth.admin.updateUserById(who.user_id, { email: phoneAddress(phone), email_confirm: true }); if (r.error) throw r.error.status === 422 ? no() : new Error(r.error.message) }
       p.phone = phone

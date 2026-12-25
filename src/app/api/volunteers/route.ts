@@ -34,8 +34,8 @@ export const POST = route(async (req) => {
   if (!p) throw new Bad('এই মানুষটিকে পাওয়া যায়নি', 'This person was not found')
   if (b.do === 'code') {
     // A code opens the account, so it is never made for the control room itself.
-    if (p.role !== 'citizen' && p.role !== 'responder') return refuse(403, 'কন্ট্রোল রুমের একাউন্টে কোড দেওয়া যায় না', 'No code can be made for a control room account')
-    if (!p.phone || !p.active) throw new Bad('এই একাউন্টে ফোন নম্বর নেই', 'This account has no phone number')
+    if (p.role !== 'citizen' && p.role !== 'responder') return refuse(403, 'কন্ট্রোল রুমের অ্যাকাউন্টে কোড দেওয়া যায় না', 'No code can be made for a control room account')
+    if (!p.phone || !p.active) throw new Bad('এই অ্যাকাউন্টে ফোন নম্বর নেই', 'This account has no phone number')
     return json({ ok: true, code: await newCode(p.user_id, who!.name), phone: p.phone })
   }
   if (!p.approval) throw new Bad('ইনি স্বেচ্ছাসেবী হতে চাননি', 'This person did not ask to be a volunteer')

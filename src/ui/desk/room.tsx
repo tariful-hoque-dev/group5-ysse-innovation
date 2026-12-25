@@ -121,7 +121,7 @@ export function Room({ top, right, people, guide }: { top?: ReactNode; right?: R
           {sel && tab === 'incidents' && <aside className={`${asMap ? 'hidden lg:flex' : 'flex'} min-h-0 w-full shrink-0 flex-col border-line bg-white lg:w-[410px] lg:border-l`}><IncidentDetail key={sel} id={sel} onClose={() => setSel(null)} /></aside>}
           </>}
         </div>
-        {!control && <p className="border-t border-line px-3 py-1 text-[14px] text-soft">{t('এই একাউন্ট দিয়ে রিপোর্ট লিখতে ও পরিবার নিবন্ধন করতে পারবেন।', 'With this account you can write reports and register homes.')} <Link className="font-semibold underline" href="/register">{t('পরিবার নিবন্ধন', 'Register a home')}</Link></p>}
+        {!control && <p className="border-t border-line px-3 py-1 text-[14px] text-soft">{t('এই অ্যাকাউন্ট দিয়ে রিপোর্ট লিখতে ও পরিবার নিবন্ধন করতে পারবেন।', 'With this account you can write reports and register homes.')} <Link className="font-semibold underline" href="/register">{t('পরিবার নিবন্ধন', 'Register a home')}</Link></p>}
       </div>
     </PickContext.Provider>
   )

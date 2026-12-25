@@ -5,7 +5,7 @@
  */
 const V = 'resqnet-v5'
 const PAGES = ['/', '/sos', '/my', '/carry', '/map', '/family', '/profile', '/alerts', '/register', '/check', '/team', '/drill', '/results', '/about', '/numbers', '/info', '/navigate', '/floods', '/volunteers', '/login', '/signup', '/reset', '/settings']
-const FILES = ['/logo.webp', '/mark.webp', '/icons/192.png', '/manifest.webmanifest', '/services.json']
+const FILES = ['/logo.webp', '/mark.webp', '/scene-map.svg', '/scene-lens.svg', '/icons/192.png', '/manifest.webmanifest', '/services.json']
 
 /** Looks in the newest store first, then in what an older version of the app has left. */
 const find = async (url) => (await (await caches.open(V)).match(url)) ?? (await caches.match(url))
