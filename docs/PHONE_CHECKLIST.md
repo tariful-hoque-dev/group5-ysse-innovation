@@ -1,6 +1,6 @@
 # Test ResQNet on your own Android phone
 
-About 30 minutes, 28 steps. Everything happens in the **Drill**.
+About 40 minutes, 36 steps. Everything happens in the **Drill**, only sections 8 and 9 use the real pages.
 
 **Do not send an SOS from /sos without "?mode=drill". That is the real list. Do not call 999.**
 
@@ -13,7 +13,7 @@ One Android phone with Chrome. Use only the addresses below: they are the Drill,
 | # | Do this | You should see | PASS / FAIL |
 |---|---|---|---|
 | 1 | Settings → About phone. In Chrome open chrome://version | Write down: phone model, Android version, Chrome version, screen size | |
-| 2 | Open resqnet-bd.vercel.app. Press "English" at the top | Page opens, text is English | |
+| 2 | Open resqnet-bd.vercel.app. If the welcome page opens, choose "Continue without an account". Press "English" at the top | Page opens, text is English | |
 
 ## 1. Screens and touch
 
@@ -22,7 +22,7 @@ One Android phone with Chrome. Use only the addresses below: they are the Drill,
 | 3 | Open Home, Map, SOS, Family, Profile | Nothing cut, no sideways scrolling, every button easy to press | |
 | 4 | On each page turn the phone sideways and back | Page still fits | |
 | 5 | On Map: drag, pinch with two fingers, tap a hospital | Map moves and zooms, a card opens | |
-| 6 | On Map open the "i" button, then use the phone’s back button | The window closes and you stay on the map | |
+| 6 | On Map open the layers button at the top right, then use the phone’s back button | The window closes and you stay on the map | |
 
 ## 2. GPS
 
@@ -30,10 +30,10 @@ Address: /sos?mode=drill. The line "This is a Drill" must be on top.
 
 | # | Do this | You should see | PASS / FAIL |
 |---|---|---|---|
-| 7 | Press "Use where I am now", choose Allow | In Feni: your union and "Within about … m". Outside Feni: "Your location is found", the name of your district and "Call 999 first". Both are right | |
+| 7 | Press "Use where I am now", choose Allow | In Feni: your union and "Within about … m". Anywhere else in Bangladesh: "Your location is found", the name of your district and "Call 999 first" | |
 | 8 | Turn Location off on the phone. Press again | It says to check Location. You can still choose a union | |
 | 9 | Chrome: sign beside the address → Permissions → block Location. Reload, press again | It says Location is not allowed and how to allow it | |
-| 10 | Allow it again, turn Location on. Open Map, press "Where I am" | It says how exact your place is, or that you are outside Feni | |
+| 10 | Allow it again, turn Location on. Open Map, press "Where I am" | A blue mark at your place, and how exact it is | |
 
 ## 3. SOS in the Drill
 
@@ -81,6 +81,26 @@ Phone A has no internet and one waiting Drill SOS. Phone B has internet.
 | 26 | Phone B: sign in at /login with it. Phone A: send a Drill SOS. Laptop: press Send for that team | The task appears on B. A shows the name of the team | |
 | 27 | B: accept, leaving, arrived, safe at the shelter | A follows each step. At the end it says "Resolved" | |
 | 28 | B: refresh the page, then sign out and open /team | Still signed in after the refresh. Closed after signing out | |
+
+## 8. Accounts and the three panels
+
+Use your own phone number, and tell the team lead first. Delete or switch off the test account afterwards.
+
+| # | Do this | You should see | PASS / FAIL |
+|---|---|---|---|
+| 29 | Open /login | A green band with the map on top, the form under it, nothing cut. The globe at the top changes the language | |
+| 30 | Press "Log in" with empty boxes, then with a wrong password | A clear message in your language each time. You stay on the page | |
+| 31 | "Make a new account", fill the form as a User | Home page opens and your name is in Profile | |
+| 32 | On another phone: sign up as a Volunteer | It says that an admin will phone you. No SOS and no names are shown | |
+| 33 | The admin: Control room, open the volunteers list and approve the request | The volunteer phone changes to approved, and "On duty" can be switched on | |
+
+## 9. Map, floods and the way by road
+
+| # | Do this | You should see | PASS / FAIL |
+|---|---|---|---|
+| 34 | Map: choose another district, for example Sylhet | Hospitals, police and fire stations of that district | |
+| 35 | Tap a hospital, then ask for the way | A line on the road, distance and time, and a warning that flooded roads are not known | |
+| 36 | Open Floods | News with source and date, or a clear line that there is no warning now | |
 
 ## The three that matter most
 
