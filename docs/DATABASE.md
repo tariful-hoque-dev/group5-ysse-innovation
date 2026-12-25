@@ -1,6 +1,6 @@
 # Database design
 
-PostgreSQL on Supabase, 25 tables. The changes are numbered files in `supabase/migrations/`. The drawing of the relations is in [ARCHITECTURE.md](ARCHITECTURE.md).
+PostgreSQL on Supabase, 28 tables. The changes are numbered files in `supabase/migrations/`. The drawing of the relations is in [ARCHITECTURE.md](ARCHITECTURE.md).
 
 ## Main tables
 
