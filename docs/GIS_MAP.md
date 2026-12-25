@@ -7,6 +7,7 @@ Where: `/map`, tab "All Bangladesh", for everybody, and the tab "All Bangladesh"
 | What | Source | Licence | Date |
 |---|---|---|---|
 | Borders of 64 districts and 8 divisions, area, number of upazilas | COD-AB Bangladesh, Bangladesh Bureau of Statistics through OCHA, https://data.humdata.org/dataset/cod-ab-bgd | CC BY 3.0 IGO | reviewed June 2025 |
+| Large rivers on the picture beside the login form (`scripts/gis/scene.py`). A still picture, not used for rescue | Natural Earth 1:10m, https://www.naturalearthdata.com/ | Public domain |  |
 | Flood risk of a district, 0 to 10 (river and flash floods), and its climate zone | INFORM Bangladesh sub-national risk index 2022, Government of Bangladesh with the UN, https://data.humdata.org/dataset/inform-subnational-model-of-bangladesh | CC BY | September 2022 |
 | Past floods of 19 districts, each fact with its link | ACAPS, UN Bangladesh, UN Women | linked | 2022 to 2024 |
 | Flood alerts now | GDACS, United Nations and European Commission, https://www.gdacs.org | public feed | asked every half hour |

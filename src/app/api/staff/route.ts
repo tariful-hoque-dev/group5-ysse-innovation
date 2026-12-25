@@ -22,7 +22,7 @@ export const POST = route(async (req) => {
   if (!name || !role) throw new Bad('নাম আর দায়িত্ব লাগবে', 'Name and role are needed')
   const password = `Rq-${randomBytes(9).toString('base64url')}`
   const { data, error } = await db().auth.admin.createUser({ email, password, email_confirm: true })
-  if (error || !data.user) throw new Bad('এই ইমেইলে আগেই একাউন্ট আছে বা তৈরি করা যায়নি', 'This e-mail already has an account, or it could not be created')
+  if (error || !data.user) throw new Bad('এই ইমেইলে আগেই অ্যাকাউন্ট আছে বা তৈরি করা যায়নি', 'This e-mail already has an account, or it could not be created')
   const p = await db().from('profiles').insert({ user_id: data.user.id, name, role, team_id: team })
   if (p.error) { await db().auth.admin.deleteUser(data.user.id); throw new Error(p.error.message) }
   return json({ ok: true, password })

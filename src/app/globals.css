@@ -2,6 +2,8 @@
 @import 'leaflet/dist/leaflet.css';
 
 /* Two parts beside each other: on wide screens, and on a phone that is turned on its side. */
+/* The login pages show the picture beside the form only where both have room. */
+@custom-variant split (@media (min-width: 1100px) and (min-height: 560px));
 @custom-variant pair (@media (min-width: 768px) or ((max-height: 480px) and (min-width: 560px)));
 
 /* One set of values for the whole product. Green comes from the logo, red is kept for danger. */
@@ -124,3 +126,11 @@ button:disabled { cursor: not-allowed; opacity: .5; }
 .swell { animation: swell 4.5s ease-in-out infinite; }
 @media (prefers-reduced-motion: reduce) { .rise, .swell, .bone, .sheet[open], .sheet[open]::backdrop, .drawer[open], .drawer[open]::backdrop { animation: none; } * { scroll-behavior: auto !important; transition: none !important; } }
 .soft-tiles { filter: saturate(.65) brightness(1.04); }
+
+/* The words beside the login form grow and shrink with the map, so they never cover the close view under them. */
+.scene { container-type: size; }
+.scene-words { font-size: clamp(13px, min(1.950cqw, 1.975cqh), 23px); }
+@media (max-height: 640px) { .scene-more { display: none; } }
+.scene-crop { background-size: 344px auto; background-position: right -40px top -108px; }
+@media (min-width: 480px) { .scene-crop { background-size: 440px auto; background-position: right 0 top -164px; } }
+@media (max-height: 480px) { .scene-band { display: none; } }

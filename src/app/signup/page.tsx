@@ -22,15 +22,15 @@ export default function SignUp() {
     const first = Object.values(bad).find(Boolean); if (first) { setErr(first); return }
     setBusy(true); setErr('')
     const r = await post('/api/account/signup', { as, name: f.name, phone, email: f.email.trim() || null, contact_name: f.contact_name, contact_phone: f.contact_phone, password: f.pass, consent: true, place: where.place, district: where.district || null, ...(where.at ?? {}), ...(vol ? { kind: work.kind, skills: work.skills, about: work.about } : {}) })
-    if (!r.ok) { setErr(r.network && !navigator.onLine ? t('একাউন্ট খুলতে ইন্টারনেট লাগে।', 'Making an account needs internet.') : t(r.bn, r.en)); setBusy(false); return }
+    if (!r.ok) { setErr(r.network && !navigator.onLine ? t('অ্যাকাউন্ট খুলতে ইন্টারনেট লাগে।', 'Making an account needs internet.') : t(r.bn, r.en)); setBusy(false); return }
     const s = await signIn(phoneAddress(phone!), f.pass)
     location.assign(s.ok ? (vol ? '/profile?new=1' : '/') : '/login?made=1')
   }
   return (
-    <Shell title={vol ? t('স্বেচ্ছাসেবী সাইন আপ', 'Volunteer sign up') : t('সাইন আপ', 'Sign up')} back="/">
-      <form className="mx-auto max-w-[520px] space-y-5" noValidate onSubmit={(e) => { e.preventDefault(); void submit() }}>
-        <div className="seg" role="group" aria-label={t('একাউন্টের ধরন', 'Kind of account')}>{([['user', t('ব্যবহারকারী', 'User')], ['volunteer', t('স্বেচ্ছাসেবী', 'Volunteer')]] as const).map(([k, l]) => <button type="button" key={k} aria-pressed={as === k} onClick={() => setAs(k)}>{l}</button>)}</div>
-        {vol && <Note>{t('একাউন্ট খোলার পর একজন অ্যাডমিন আপনাকে ফোন করে যাচাই করবেন। অনুমোদনের আগে কোনো SOS বা কারও তথ্য দেখতে পাবেন না।', 'After you sign up, an admin phones you to check who you are. Before the approval you cannot see any SOS or anybody’s details.')}</Note>}
+    <Shell title={vol ? t('স্বেচ্ছাসেবী সাইন আপ', 'Volunteer sign up') : t('সাইন আপ', 'Sign up')} back="/" intro={vol ? t('অ্যাডমিন যাচাই করার পর কাজে নামতে পারবেন', 'You can start after an admin has checked you') : t('একবার খুললে SOS দেওয়া আরও সহজ', 'With an account, sending an SOS is easier')}>
+      <form className="mx-auto w-full max-w-[520px] space-y-5" noValidate onSubmit={(e) => { e.preventDefault(); void submit() }}>
+        <div className="seg" role="group" aria-label={t('অ্যাকাউন্টের ধরন', 'Kind of account')}>{([['user', t('ব্যবহারকারী', 'User')], ['volunteer', t('স্বেচ্ছাসেবী', 'Volunteer')]] as const).map(([k, l]) => <button type="button" key={k} aria-pressed={as === k} onClick={() => setAs(k)}>{l}</button>)}</div>
+        {vol && <Note>{t('অ্যাকাউন্ট খোলার পর একজন অ্যাডমিন আপনাকে ফোন করে যাচাই করবেন। অনুমোদনের আগে কোনো SOS বা কারও তথ্য দেখতে পাবেন না।', 'After you sign up, an admin phones you to check who you are. Before the approval you cannot see any SOS or anybody’s details.')}</Note>}
         <section className="card space-y-4 p-5">
           <Field id="name" label={t('পুরো নাম', 'Full name')} bad={tried ? bad.name : ''}>{(x) => <input {...x} className="field" autoComplete="name" maxLength={80} {...text('name')} />}</Field>
           <Field id="phone" label={t('মোবাইল নম্বর', 'Mobile number')} help={t('এই নম্বর দিয়ে লগইন করবেন, আর বিপদে এই নম্বরে ফোন যাবে।', 'You log in with this number, and we call it in an emergency.')} bad={tried ? bad.phone : ''}>{(x) => <input {...x} className="field tnum" inputMode="tel" autoComplete="tel" maxLength={20} placeholder="01XXXXXXXXX" {...text('phone')} />}</Field>
@@ -44,8 +44,8 @@ export default function SignUp() {
         <div className="card p-4"><PlaceForm value={where} set={setWhere} need={vol} why={vol ? t('কোন এলাকার SOS আপনাকে জানানো হবে, তা ঠিক করতে লাগে। কাজে থাকার সময় জায়গা দেখাবেন কি না, পরে আপনিই ঠিক করবেন।', 'It decides which SOS you hear about. Whether you share your place while on duty is your choice, later.') : t('SOS-এর সময় GPS কাজ না করলে কাজে লাগে। শুধু আপনি আর কন্ট্রোল রুম দেখে, আর এটি পরে বদলানো যায়।', 'It helps when GPS fails during an SOS. Only you and the control room see it, and you can change it later.')} /></div>
         <label className="flex cursor-pointer items-start gap-3 px-1"><input type="checkbox" className="mt-1 size-5 accent-[#014c2b]" checked={ok} onChange={(e) => setOk(e.target.checked)} /><span>{t('আমার তথ্য উদ্ধারের কাজে ResQNet-এ রাখা যাবে।', 'ResQNet may keep my details for rescue work.')} <Link href="/about" className="font-semibold text-deep underline">{t('কী রাখা হয়', 'What is kept')}</Link></span></label>
         {err && <Note tone="bad">{err}</Note>}
-        <button className="btn btn-main w-full" disabled={!up || busy}>{busy ? t('একাউন্ট খোলা হচ্ছে…', 'Making your account…') : t('একাউন্ট খুলুন', 'Make my account')}</button>
-        <p className="text-center text-[15px]">{t('আগেই একাউন্ট আছে?', 'Already have an account?')} <Link href="/login" className="font-semibold text-deep underline">{t('লগইন', 'Log in')}</Link></p>
+        <button className="btn btn-main w-full" disabled={!up || busy}>{busy ? t('অ্যাকাউন্ট খোলা হচ্ছে…', 'Making your account…') : t('অ্যাকাউন্ট খুলুন', 'Make my account')}</button>
+        <p className="text-center text-[15px]">{t('আগেই অ্যাকাউন্ট আছে?', 'Already have an account?')} <Link href="/login" className="font-semibold text-deep underline">{t('লগইন', 'Log in')}</Link></p>
       </form>
     </Shell>
   )

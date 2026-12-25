@@ -12,7 +12,7 @@ export function Welcome({ onGuest }: { onGuest: () => void }) {
   const roles = [
     ['user', t('ব্যবহারকারী', 'User'), t('SOS পাঠান, অবস্থা দেখুন, কাছের হাসপাতাল, ফায়ার স্টেশন আর আশ্রয়কেন্দ্র খুঁজুন।', 'Send an SOS, follow it, and find hospitals, fire stations and shelters near you.')],
     ['boat', t('স্বেচ্ছাসেবী', 'Volunteer'), t('কাছের SOS-এর খবর পান, কাজ নিন, পথ দেখে পৌঁছান। অ্যাডমিন যাচাই করার পর কাজ শুরু।', 'Hear about an SOS near you, take it, and find the way there. Work starts after an admin has checked you.')],
-    ['shield', t('অ্যাডমিন', 'Admin'), t('কন্ট্রোল রুম থেকে সব SOS, দল আর ত্রাণ সামলান। এই একাউন্ট এখান থেকে খোলা যায় না।', 'Runs every SOS, team and supply from the control room. This account cannot be made here.')],
+    ['shield', t('অ্যাডমিন', 'Admin'), t('কন্ট্রোল রুম থেকে সব SOS, দল আর ত্রাণ সামলান। এই অ্যাকাউন্ট এখান থেকে খোলা যায় না।', 'Runs every SOS, team and supply from the control room. This account cannot be made here.')],
   ] as const
   return (
     <div className="flex min-h-dvh flex-col bg-white">
@@ -26,10 +26,10 @@ export function Welcome({ onGuest }: { onGuest: () => void }) {
         </div>
         <section id="in" className="card space-y-3 p-5 lg:row-span-2 lg:mt-4" aria-label={t('শুরু করুন', 'Get started')}>
           <Link href="/sos" className="btn btn-sos min-h-[60px] w-full text-[18px] font-bold"><Icon name="alert" size={24} />{t('এখনই বিপদে? SOS পাঠান', 'In danger now? Send an SOS')}</Link>
-          <p className="text-center text-[14.5px] text-soft">{t('SOS পাঠাতে একাউন্ট লাগে না', 'An SOS needs no account')}</p>
+          <p className="text-center text-[14.5px] text-soft">{t('SOS পাঠাতে অ্যাকাউন্ট লাগে না', 'An SOS needs no account')}</p>
           <div className="!mt-5 border-t border-line pt-5"><Link href="/login" className="btn btn-main w-full">{t('লগইন', 'Log in')}</Link></div>
           <div className="grid grid-cols-2 gap-3"><Link href="/signup" className="btn !px-2">{t('সাইন আপ', 'Sign up')}</Link><Link href="/signup?as=volunteer" className="btn !px-2 leading-tight">{t('স্বেচ্ছাসেবী হোন', 'Volunteer')}</Link></div>
-          <button type="button" className="press min-h-11 w-full rounded-sm font-semibold text-deep underline" onClick={onGuest}>{t('একাউন্ট ছাড়া দেখুন', 'Continue without an account')}</button>
+          <button type="button" className="press min-h-11 w-full rounded-sm font-semibold text-deep underline" onClick={onGuest}>{t('অ্যাকাউন্ট ছাড়া দেখুন', 'Continue without an account')}</button>
           {!on && <p role="status" className="flex items-center gap-2 text-[14.5px] text-warndark"><Icon name="nowifi" size={18} />{t('এখন ইন্টারনেট নেই। SOS লেখা যাবে, লগইন যাবে না।', 'No internet now. You can write an SOS, but not log in.')}</p>}
         </section>
         <ul className="rows max-w-[620px] border-y border-line">{roles.map(([icon, name, text]) => <li key={icon} className="flex gap-4 py-3.5"><Icon name={icon} size={26} className="mt-0.5 text-deep" /><div className="leading-snug"><h2 className="text-[17px] font-bold">{name}</h2><p className="mt-0.5 text-[15px] text-soft">{text}</p></div></li>)}</ul>

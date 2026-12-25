@@ -66,13 +66,13 @@ export default function Profile() {
     <Shell title={t('প্রোফাইল', 'Profile')} wide>
       {me === undefined ? <Bones rows={4} /> : !me ? (
         <div className="mx-auto max-w-[560px] space-y-5">
-          <section className="card p-5"><h2 className="text-[19px] font-bold">{t('আপনি লগইন করেননি', 'You are not logged in')}</h2><p className="mt-1 text-soft">{t('SOS পাঠাতে একাউন্ট লাগে না। একাউন্ট থাকলে নাম আর নম্বর নিজে থেকেই যায়, কাছের স্বেচ্ছাসেবী দেখা যায়, আর SOS-এর খবর নোটিফিকেশনে আসে।', 'An SOS needs no account. With an account your name and number go along, you see nearby volunteers, and news about your SOS comes as a notification.')}</p><div className="mt-4 grid grid-cols-2 gap-3"><Link href="/login" className="btn btn-main">{t('লগইন', 'Log in')}</Link><Link href="/signup" className="btn">{t('সাইন আপ', 'Sign up')}</Link></div></section>
+          <section className="card p-5"><h2 className="text-[19px] font-bold">{t('আপনি লগইন করেননি', 'You are not logged in')}</h2><p className="mt-1 text-soft">{t('SOS পাঠাতে অ্যাকাউন্ট লাগে না। অ্যাকাউন্ট থাকলে নাম আর নম্বর নিজে থেকেই যায়, কাছের স্বেচ্ছাসেবী দেখা যায়, আর SOS-এর খবর নোটিফিকেশনে আসে।', 'An SOS needs no account. With an account your name and number go along, you see nearby volunteers, and news about your SOS comes as a notification.')}</p><div className="mt-4 grid grid-cols-2 gap-3"><Link href="/login" className="btn btn-main">{t('লগইন', 'Log in')}</Link><Link href="/signup" className="btn">{t('সাইন আপ', 'Sign up')}</Link></div></section>
           {family}
           <div className="card rows"><Row icon="gear" title={t('সেটিংস', 'Settings')} text={t('ভাষা, লোকেশন, নোটিফিকেশন', 'Language, location, notifications')} href="/settings" /></div>
         </div>
       ) : <>
         {msg && <div className="mb-4"><Note tone="good">{msg}</Note></div>}
-        {fresh && me.approval === 'pending' && <div className="mb-4"><Note tone="good">{t('একাউন্ট খোলা হয়েছে, আবেদন কন্ট্রোল রুমে গেছে। একজন অ্যাডমিন আপনার নম্বরে ফোন করবেন।', 'Your account is ready and your request is with the control room. An admin will call your number.')}</Note></div>}
+        {fresh && me.approval === 'pending' && <div className="mb-4"><Note tone="good">{t('অ্যাকাউন্ট খোলা হয়েছে, আবেদন কন্ট্রোল রুমে গেছে। একজন অ্যাডমিন আপনার নম্বরে ফোন করবেন।', 'Your account is ready and your request is with the control room. An admin will call your number.')}</Note></div>}
         <div className="grid grid-cols-1 items-start gap-x-6 gap-y-5 lg:grid-cols-2">
           <div className="space-y-5">
             <section className="card">
